@@ -360,7 +360,9 @@ function MerchantPage() {
 
   const getMerchantPrices = useCallback(
     (p: TopUpPackage) => {
-      const entry = (store.merchant?.custom_prices as any)?.[p.offerId];
+      const customPrices = (store.merchant?.custom_prices as any) || {};
+      const shortOfferId = p.offerId.includes(":") ? p.offerId.split(":")[1] : p.offerId;
+      const entry = customPrices[p.offerId] ?? customPrices[p.id] ?? (shortOfferId ? customPrices[shortOfferId] : undefined);
       const customUsd =
         typeof entry === "object" && entry !== null && typeof entry.price_usd === "number"
           ? entry.price_usd
@@ -372,6 +374,11 @@ function MerchantPage() {
       const priceEgp = isCustom
         ? round3(customUsd * store.settings.egp_rate)
         : calcMerchantUnitPriceEgp(base, marginPercent, p.costUsd, store.settings.egp_rate);
+      const priceUsd = isCustom
+        ? round3(customUsd)
+        : typeof p.costUsd === "number" && p.costUsd > 0
+          ? round3(p.costUsd * (1 + marginPercent / 100))
+          : round3(priceEgp / (store.settings.egp_rate || 50));
       const converted = calcConvertedPrice(
         priceEgp,
         store.settings.egp_rate,
@@ -380,7 +387,7 @@ function MerchantPage() {
         p.costUsd,
         marginPercent,
       );
-      return { priceEgp, converted, isCustom };
+      return { priceEgp, priceUsd, converted, isCustom };
     },
     [store.merchant?.custom_prices, marginPercent, store.settings.egp_rate, currencyRate, currencyInfo.decimals],
   );
@@ -444,6 +451,7 @@ function MerchantPage() {
   const isUsdMerchant = true;
   const cartCount = store.cart.reduce((s, i) => s + i.qty, 0);
   const cartTotalEgp = round3(store.cart.reduce((s, i) => s + i.qty * getMerchantPrices(i.package).priceEgp, 0));
+  const cartTotalUsd = round3(store.cart.reduce((s, i) => s + i.qty * getMerchantPrices(i.package).priceUsd, 0));
   const cartTotalConverted = round3(store.cart.reduce((s, i) => s + i.qty * getMerchantPrices(i.package).converted, 0));
   const cartTotal = cartTotalEgp;
 
@@ -767,22 +775,15 @@ function MerchantPage() {
                           </div>
                         </div>
                         <div className="flex items-center gap-2 shrink-0">
-                          <div className="text-left">
-                            <div className="text-[10px] text-slate-400">السعر:</div>
-                            {currencyInfo.currency === "EGP" ? (
-                              <div className="text-xs sm:text-sm font-extrabold text-purple-300 font-mono">
-                                {formatDecimals3(prices.priceEgp)} ج.م
-                              </div>
-                            ) : (
-                              <div>
-                                <div className="text-xs sm:text-sm font-extrabold text-purple-300 font-mono">
-                                  {formatDecimals3(prices.converted)} {currencyInfo.symbolAr}
-                                </div>
-                                <div className="text-[10px] text-slate-400 font-mono">
-                                  ({formatDecimals3(prices.priceEgp)} ج.م)
-                                </div>
-                              </div>
-                            )}
+                          <div className="text-left font-mono">
+                            <div className="text-[10px] text-slate-400">سعر الجملة:</div>
+                            <div className="text-xs sm:text-sm font-extrabold text-purple-300 flex items-center justify-end gap-1">
+                              <span>${formatDecimals3(prices.priceUsd)}</span>
+                              <span className="text-[10px] text-purple-400 font-sans">USD</span>
+                            </div>
+                            <div className="text-[10px] text-slate-400">
+                              ({formatDecimals3(prices.priceEgp)} ج.م)
+                            </div>
                           </div>
                           <Button
                             size="sm"
@@ -961,7 +962,7 @@ function MerchantPage() {
                   إجمالي السلة:{" "}
                   {isUsdMerchant ? (
                     <>
-                      <span className="text-purple-300 font-bold font-mono">${formatDecimals3(cartTotalConverted)} USD</span>
+                      <span className="text-purple-300 font-bold font-mono">${formatDecimals3(cartTotalUsd)} USD</span>
                       <span className="text-slate-400 font-mono text-[10px] mr-1">({formatDecimals3(cartTotalEgp)} ج.م)</span>
                     </>
                   ) : (

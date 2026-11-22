@@ -241,6 +241,23 @@ export function matchPackageSearch(
     return true;
   }
 
+  // Cross-lingual match for Monthly Pack / Pass (الحزمة الشهرية / باقة شهرية / شهري)
+  const isMonthlyQuery =
+    q.includes("شهر") ||
+    q.includes("شهري") ||
+    q.includes("شهرية") ||
+    q.includes("monthly") ||
+    q.includes("month");
+  if (
+    isMonthlyQuery &&
+    (name.includes("monthly") ||
+      offerId.includes("monthly") ||
+      name.includes("شهر") ||
+      offerId.includes("shahri"))
+  ) {
+    return true;
+  }
+
   // Cross-lingual match for Twilight Pass
   const isTwilightQuery = q.includes("توايلايت") || q.includes("تويلايت") || q.includes("twilight");
   if (isTwilightQuery && (name.includes("twilight") || offerId.includes("twilight"))) {
@@ -302,14 +319,16 @@ export function filterPackagesForServer(
     const normName = (p.name || "").toLowerCase();
     const offerIdStr = String(p.offerId || p.id || "").toLowerCase();
     let tierKey = "";
-    if (normName.includes("weekly") && (normName.includes("pass") || normName.includes("diamond"))) {
+    if (normName.includes("weekly") && (normName.includes("diamond") || (normName.includes("pass") && !normName.includes("elite")))) {
       tierKey = "pass:weekly_diamond_pass";
+    } else if ((normName.includes("weekly") && (normName.includes("elite") || normName.includes("pack"))) || offerIdStr.includes("weekly_elite_pack")) {
+      tierKey = "pass:weekly_elite_pack";
+    } else if (normName.includes("monthly") || offerIdStr.includes("monthly") || normName.includes("شهر")) {
+      tierKey = "pass:monthly_elite_pack";
     } else if (normName.includes("twilight") && normName.includes("pass")) {
       tierKey = "pass:twilight_pass";
-    } else if (normName.includes("monthly") && normName.includes("pass")) {
-      tierKey = "pass:monthly_pass";
     } else if ((p.category || "").toLowerCase() === "weekly_pass") {
-      tierKey = `weekly_pass:${p.diamonds || 0}`;
+      tierKey = `pass:${offerIdStr || p.name}`;
     } else {
       const cleanName = normName
         .replace(/\b(global|mena|brazil|br|turkey|tr|indonesia|id|malaysia|my|philippines|ph|singapore|sg|russia|ru|united states|us)\b/gi, "")
@@ -345,12 +364,22 @@ export function filterPackagesForServer(
     }
   }
 
-  // Professional logical ordering: Special Passes first (Weekly, Twilight), then regular tiers sorted strictly ascending by diamonds & cost
+  const getPackagePriority = (p: TopUpPackage): number => {
+    const normName = (p.name || "").toLowerCase();
+    const offerIdStr = String(p.offerId || p.id || "").toLowerCase();
+    if (normName.includes("weekly") && (normName.includes("diamond") || normName.includes("pass")) && !normName.includes("elite")) return 1;
+    if (normName.includes("monthly") || offerIdStr.includes("monthly") || normName.includes("شهر")) return 2;
+    if (normName.includes("weekly") && (normName.includes("elite") || normName.includes("pack"))) return 3;
+    if (normName.includes("twilight") || offerIdStr.includes("twilight")) return 4;
+    if (p.category === "weekly_pass" || normName.includes("pass")) return 5;
+    return 10;
+  };
+
+  // Professional logical ordering: Special Passes first (Weekly, Monthly, Elite, Twilight), then regular tiers sorted strictly ascending by diamonds & cost
   result.sort((a, b) => {
-    const isPassA = a.category === "weekly_pass" || (a.name || "").toLowerCase().includes("pass");
-    const isPassB = b.category === "weekly_pass" || (b.name || "").toLowerCase().includes("pass");
-    if (isPassA && !isPassB) return -1;
-    if (!isPassA && isPassB) return 1;
+    const prioA = getPackagePriority(a);
+    const prioB = getPackagePriority(b);
+    if (prioA !== prioB) return prioA - prioB;
 
     const totalA = (Number(a.diamonds) || 0) + (Number(a.bonusDiamonds) || 0);
     const totalB = (Number(b.diamonds) || 0) + (Number(b.bonusDiamonds) || 0);

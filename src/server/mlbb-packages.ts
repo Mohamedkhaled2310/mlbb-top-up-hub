@@ -242,6 +242,24 @@ export const MLBB_REQUESTED_PACKAGES: MlbbBonusPkgInfo[] = [
     bonusDiamonds: 0,
     fallbackCostUsd: 3.43,
   },
+  {
+    offerId: "mobile_legends_brazil:weekly_elite_pack",
+    name: "Weekly Elite Pack",
+    category: "weekly_pass",
+    region: "br",
+    diamonds: 0,
+    bonusDiamonds: 0,
+    fallbackCostUsd: 0.65,
+  },
+  {
+    offerId: "mobile_legends_brazil:monthly_elite_pack",
+    name: "Monthly Elite Pack",
+    category: "weekly_pass",
+    region: "br",
+    diamonds: 0,
+    bonusDiamonds: 0,
+    fallbackCostUsd: 3.25,
+  },
   // Brazil First Top-Up Bonus
   {
     offerId: "mobile_legends_brazil:50_5_diamonds_first_top_up_bonus",

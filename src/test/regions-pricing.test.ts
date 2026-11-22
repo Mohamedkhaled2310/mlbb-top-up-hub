@@ -268,4 +268,94 @@ describe("Server-Specific Package Filtering & Matching", () => {
     expect(searchResultDia).toHaveLength(1);
     expect(searchResultDia[0]?.id).toBe("mobile_legends_global:86_diamonds");
   });
+
+  it("includes Monthly Elite Pack and does not collide with Weekly Elite Pack or other passes", () => {
+    const weeklyPass: TopUpPackage = {
+      id: "mobile_legends_global:weekly_pass",
+      offerId: "mobile_legends_global:weekly_pass",
+      gameId: "mlbb",
+      name: "Weekly Diamond Pass",
+      category: "weekly_pass",
+      diamonds: 0,
+      costUsd: 1.319,
+      retailPriceEgp: 95,
+      merchantBasePriceEgp: 85,
+      regions: ["global"],
+      active: true,
+    };
+    const monthlyPack: TopUpPackage = {
+      id: "mobile_legends_global:monthly_elite_pack",
+      offerId: "mobile_legends_global:monthly_elite_pack",
+      gameId: "mlbb",
+      name: "Monthly Elite Pack",
+      category: "weekly_pass",
+      diamonds: 0,
+      costUsd: 3.43,
+      retailPriceEgp: 235,
+      merchantBasePriceEgp: 215,
+      regions: ["global"],
+      active: true,
+    };
+    const weeklyElitePack: TopUpPackage = {
+      id: "mobile_legends_global:weekly_elite_pack",
+      offerId: "mobile_legends_global:weekly_elite_pack",
+      gameId: "mlbb",
+      name: "Weekly Elite Pack",
+      category: "weekly_pass",
+      diamonds: 0,
+      costUsd: 0.69,
+      retailPriceEgp: 50,
+      merchantBasePriceEgp: 45,
+      regions: ["global"],
+      active: true,
+    };
+    const twilightPass: TopUpPackage = {
+      id: "mobile_legends_global:twilight_pass",
+      offerId: "mobile_legends_global:twilight_pass",
+      gameId: "mlbb",
+      name: "Twilight Pass",
+      category: "weekly_pass",
+      diamonds: 0,
+      costUsd: 7.50,
+      retailPriceEgp: 520,
+      merchantBasePriceEgp: 480,
+      regions: ["global"],
+      active: true,
+    };
+    const dia86: TopUpPackage = {
+      id: "mobile_legends_global:86_diamonds",
+      offerId: "mobile_legends_global:86_diamonds",
+      gameId: "mlbb",
+      name: "86 Diamonds",
+      category: "diamonds",
+      diamonds: 86,
+      costUsd: 1.06,
+      retailPriceEgp: 75,
+      merchantBasePriceEgp: 68,
+      regions: ["global"],
+      active: true,
+    };
+
+    const pkgs = [dia86, twilightPass, weeklyElitePack, monthlyPack, weeklyPass];
+
+    const result = filterPackagesForServer(pkgs, "global");
+    // All packages should be preserved (no collision)
+    expect(result).toHaveLength(5);
+
+    // Verify logical sorting: Weekly Pass -> Monthly Pack -> Weekly Elite Pack -> Twilight Pass -> 86 Diamonds
+    expect(result[0]?.id).toBe("mobile_legends_global:weekly_pass");
+    expect(result[1]?.id).toBe("mobile_legends_global:monthly_elite_pack");
+    expect(result[2]?.id).toBe("mobile_legends_global:weekly_elite_pack");
+    expect(result[3]?.id).toBe("mobile_legends_global:twilight_pass");
+    expect(result[4]?.id).toBe("mobile_legends_global:86_diamonds");
+
+    // Arabic search for Monthly Pack
+    const arMonthlyResult1 = filterPackagesForServer(pkgs, "global", "الحزمة الشهرية");
+    expect(arMonthlyResult1).toHaveLength(1);
+    expect(arMonthlyResult1[0]?.id).toBe("mobile_legends_global:monthly_elite_pack");
+
+    const arMonthlyResult2 = filterPackagesForServer(pkgs, "global", "شهري");
+    expect(arMonthlyResult2).toHaveLength(1);
+    expect(arMonthlyResult2[0]?.id).toBe("mobile_legends_global:monthly_elite_pack");
+  });
 });

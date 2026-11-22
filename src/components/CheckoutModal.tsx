@@ -114,7 +114,9 @@ export default function CheckoutModal({
 
   const getItemUnitPrice = (item: CartItem): number => {
     if (isMerchant) {
-      const entry = (merchant as any)?.custom_prices?.[item.package.offerId];
+      const customPrices = (merchant as any)?.custom_prices || {};
+      const shortOfferId = item.package.offerId.includes(":") ? item.package.offerId.split(":")[1] : item.package.offerId;
+      const entry = customPrices[item.package.offerId] ?? customPrices[item.package.id] ?? (shortOfferId ? customPrices[shortOfferId] : undefined);
       const customUsd =
         typeof entry === "object" && entry !== null && typeof entry.price_usd === "number"
           ? entry.price_usd
@@ -129,7 +131,9 @@ export default function CheckoutModal({
   };
 
   const getItemUnitPriceUsd = (item: CartItem): number => {
-    const entry = (merchant as any)?.custom_prices?.[item.package.offerId];
+    const customPrices = (merchant as any)?.custom_prices || {};
+    const shortOfferId = item.package.offerId.includes(":") ? item.package.offerId.split(":")[1] : item.package.offerId;
+    const entry = customPrices[item.package.offerId] ?? customPrices[item.package.id] ?? (shortOfferId ? customPrices[shortOfferId] : undefined);
     const customUsd =
       typeof entry === "object" && entry !== null && typeof entry.price_usd === "number"
         ? entry.price_usd
@@ -137,6 +141,9 @@ export default function CheckoutModal({
           ? entry
           : null;
     if (typeof customUsd === "number" && customUsd > 0) return round3(customUsd);
+    if (typeof item.package.costUsd === "number" && item.package.costUsd > 0) {
+      return round3(item.package.costUsd * (1 + merchantMargin / 100));
+    }
     const unitEgp = getItemUnitPrice(item);
     return round3(unitEgp / egpRate);
   };

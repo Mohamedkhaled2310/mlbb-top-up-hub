@@ -422,9 +422,12 @@ export async function getStoreData(gameId?: string, forceRefresh = false) {
   const lastSyncMs = settingsRow?.packages_synced_at ? Date.parse(settingsRow.packages_synced_at) : 0;
   // Live Fazer sync is considered stale when older than 45 seconds or when forceRefresh is requested
   const syncStale = Boolean(forceRefresh || !lastSyncMs || Date.now() - lastSyncMs > 45 * 1000);
-  const missingCompositeMlbb = (pkgs || []).some((p: any) => p.game_id === "mlbb") && !(pkgs || []).some((p: any) => p.raw?.is_composite);
+  const hasMlbb = (pkgs || []).some((p: any) => p.game_id === "mlbb");
+  const missingCompositeMlbb = hasMlbb && !(pkgs || []).some((p: any) => p.raw?.is_composite);
+  const missingMonthlyPack = hasMlbb && !(pkgs || []).some((p: any) => p.offer_id === "mobile_legends_global:monthly_elite_pack");
+  const missingWeeklyPass = hasMlbb && !(pkgs || []).some((p: any) => p.offer_id === "mobile_legends_global:weekly_pass");
 
-  if (!process.env["VITEST"] && missingCompositeMlbb) {
+  if (!process.env["VITEST"] && (missingCompositeMlbb || missingMonthlyPack || missingWeeklyPass || forceRefresh)) {
     try {
       await curateMlbbPackages(sb);
       let qRefresh = sb
@@ -491,6 +494,16 @@ export async function getStoreData(gameId?: string, forceRefresh = false) {
       if (rawFazerCost > 0) {
         costUsd = rawFazerCost;
       }
+    }
+    if (costUsd <= 0) {
+      if (p.offer_id === "mobile_legends_global:weekly_pass") costUsd = 1.319;
+      else if (p.offer_id === "mobile_legends_brazil:weekly_pass") costUsd = 1.21;
+      else if (p.offer_id === "mobile_legends_global:monthly_elite_pack") costUsd = 3.43;
+      else if (p.offer_id === "mobile_legends_brazil:monthly_elite_pack") costUsd = 3.25;
+      else if (p.offer_id === "mobile_legends_global:weekly_elite_pack") costUsd = 0.69;
+      else if (p.offer_id === "mobile_legends_brazil:weekly_elite_pack") costUsd = 0.65;
+      else if (p.offer_id === "mobile_legends_global:twilight_pass") costUsd = 7.50;
+      else if (p.offer_id === "mobile_legends_brazil:twilight_pass") costUsd = 7.50;
     }
     const retail = costUsd > 0 ? calcRetailPriceEgp(costUsd, egpRate, DEFAULT_RETAIL_MARKUP) : 0;
     const merchantBase = costUsd > 0 ? calcMerchantBasePriceEgp(costUsd, egpRate, DEFAULT_MERCHANT_MARKUP) : 0;
@@ -1854,6 +1867,12 @@ export async function getMerchantDashboard(token: string) {
     const usd = extractCustomPriceUsd(val);
     if (usd !== null && usd > 0) {
       formattedCustomPrices[offId] = usd;
+      if (offId.includes(":")) {
+        const shortId = offId.split(":")[1];
+        if (shortId && !formattedCustomPrices[shortId]) {
+          formattedCustomPrices[shortId] = usd;
+        }
+      }
     }
   }
 
@@ -2338,7 +2357,17 @@ export async function adminGetMerchantDetails(token: string, merchantId: string)
 
   // Compute exact package pricing preview for this merchant
   const packagesPreview = (packagesRes.data || []).map((p: any) => {
-    const costUsd = round3(Number(p.cost_usd || 0));
+    let costUsd = round3(Number(p.cost_usd || 0));
+    if (costUsd <= 0) {
+      if (p.offer_id === "mobile_legends_global:weekly_pass") costUsd = 1.319;
+      else if (p.offer_id === "mobile_legends_brazil:weekly_pass") costUsd = 1.21;
+      else if (p.offer_id === "mobile_legends_global:monthly_elite_pack") costUsd = 3.43;
+      else if (p.offer_id === "mobile_legends_brazil:monthly_elite_pack") costUsd = 3.25;
+      else if (p.offer_id === "mobile_legends_global:weekly_elite_pack") costUsd = 0.69;
+      else if (p.offer_id === "mobile_legends_brazil:weekly_elite_pack") costUsd = 0.65;
+      else if (p.offer_id === "mobile_legends_global:twilight_pass") costUsd = 7.50;
+      else if (p.offer_id === "mobile_legends_brazil:twilight_pass") costUsd = 7.50;
+    }
     const costEgp = calcCostEgp(costUsd, egpRate);
     const standardMerchantPriceEgp = calcMerchantUnitPriceEgp(
       p.merchant_base_price_egp || costEgp,
@@ -2346,8 +2375,11 @@ export async function adminGetMerchantDetails(token: string, merchantId: string)
       costUsd,
       egpRate,
     );
-    const standardMerchantUsd = round3(standardMerchantPriceEgp / egpRate);
-    const customEntry = merchantCustomMap[p.offer_id];
+    const standardMerchantUsd = costUsd > 0
+      ? round3(costUsd * (1 + marginPercent / 100))
+      : round3(standardMerchantPriceEgp / egpRate);
+    const shortOfferId = p.offer_id.includes(":") ? p.offer_id.split(":")[1] : p.offer_id;
+    const customEntry = merchantCustomMap[p.offer_id] ?? (shortOfferId ? merchantCustomMap[shortOfferId] : undefined);
     const customPriceUsd = extractCustomPriceUsd(customEntry);
     const isCustomPrice = customPriceUsd !== null && customPriceUsd > 0;
     const merchantPriceUsd = isCustomPrice ? customPriceUsd : standardMerchantUsd;
@@ -2380,6 +2412,28 @@ export async function adminGetMerchantDetails(token: string, merchantId: string)
       merchantBasePriceEgp: p.merchant_base_price_egp || costEgp,
       active: p.active !== false,
     };
+  });
+
+  packagesPreview.sort((a: any, b: any) => {
+    const normA = (a.name || "").toLowerCase();
+    const normB = (b.name || "").toLowerCase();
+    const isWeeklyA = normA.includes("weekly") && (normA.includes("pass") || normA.includes("diamond"));
+    const isWeeklyB = normB.includes("weekly") && (normB.includes("pass") || normB.includes("diamond"));
+    if (isWeeklyA && !isWeeklyB) return -1;
+    if (!isWeeklyA && isWeeklyB) return 1;
+    const isMonthlyA = normA.includes("monthly") || a.offerId.includes("monthly");
+    const isMonthlyB = normB.includes("monthly") || b.offerId.includes("monthly");
+    if (isMonthlyA && !isMonthlyB) return -1;
+    if (!isMonthlyA && isMonthlyB) return 1;
+    const isPassA = a.category === "weekly_pass" || normA.includes("pass");
+    const isPassB = b.category === "weekly_pass" || normB.includes("pass");
+    if (isPassA && !isPassB) return -1;
+    if (!isPassA && isPassB) return 1;
+
+    const totalA = (Number(a.diamonds) || 0);
+    const totalB = (Number(b.diamonds) || 0);
+    if (totalA !== totalB) return totalA - totalB;
+    return (Number(a.costUsd) || 0) - (Number(b.costUsd) || 0);
   });
 
   const enrichedOrders = (ordersRes.data || []).map((o: any) => enrichOrderWithUsd(o, egpRate));
