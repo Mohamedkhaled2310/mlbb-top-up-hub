@@ -615,6 +615,87 @@ create policy "starlight_orders_admin_write" on public.starlight_orders
 for all using (public.is_admin()) with check (public.is_admin());
 
 -- ============================================================
+-- 53) Finance (USD only): treasury accounts, transfers, expenses -> USD
+-- ============================================================
+create table if not exists public.finance_accounts (
+  id uuid primary key default gen_random_uuid(),
+  name text not null check (char_length(trim(name)) between 1 and 80),
+  kind text not null default 'other'
+    check (kind in ('vodafone_cash','instapay','binance','bank','cash','other')),
+  opening_balance_usd numeric(14,2) not null default 0,
+  is_active boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+drop trigger if exists trg_finance_accounts_updated_at on public.finance_accounts;
+create trigger trg_finance_accounts_updated_at
+before update on public.finance_accounts
+for each row execute function public.set_updated_at();
+
+alter table public.finance_accounts enable row level security;
+drop policy if exists "finance_accounts_admin_all" on public.finance_accounts;
+create policy "finance_accounts_admin_all" on public.finance_accounts
+for all using (public.is_admin()) with check (public.is_admin());
+
+create table if not exists public.finance_transfers (
+  id uuid primary key default gen_random_uuid(),
+  kind text not null
+    check (kind in ('merchant_topup','fazer_topup','owner_deposit','owner_withdrawal','internal','other_in','other_out')),
+  amount_usd numeric(14,2) not null check (amount_usd > 0),
+  account_id uuid references public.finance_accounts(id) on delete set null,
+  to_account_id uuid references public.finance_accounts(id) on delete set null,
+  merchant_id uuid references public.merchant_accounts(id) on delete set null,
+  occurred_on date not null default current_date,
+  note text,
+  created_by uuid references auth.users(id) on delete set null,
+  created_at timestamptz not null default now(),
+  constraint finance_transfers_internal_target check (
+    kind <> 'internal' or (account_id is not null and to_account_id is not null and account_id <> to_account_id)
+  )
+);
+
+create index if not exists idx_finance_transfers_date on public.finance_transfers(occurred_on desc, created_at desc);
+create index if not exists idx_finance_transfers_account on public.finance_transfers(account_id);
+create index if not exists idx_finance_transfers_to_account on public.finance_transfers(to_account_id);
+
+alter table public.finance_transfers enable row level security;
+drop policy if exists "finance_transfers_admin_all" on public.finance_transfers;
+create policy "finance_transfers_admin_all" on public.finance_transfers
+for all using (public.is_admin()) with check (public.is_admin());
+
+-- expenses: USD + paid-from account; Fazer top-ups / Star Light cost no longer expense categories
+do $$
+begin
+  if exists (select 1 from information_schema.columns
+             where table_schema='public' and table_name='expenses' and column_name='amount_egp') then
+    alter table public.expenses rename column amount_egp to amount_usd;
+  end if;
+end $$;
+alter table public.expenses add column if not exists account_id uuid references public.finance_accounts(id) on delete set null;
+alter table public.expenses drop constraint if exists expenses_category_check;
+update public.expenses set category = 'other' where category in ('fazer_topup','starlight');
+alter table public.expenses add constraint expenses_category_check
+  check (category in ('salaries','ads','tools','fees','rent','other'));
+create index if not exists idx_expenses_account on public.expenses(account_id);
+
+-- starlight_orders: USD price + cost
+do $$
+begin
+  if exists (select 1 from information_schema.columns
+             where table_schema='public' and table_name='starlight_orders' and column_name='price_egp') then
+    alter table public.starlight_orders rename column price_egp to price_usd;
+  end if;
+end $$;
+alter table public.starlight_orders add column if not exists cost_usd numeric(14,2)
+  check (cost_usd is null or cost_usd >= 0);
+
+-- 54) Star Light: sequential order numbers (SL001, SL002...) + player nickname
+create sequence if not exists public.starlight_order_seq;
+alter table public.starlight_orders add column if not exists nickname text check (nickname is null or char_length(nickname) <= 64);
+alter table public.starlight_orders alter column order_ref set default ('SL' || lpad(nextval('public.starlight_order_seq')::text, 3, '0'));
+
+-- ============================================================
 -- AFTER SETUP (run manually, replace values):
 -- 1) Make yourself admin:
 --    update public.profiles set role = 'admin'

@@ -195,7 +195,7 @@ export async function merchantSyncOrderWithFazerApi(
 
 export async function adminCreditMerchantApi(
   token: string,
-  body: { merchant_id: string; amount?: number; amount_usd?: number; note?: string | undefined },
+  body: { merchant_id: string; amount?: number; amount_usd?: number; note?: string | undefined; account_id?: string | undefined },
 ): Promise<any> {
   const res = await fetch("/api/admin/merchants/credit", {
     method: "POST",
@@ -364,7 +364,7 @@ async function authedPost(path: string, token: string, body: unknown): Promise<a
 export const merchantListStarlightOrdersApi = (token: string) => authedGet("/api/merchant/starlight-orders", token);
 export const merchantCreateStarlightOrderApi = (
   token: string,
-  body: { package_type: string; player_id: string; zone_id?: string | undefined; quantity: number; merchant_note?: string | undefined },
+  body: { package_type: string; player_id: string; zone_id?: string | undefined; nickname?: string | undefined; quantity: number; merchant_note?: string | undefined },
 ) => authedPost("/api/merchant/starlight-orders/create", token, body);
 
 export const adminListStarlightOrdersApi = (token: string, status?: string) =>
@@ -388,3 +388,27 @@ export const adminCreateExpenseApi = (token: string, body: Record<string, unknow
 export const adminUpdateExpenseApi = (token: string, body: Record<string, unknown> & { id: string }) =>
   authedPost("/api/admin/expenses/update", token, body);
 export const adminDeleteExpenseApi = (token: string, id: string) => authedPost("/api/admin/expenses/delete", token, { id });
+
+// ---------- Finance (USD) ----------
+const rangeQs = (range: { from?: string; to?: string }) => {
+  const qs = new URLSearchParams();
+  if (range.from) qs.set("from", range.from);
+  if (range.to) qs.set("to", range.to);
+  const q = qs.toString();
+  return q ? `?${q}` : "";
+};
+export const adminFinanceOverviewApi = (token: string, range: { from?: string; to?: string }) =>
+  authedGet(`/api/admin/finance/overview${rangeQs(range)}`, token);
+export const adminListFinanceAccountsApi = (token: string) => authedGet("/api/admin/finance/accounts", token);
+export const adminCreateFinanceAccountApi = (token: string, body: Record<string, unknown>) =>
+  authedPost("/api/admin/finance/accounts/create", token, body);
+export const adminUpdateFinanceAccountApi = (token: string, body: Record<string, unknown> & { id: string }) =>
+  authedPost("/api/admin/finance/accounts/update", token, body);
+export const adminDeleteFinanceAccountApi = (token: string, id: string) =>
+  authedPost("/api/admin/finance/accounts/delete", token, { id });
+export const adminListTransfersApi = (token: string, range: { from?: string; to?: string }) =>
+  authedGet(`/api/admin/finance/transfers${rangeQs(range)}`, token);
+export const adminCreateTransferApi = (token: string, body: Record<string, unknown>) =>
+  authedPost("/api/admin/finance/transfers/create", token, body);
+export const adminDeleteTransferApi = (token: string, id: string) =>
+  authedPost("/api/admin/finance/transfers/delete", token, { id });

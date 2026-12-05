@@ -42,9 +42,9 @@ import { Navbar } from "../components/Navbar";
 import { Footer } from "../components/Footer";
 import { ScrollReveal } from "../components/ScrollReveal";
 import { CopyButton } from "../components/CopyButton";
-import { ExpensesPanel } from "../components/admin/ExpensesPanel";
+import { FinancePanel } from "../components/admin/finance/FinancePanel";
 import { StarlightOrdersPanel } from "../components/admin/StarlightOrdersPanel";
-import { loadStoredAuth, supabase, useStore } from "../lib/store/useStore";
+import { getFreshAuthToken, loadStoredAuth, supabase, useStore } from "../lib/store/useStore";
 import {
   adminCancelAndRefundOrderApi,
   adminCreateMerchantApi,
@@ -53,6 +53,7 @@ import {
   adminGetMerchantDetailsApi,
   adminListMerchantsApi,
   adminListOrdersApi,
+  adminListFinanceAccountsApi,
   adminSetMarginApi,
   adminSetMerchantBalanceApi,
   adminSetMerchantPackagePriceApi,
@@ -164,6 +165,19 @@ function AdminPage() {
   const [resettingCustomPrices, setResettingCustomPrices] = useState(false);
 
   const [credit, setCredit] = useState<{ id: string; amount: string; note: string } | null>(null);
+  // Treasury account that received the merchant's money (remembered between credits)
+  const [creditAccountId, setCreditAccountId] = useState("");
+  const [financeAccounts, setFinanceAccounts] = useState<{ id: string; name: string; is_active: boolean }[]>([]);
+  const creditOpen = !!credit;
+  useEffect(() => {
+    if (!creditOpen) return;
+    void (async () => {
+      const tok = await getFreshAuthToken();
+      if (!tok) return;
+      const res = await adminListFinanceAccountsApi(tok);
+      if (Array.isArray(res?.accounts)) setFinanceAccounts(res.accounts.filter((a: any) => a.is_active));
+    })();
+  }, [creditOpen]);
   const [marginEdit, setMarginEdit] = useState<{ id: string; value: string } | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [creatingMerchant, setCreatingMerchant] = useState(false);
@@ -847,6 +861,7 @@ function AdminPage() {
           merchant_id: credit.id,
           amount_usd: usd,
           ...(credit.note.trim() ? { note: credit.note.trim() } : {}),
+          ...(creditAccountId ? { account_id: creditAccountId } : {}),
         }),
       );
       if (r?.error) {
@@ -859,6 +874,13 @@ function AdminPage() {
         title: "تمت إضافة الرصيد لمحفظة التاجر بنجاح 💵",
         description: `المبلغ: $${usd} USD تم إيداعه بنجاح في محفظة التاجر`,
       });
+      if (r?.transfer_error) {
+        toast({
+          title: "الرصيد اتشحن لكن الحركة ما اتسجلتش في الخزنة",
+          description: r.transfer_error,
+          variant: "destructive",
+        });
+      }
       const targetId = credit.id;
       setCredit(null);
       const currentFreshToken = (await getFreshToken()) || activeToken;
@@ -2521,9 +2543,9 @@ function AdminPage() {
               <StarlightOrdersPanel />
             </ScrollReveal>
 
-            {/* Expenses tracker */}
+            {/* Finance: P&L, expenses, transfers, treasury (USD) */}
             <ScrollReveal delayMs={70}>
-              <ExpensesPanel />
+              <FinancePanel />
             </ScrollReveal>
 
             {/* Filterable packages table */}
@@ -2768,6 +2790,27 @@ function AdminPage() {
                 onChange={(e) => setCredit((c) => (c ? { ...c, note: e.target.value } : c))}
                 className={DARK_INPUT}
               />
+            </div>
+
+            <div>
+              <label className="text-xs text-slate-300 font-semibold mb-1 block">الفلوس وصلت على حساب (للخزنة)</label>
+              <select
+                value={creditAccountId}
+                onChange={(e) => setCreditAccountId(e.target.value)}
+                className="w-full h-9 rounded-md border border-slate-700 bg-slate-900 px-2 text-sm text-white"
+              >
+                <option value="">بدون تسجيل في الخزنة</option>
+                {financeAccounts.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name}
+                  </option>
+                ))}
+              </select>
+              {financeAccounts.length === 0 && (
+                <p className="text-[10px] text-slate-500 mt-1">
+                  أضف حساباتك (فودافون كاش، باينانس...) من قسم الحسابات تحت.
+                </p>
+              )}
             </div>
 
             <Button

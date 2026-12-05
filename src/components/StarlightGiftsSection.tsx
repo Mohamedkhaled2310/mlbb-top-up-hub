@@ -1,7 +1,20 @@
 import { useCallback, useEffect, useState } from "react";
-import { Crown, ExternalLink, Gift, Loader2, MessageCircle, RefreshCw, Star } from "lucide-react";
-import { getFreshAuthToken, useStore } from "../lib/store/useStore";
-import { merchantCreateStarlightOrderApi, merchantListStarlightOrdersApi } from "../lib/api-client";
+import {
+  CheckCircle2,
+  Crown,
+  ExternalLink,
+  Gift,
+  Loader2,
+  MessageCircle,
+  RefreshCw,
+  Star,
+} from "lucide-react";
+import { getFreshAuthToken } from "../lib/store/useStore";
+import {
+  merchantCreateStarlightOrderApi,
+  merchantListStarlightOrdersApi,
+  validatePlayerApi,
+} from "../lib/api-client";
 import {
   STARLIGHT_PACKAGES,
   buildStarlightWhatsAppUrl,
@@ -19,9 +32,10 @@ type StarlightOrder = {
   package_type: StarlightPackageType;
   player_id: string;
   zone_id: string | null;
+  nickname: string | null;
   quantity: number;
   status: string;
-  price_egp: number | null;
+  price_usd: number | null;
   created_at: string;
 };
 
@@ -44,12 +58,13 @@ const CARD_STYLES: Record<
 };
 
 export function StarlightGiftsSection() {
-  const store = useStore();
   const [orders, setOrders] = useState<StarlightOrder[]>([]);
   const [loadingOrders, setLoadingOrders] = useState(false);
   const [selected, setSelected] = useState<StarlightPackageType | null>(null);
   const [playerId, setPlayerId] = useState("");
   const [zoneId, setZoneId] = useState("");
+  const [nickname, setNickname] = useState("");
+  const [lookup, setLookup] = useState<"idle" | "loading" | "found" | "failed">("idle");
   const [quantity, setQuantity] = useState(1);
   const [note, setNote] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -75,9 +90,35 @@ export function StarlightGiftsSection() {
     setSelected(pkg);
     setPlayerId("");
     setZoneId("");
+    setNickname("");
+    setLookup("idle");
     setQuantity(1);
     setNote("");
     setFallbackLink(null);
+  };
+
+  // Auto-fill the in-game nickname from the ID (same Fazer validator used at checkout); manual entry stays possible.
+  // MLBB needs both ID and Zone ID; auto-lookup (on blur) waits for both, the button explains what's missing.
+  const lookupNickname = async (manual = false) => {
+    const id = playerId.replace(/\s+/g, "");
+    const zone = zoneId.replace(/\s+/g, "");
+    if (lookup === "loading") return;
+    if (!/^\d{3,32}$/.test(id) || !/^\d{1,10}$/.test(zone)) {
+      if (manual) toast({ title: "اكتب ID اللاعب و Zone ID الأول عشان نجيب الاسم" });
+      return;
+    }
+    setLookup("loading");
+    try {
+      const res = await validatePlayerApi(id, zone, "mlbb");
+      if (res?.valid && res.username) {
+        setNickname(res.username);
+        setLookup("found");
+      } else {
+        setLookup("failed");
+      }
+    } catch {
+      setLookup("failed");
+    }
   };
 
   const submit = async () => {
@@ -104,14 +145,12 @@ export function StarlightGiftsSection() {
         package_type: selected,
         player_id: cleanId,
         zone_id: zoneId.replace(/\s+/g, "") || undefined,
+        nickname: nickname.trim() || undefined,
         quantity,
         merchant_note: note.trim() || undefined,
       });
       if (!res?.success || !res.order) throw new Error(res?.error || "تعذر تسجيل الطلب");
-      const url = buildStarlightWhatsAppUrl({
-        ...res.order,
-        merchantEmail: res.merchant_email || store.userEmail,
-      });
+      const url = buildStarlightWhatsAppUrl(res.order);
       if (waWindow && !waWindow.closed) {
         waWindow.location.href = url;
         setSelected(null);
@@ -273,7 +312,11 @@ export function StarlightGiftsSection() {
                     inputMode="numeric"
                     dir="ltr"
                     value={playerId}
-                    onChange={(e) => setPlayerId(e.target.value)}
+                    onChange={(e) => {
+                      setPlayerId(e.target.value);
+                      setLookup("idle");
+                    }}
+                    onBlur={() => void lookupNickname()}
                     placeholder="123456789"
                     className="mt-1 bg-slate-900 border-slate-700 text-white"
                   />
@@ -284,14 +327,55 @@ export function StarlightGiftsSection() {
                     inputMode="numeric"
                     dir="ltr"
                     value={zoneId}
-                    onChange={(e) => setZoneId(e.target.value)}
+                    onChange={(e) => {
+                      setZoneId(e.target.value);
+                      setLookup("idle");
+                    }}
+                    onBlur={() => void lookupNickname()}
                     placeholder="اختياري"
                     className="mt-1 bg-slate-900 border-slate-700 text-white"
                   />
                 </div>
               </div>
               <div>
-                <label className="text-xs font-semibold text-slate-300">الكمية</label>
+                <label className="text-xs font-semibold text-slate-300 flex items-center justify-between">
+                  <span>Nickname (اسم اللاعب)</span>
+                  {lookup === "loading" && (
+                    <span className="text-[10px] text-slate-400 flex items-center gap-1">
+                      <Loader2 className="w-3 h-3 animate-spin" /> جاري جلب الاسم...
+                    </span>
+                  )}
+                  {lookup === "found" && (
+                    <span className="text-[10px] text-emerald-400 flex items-center gap-1">
+                      <CheckCircle2 className="w-3 h-3" /> تم التحقق من الحساب
+                    </span>
+                  )}
+                  {lookup === "failed" && (
+                    <span className="text-[10px] text-amber-400">تعذر جلب الاسم، اكتبه يدوياً</span>
+                  )}
+                </label>
+                <div className="flex gap-2 mt-1">
+                  <Input
+                    dir="ltr"
+                    value={nickname}
+                    maxLength={64}
+                    onChange={(e) => setNickname(e.target.value)}
+                    placeholder="يتملى تلقائي من الـ ID"
+                    className="bg-slate-900 border-slate-700 text-white"
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => void lookupNickname(true)}
+                    disabled={lookup === "loading"}
+                    className="border-slate-700 bg-slate-800 text-slate-200 shrink-0"
+                  >
+                    تحقق
+                  </Button>
+                </div>
+              </div>
+              <div>
+                <label className="text-xs font-semibold text-slate-300">Amount (الكمية)</label>
                 <Input
                   type="number"
                   min={1}

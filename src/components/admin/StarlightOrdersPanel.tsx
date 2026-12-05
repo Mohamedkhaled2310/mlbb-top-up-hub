@@ -21,6 +21,7 @@ import {
 import {
   STARLIGHT_PACKAGES,
   STARLIGHT_STATUSES,
+  fmtUsd,
   getStarlightStatus,
   type StarlightPackageType,
   type StarlightStatus,
@@ -39,9 +40,11 @@ type Order = {
   store_name: string | null;
   player_id: string;
   zone_id: string | null;
+  nickname: string | null;
   quantity: number;
   status: StarlightStatus;
-  price_egp: number | null;
+  price_usd: number | null;
+  cost_usd: number | null;
   merchant_note: string | null;
   admin_note: string | null;
   paid_at: string | null;
@@ -55,8 +58,10 @@ type FormState = {
   store_name: string;
   player_id: string;
   zone_id: string;
+  nickname: string;
   quantity: string;
-  price_egp: string;
+  price_usd: string;
+  cost_usd: string;
   status: StarlightStatus;
   admin_note: string;
   isMerchantOrder: boolean;
@@ -68,20 +73,20 @@ const emptyForm = (): FormState => ({
   store_name: "",
   player_id: "",
   zone_id: "",
+  nickname: "",
   quantity: "1",
-  price_egp: "",
+  price_usd: "",
+  cost_usd: "",
   status: "awaiting_payment",
   admin_note: "",
   isMerchantOrder: false,
 });
 
 const fmtDate = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("en-GB") : "—");
-const fmtMoney = (n: number) =>
-  n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export function StarlightOrdersPanel() {
   const [orders, setOrders] = useState<Order[]>([]);
-  const [revenue, setRevenue] = useState(0);
+  const [totals, setTotals] = useState({ revenue: 0, profit: 0 });
   const [loading, setLoading] = useState(false);
   const [statusFilter, setStatusFilter] = useState<"all" | StarlightStatus>("all");
   const [packageFilter, setPackageFilter] = useState<"all" | StarlightPackageType>("all");
@@ -98,7 +103,7 @@ export function StarlightOrdersPanel() {
       const res = await adminListStarlightOrdersApi(token);
       if (res?.error) throw new Error(res.error);
       setOrders(Array.isArray(res?.orders) ? res.orders : []);
-      setRevenue(Number(res?.revenue_egp || 0));
+      setTotals({ revenue: Number(res?.revenue_usd || 0), profit: Number(res?.profit_usd || 0) });
     } catch (e: any) {
       if (!silent)
         toast({
@@ -178,8 +183,10 @@ export function StarlightOrdersPanel() {
         package_type: form.package_type,
         player_id: form.player_id.replace(/\s+/g, ""),
         zone_id: form.zone_id.replace(/\s+/g, ""),
+        nickname: form.nickname.trim(),
         quantity: Number(form.quantity) || 1,
-        price_egp: form.price_egp === "" ? null : Number(form.price_egp),
+        price_usd: form.price_usd === "" ? null : Number(form.price_usd),
+        cost_usd: form.cost_usd === "" ? null : Number(form.cost_usd),
         status: form.status,
         admin_note: form.admin_note,
       };
@@ -222,7 +229,9 @@ export function StarlightOrdersPanel() {
       "Zone",
       "Store / Merchant",
       "Qty",
-      "Price EGP",
+      "Nickname",
+      "Price USD",
+      "Cost USD",
       "Notes",
     ];
     const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
@@ -238,7 +247,9 @@ export function StarlightOrdersPanel() {
         o.zone_id,
         o.store_name || o.merchant_email,
         o.quantity,
-        o.price_egp ?? "",
+        o.nickname,
+        o.price_usd ?? "",
+        o.cost_usd ?? "",
         [o.merchant_note, o.admin_note].filter(Boolean).join(" | "),
       ]
         .map(esc)
@@ -268,7 +279,8 @@ export function StarlightOrdersPanel() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs bg-slate-800/80 border border-slate-700 px-2.5 py-1 rounded-lg text-slate-300">
-            إيراد مدفوع: <strong className="text-white font-mono">{fmtMoney(revenue)}</strong> ج.م
+            إيراد مدفوع: <strong className="text-white font-mono">{fmtUsd(totals.revenue)}</strong>{" "}
+            • ربح: <strong className="text-white font-mono">{fmtUsd(totals.profit)}</strong>
           </span>
           <Button
             size="sm"
@@ -369,6 +381,16 @@ export function StarlightOrdersPanel() {
               />
             </div>
             <div>
+              <label className="text-[11px] text-slate-300">Nickname</label>
+              <Input
+                dir="ltr"
+                maxLength={64}
+                value={form.nickname}
+                onChange={(e) => setForm({ ...form, nickname: e.target.value })}
+                className="mt-1 bg-slate-900 border-slate-700 text-white"
+              />
+            </div>
+            <div>
               <label className="text-[11px] text-slate-300">الكمية</label>
               <Input
                 type="number"
@@ -381,14 +403,26 @@ export function StarlightOrdersPanel() {
               />
             </div>
             <div>
-              <label className="text-[11px] text-slate-300">السعر (ج.م)</label>
+              <label className="text-[11px] text-slate-300">سعر البيع (USD)</label>
               <Input
                 type="number"
                 min={0}
                 step="0.01"
                 dir="ltr"
-                value={form.price_egp}
-                onChange={(e) => setForm({ ...form, price_egp: e.target.value })}
+                value={form.price_usd}
+                onChange={(e) => setForm({ ...form, price_usd: e.target.value })}
+                className="mt-1 bg-slate-900 border-slate-700 text-white"
+              />
+            </div>
+            <div>
+              <label className="text-[11px] text-slate-300">التكلفة عليك (USD)</label>
+              <Input
+                type="number"
+                min={0}
+                step="0.01"
+                dir="ltr"
+                value={form.cost_usd}
+                onChange={(e) => setForm({ ...form, cost_usd: e.target.value })}
                 className="mt-1 bg-slate-900 border-slate-700 text-white"
               />
             </div>
@@ -483,7 +517,7 @@ export function StarlightOrdersPanel() {
               <th className="p-2.5 font-semibold">ID اللاعب</th>
               <th className="p-2.5 font-semibold">المتجر / التاجر</th>
               <th className="p-2.5 font-semibold">الكمية</th>
-              <th className="p-2.5 font-semibold">السعر</th>
+              <th className="p-2.5 font-semibold">السعر (USD)</th>
               <th className="p-2.5 font-semibold">ملاحظات</th>
               <th className="p-2.5 w-20"></th>
             </tr>
@@ -541,6 +575,11 @@ export function StarlightOrdersPanel() {
                       {o.zone_id ? <span className="text-slate-500">({o.zone_id})</span> : null}
                       <CopyButton text={o.player_id} />
                     </span>
+                    {o.nickname && (
+                      <div className="text-[10px] text-slate-400 font-sans" dir="ltr">
+                        {o.nickname}
+                      </div>
+                    )}
                   </td>
                   <td className="p-2.5 text-slate-300">
                     {o.store_name && <div className="font-semibold">{o.store_name}</div>}
@@ -553,10 +592,18 @@ export function StarlightOrdersPanel() {
                   </td>
                   <td className="p-2.5 font-mono text-white">{o.quantity}</td>
                   <td className="p-2.5 font-mono text-white whitespace-nowrap">
-                    {o.price_egp != null ? (
-                      `${fmtMoney(Number(o.price_egp))} ج.م`
+                    {o.price_usd != null ? (
+                      fmtUsd(Number(o.price_usd))
                     ) : (
                       <span className="text-slate-500">—</span>
+                    )}
+                    {o.price_usd != null && o.cost_usd != null && (
+                      <div className="text-[10px] text-slate-400">
+                        ربح {fmtUsd(Number(o.price_usd) - Number(o.cost_usd))}
+                      </div>
+                    )}
+                    {o.price_usd != null && o.cost_usd == null && o.status !== "cancelled" && (
+                      <div className="text-[10px] text-amber-400">التكلفة ناقصة</div>
                     )}
                   </td>
                   <td className="p-2.5 text-[11px] max-w-[200px]">
@@ -576,8 +623,10 @@ export function StarlightOrdersPanel() {
                             store_name: o.store_name || "",
                             player_id: o.player_id,
                             zone_id: o.zone_id || "",
+                            nickname: o.nickname || "",
                             quantity: String(o.quantity),
-                            price_egp: o.price_egp != null ? String(o.price_egp) : "",
+                            price_usd: o.price_usd != null ? String(o.price_usd) : "",
+                            cost_usd: o.cost_usd != null ? String(o.cost_usd) : "",
                             status: o.status,
                             admin_note: o.admin_note || "",
                             isMerchantOrder: Boolean(o.merchant_id) && !o.store_name,

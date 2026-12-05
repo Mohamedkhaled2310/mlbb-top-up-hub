@@ -1,89 +1,78 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  Download,
-  Loader2,
-  Pencil,
-  Plus,
-  Receipt,
-  RefreshCw,
-  Search,
-  Trash2,
-  X,
-} from "lucide-react";
-import { getFreshAuthToken } from "../../lib/store/useStore";
+import { Download, Loader2, Pencil, Plus, Search, Trash2, X } from "lucide-react";
+import { getFreshAuthToken } from "../../../lib/store/useStore";
 import {
   adminCreateExpenseApi,
   adminDeleteExpenseApi,
   adminListExpensesApi,
   adminUpdateExpenseApi,
-} from "../../lib/api-client";
-import { EXPENSE_CATEGORIES, getExpenseCategory, type ExpenseCategory } from "../../lib/starlight";
-import { Button } from "../ui/button";
-import { Input } from "../ui/input";
-import { toast } from "../../hooks/use-toast";
+} from "../../../lib/api-client";
+import {
+  EXPENSE_CATEGORIES,
+  fmtUsd,
+  getExpenseCategory,
+  type ExpenseCategory,
+} from "../../../lib/starlight";
+import { Button } from "../../ui/button";
+import { Input } from "../../ui/input";
+import { toast } from "../../../hooks/use-toast";
+import { cairoToday, type DateRange, type FinanceAccount } from "./shared";
+import { downloadCsv } from "./csv";
 
 type Expense = {
   id: string;
   title: string;
   category: ExpenseCategory;
-  amount_egp: number;
+  amount_usd: number;
   expense_date: string;
-  payment_method: string | null;
+  account_id: string | null;
   notes: string | null;
-  created_at: string;
 };
 
 type FormState = {
   id: string | null;
   title: string;
   category: ExpenseCategory;
-  amount_egp: string;
+  amount_usd: string;
   expense_date: string;
-  payment_method: string;
+  account_id: string;
   notes: string;
 };
-
-const todayIso = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-};
-const currentMonth = () => todayIso().slice(0, 7);
-
-function monthRange(month: string): { from: string; to: string } {
-  const [y, m] = month.split("-").map(Number) as [number, number];
-  const last = new Date(y, m, 0).getDate();
-  return { from: `${month}-01`, to: `${month}-${String(last).padStart(2, "0")}` };
-}
 
 const emptyForm = (): FormState => ({
   id: null,
   title: "",
   category: "other",
-  amount_egp: "",
-  expense_date: todayIso(),
-  payment_method: "",
+  amount_usd: "",
+  expense_date: cairoToday(),
+  account_id: "",
   notes: "",
 });
 
-const fmt = (n: number) =>
-  n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
-export function ExpensesPanel() {
-  const [period, setPeriod] = useState<"month" | "all">("month");
-  const [month, setMonth] = useState(currentMonth());
+export function ExpensesTab({
+  range,
+  accounts,
+  onChanged,
+}: {
+  range: DateRange;
+  accounts: FinanceAccount[];
+  onChanged: () => void;
+}) {
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [loading, setLoading] = useState(false);
   const [form, setForm] = useState<FormState | null>(null);
   const [saving, setSaving] = useState(false);
   const [search, setSearch] = useState("");
-  const [categoryFilter, setCategoryFilter] = useState<string>("all");
+  const [categoryFilter, setCategoryFilter] = useState("all");
+
+  const accountName = useMemo(() => new Map(accounts.map((a) => [a.id, a.name])), [accounts]);
 
   const load = useCallback(async () => {
     const token = await getFreshAuthToken();
     if (!token) return;
     setLoading(true);
     try {
-      const res = await adminListExpensesApi(token, period === "month" ? monthRange(month) : {});
+      const res = await adminListExpensesApi(token, range);
       if (res?.error) throw new Error(res.error);
       setExpenses(Array.isArray(res?.expenses) ? res.expenses : []);
     } catch (e: any) {
@@ -91,7 +80,7 @@ export function ExpensesPanel() {
     } finally {
       setLoading(false);
     }
-  }, [period, month]);
+  }, [range]);
 
   useEffect(() => {
     void load();
@@ -102,10 +91,7 @@ export function ExpensesPanel() {
     return expenses.filter(
       (e) =>
         (categoryFilter === "all" || e.category === categoryFilter) &&
-        (!q ||
-          e.title.toLowerCase().includes(q) ||
-          (e.notes || "").toLowerCase().includes(q) ||
-          (e.payment_method || "").toLowerCase().includes(q)),
+        (!q || e.title.toLowerCase().includes(q) || (e.notes || "").toLowerCase().includes(q)),
     );
   }, [expenses, search, categoryFilter]);
 
@@ -113,7 +99,7 @@ export function ExpensesPanel() {
     const byCategory = new Map<string, number>();
     let total = 0;
     for (const e of expenses) {
-      const amt = Number(e.amount_egp) || 0;
+      const amt = Number(e.amount_usd) || 0;
       total += amt;
       byCategory.set(e.category, (byCategory.get(e.category) || 0) + amt);
     }
@@ -124,25 +110,17 @@ export function ExpensesPanel() {
         label: getExpenseCategory(category).label,
       }))
       .sort((a, b) => b.amount - a.amount);
-    let days = 1;
-    if (period === "month") {
-      const isCurrent = month === currentMonth();
-      days = isCurrent ? new Date().getDate() : Number(monthRange(month).to.slice(8));
-    } else if (expenses.length > 0) {
-      const oldest = new Date(expenses[expenses.length - 1]!.expense_date).getTime();
-      days = Math.max(1, Math.ceil((Date.now() - oldest) / 86_400_000) + 1);
-    }
-    return { total, count: expenses.length, breakdown, perDay: total / days };
-  }, [expenses, period, month]);
+    return { total, breakdown };
+  }, [expenses]);
 
   const filteredTotal = useMemo(
-    () => filtered.reduce((s, e) => s + (Number(e.amount_egp) || 0), 0),
+    () => filtered.reduce((s, e) => s + (Number(e.amount_usd) || 0), 0),
     [filtered],
   );
 
   const save = async () => {
     if (!form) return;
-    const amount = Number(form.amount_egp);
+    const amount = Number(form.amount_usd);
     if (!form.title.trim()) {
       toast({ title: "اكتب وصف المصروف", variant: "destructive" });
       return;
@@ -158,9 +136,9 @@ export function ExpensesPanel() {
       const payload = {
         title: form.title.trim(),
         category: form.category,
-        amount_egp: amount,
+        amount_usd: amount,
         expense_date: form.expense_date,
-        payment_method: form.payment_method.trim(),
+        account_id: form.account_id || null,
         notes: form.notes.trim(),
       };
       const res = form.id
@@ -170,6 +148,7 @@ export function ExpensesPanel() {
       toast({ title: form.id ? "تم تعديل المصروف" : "تمت إضافة المصروف ✅" });
       setForm(null);
       await load();
+      onChanged();
     } catch (e: any) {
       toast({ title: "فشل الحفظ", description: e?.message, variant: "destructive" });
     } finally {
@@ -178,7 +157,7 @@ export function ExpensesPanel() {
   };
 
   const remove = async (exp: Expense) => {
-    if (!window.confirm(`حذف المصروف "${exp.title}" بقيمة ${fmt(Number(exp.amount_egp))} ج.م؟`))
+    if (!window.confirm(`حذف المصروف "${exp.title}" بقيمة ${fmtUsd(Number(exp.amount_usd))}؟`))
       return;
     const token = await getFreshAuthToken();
     if (!token) return;
@@ -188,152 +167,73 @@ export function ExpensesPanel() {
       return;
     }
     setExpenses((prev) => prev.filter((e) => e.id !== exp.id));
-    toast({ title: "تم حذف المصروف" });
+    onChanged();
   };
 
-  const exportCsv = () => {
-    const header = ["التاريخ", "الوصف", "التصنيف", "المبلغ (ج.م)", "طريقة الدفع", "ملاحظات"];
-    const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-    const rows = filtered.map((e) =>
-      [
+  const exportCsv = () =>
+    downloadCsv(
+      `expenses-${range.from}_${range.to}.csv`,
+      ["التاريخ", "الوصف", "التصنيف", "المبلغ (USD)", "اتدفع من", "ملاحظات"],
+      filtered.map((e) => [
         e.expense_date,
         e.title,
         getExpenseCategory(e.category).label,
-        Number(e.amount_egp).toFixed(2),
-        e.payment_method,
+        Number(e.amount_usd).toFixed(2),
+        e.account_id ? accountName.get(e.account_id) : "",
         e.notes,
-      ]
-        .map(esc)
-        .join(","),
+      ]),
     );
-    const blob = new Blob(["﻿" + [header.map(esc).join(","), ...rows].join("\n")], {
-      type: "text/csv;charset=utf-8",
-    });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = `expenses-${period === "month" ? month : "all"}.csv`;
-    a.click();
-    URL.revokeObjectURL(a.href);
-  };
 
   const maxCat = summary.breakdown[0]?.amount || 1;
+  const activeAccounts = accounts.filter((a) => a.is_active || a.id === form?.account_id);
 
   return (
-    <div className="rounded-2xl border border-slate-800 bg-[#0a0f20] p-3.5 sm:p-5 space-y-4">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div>
-          <h2 className="font-extrabold flex items-center gap-2 text-base sm:text-lg text-white">
-            <Receipt className="w-5 h-5 text-rose-400" /> تتبع المصاريف
-          </h2>
-          <p className="text-xs text-slate-400 mt-0.5">
-            سجّل كل مصروف بالجنيه المصري وتابع إجمالي الشهر وتوزيعه على التصنيفات
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex rounded-lg border border-slate-700 overflow-hidden text-xs">
-            <button
-              onClick={() => setPeriod("month")}
-              className={`px-3 py-1.5 ${period === "month" ? "bg-slate-700 text-white" : "text-slate-400 hover:text-white"}`}
-            >
-              شهر
-            </button>
-            <button
-              onClick={() => setPeriod("all")}
-              className={`px-3 py-1.5 ${period === "all" ? "bg-slate-700 text-white" : "text-slate-400 hover:text-white"}`}
-            >
-              الكل
-            </button>
-          </div>
-          {period === "month" && (
-            <input
-              type="month"
-              value={month}
-              max={currentMonth()}
-              onChange={(e) => e.target.value && setMonth(e.target.value)}
-              className="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs text-white [color-scheme:dark]"
-            />
-          )}
-          <Button
-            size="sm"
-            variant="outline"
-            className="border-slate-700 bg-slate-900 text-slate-200"
-            onClick={() => void load()}
-            disabled={loading}
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
-          </Button>
-          <Button
-            size="sm"
-            className="bg-rose-600 hover:bg-rose-500 text-white font-bold"
-            onClick={() => setForm(emptyForm())}
-          >
-            <Plus className="w-4 h-4" /> مصروف جديد
-          </Button>
-        </div>
+    <div className="space-y-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <p className="text-xs text-slate-400">
+          المصاريف التشغيلية بس (مرتبات، إعلانات، اشتراكات...). شحن رصيد فازر بيتسجل في التحويلات
+          لأن تكلفته محسوبة في الطلبات.
+        </p>
+        <Button
+          size="sm"
+          className="bg-rose-600 hover:bg-rose-500 text-white font-bold shrink-0"
+          onClick={() => setForm(emptyForm())}
+        >
+          <Plus className="w-4 h-4" /> مصروف جديد
+        </Button>
       </div>
 
-      {/* KPI row */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+      <div className="grid grid-cols-1 md:grid-cols-[14rem_1fr] gap-3">
         <div className="rounded-xl border border-slate-800 bg-slate-950/40 p-3">
-          <div className="text-[11px] text-slate-400">إجمالي المصاريف</div>
-          <div className="text-lg sm:text-2xl font-extrabold text-white font-mono mt-1">
-            {fmt(summary.total)} <span className="text-xs font-sans text-slate-400">ج.م</span>
+          <div className="text-[11px] text-slate-400">إجمالي مصاريف الفترة</div>
+          <div className="text-2xl font-extrabold text-white font-mono mt-1">
+            {fmtUsd(summary.total)}
           </div>
+          <div className="text-[11px] text-slate-500 mt-1">{expenses.length} عملية</div>
         </div>
-        <div className="rounded-xl border border-slate-800 bg-slate-950/40 p-3">
-          <div className="text-[11px] text-slate-400">عدد العمليات</div>
-          <div className="text-lg sm:text-2xl font-extrabold text-white font-mono mt-1">
-            {summary.count}
-          </div>
-        </div>
-        <div className="rounded-xl border border-slate-800 bg-slate-950/40 p-3">
-          <div className="text-[11px] text-slate-400">متوسط يومي</div>
-          <div className="text-lg sm:text-2xl font-extrabold text-white font-mono mt-1">
-            {fmt(summary.perDay)} <span className="text-xs font-sans text-slate-400">ج.م</span>
-          </div>
-        </div>
-        <div className="rounded-xl border border-slate-800 bg-slate-950/40 p-3">
-          <div className="text-[11px] text-slate-400">أكبر بند</div>
-          <div className="text-sm sm:text-base font-extrabold text-white mt-1.5 truncate">
-            {summary.breakdown[0]?.label ?? "—"}
-          </div>
-          {summary.breakdown[0] && (
-            <div className="text-[11px] text-slate-400 font-mono">
-              {fmt(summary.breakdown[0].amount)} ج.م
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Category breakdown: one series (amount per category) -> single hue, sorted, direct labels */}
-      {summary.breakdown.length > 0 && (
-        <div className="rounded-xl border border-slate-800 bg-slate-950/40 p-3 space-y-2">
-          <div className="text-xs font-bold text-slate-200">المصاريف حسب التصنيف</div>
-          {summary.breakdown.map((b) => (
-            <div
-              key={b.category}
-              className="grid grid-cols-[7.5rem_1fr_auto] items-center gap-2 text-[11px] rounded-md px-1 py-0.5 hover:bg-slate-800/40"
-              title={`${b.label}: ${fmt(b.amount)} ج.م (${((b.amount / summary.total) * 100).toFixed(1)}%)`}
-            >
-              <span className="text-slate-300 truncate">{b.label}</span>
-              <div className="h-2.5 rounded-full bg-slate-800/60 overflow-hidden">
-                <div
-                  className="h-full rounded-full bg-rose-400"
-                  style={{ width: `${Math.max(2, (b.amount / maxCat) * 100)}%` }}
-                />
+        {summary.breakdown.length > 0 && (
+          <div className="rounded-xl border border-slate-800 bg-slate-950/40 p-3 space-y-1.5">
+            <div className="text-xs font-bold text-slate-200">حسب التصنيف</div>
+            {summary.breakdown.map((b) => (
+              <div
+                key={b.category}
+                className="grid grid-cols-[7rem_1fr_auto] items-center gap-2 text-[11px] rounded-md px-1 py-0.5 hover:bg-slate-800/40"
+                title={`${b.label}: ${fmtUsd(b.amount)} (${((b.amount / summary.total) * 100).toFixed(1)}%)`}
+              >
+                <span className="text-slate-300 truncate">{b.label}</span>
+                <div className="h-2.5 rounded-full bg-slate-800/60 overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-rose-400"
+                    style={{ width: `${Math.max(2, (b.amount / maxCat) * 100)}%` }}
+                  />
+                </div>
+                <span className="text-slate-200 font-mono w-24 text-left">{fmtUsd(b.amount)}</span>
               </div>
-              <span className="text-slate-200 font-mono w-28 text-left">
-                {fmt(b.amount)}{" "}
-                <span className="text-slate-500">
-                  ({((b.amount / summary.total) * 100).toFixed(0)}%)
-                </span>
-              </span>
-            </div>
-          ))}
-        </div>
-      )}
+            ))}
+          </div>
+        )}
+      </div>
 
-      {/* Add / edit form */}
       {form && (
         <div className="rounded-xl border border-rose-500/30 bg-rose-950/10 p-3 sm:p-4 space-y-3">
           <div className="flex items-center justify-between">
@@ -350,20 +250,20 @@ export function ExpensesPanel() {
               <Input
                 value={form.title}
                 onChange={(e) => setForm({ ...form, title: e.target.value })}
-                placeholder="مثال: شحن رصيد فازر 500$"
+                placeholder="مثال: إعلان فيسبوك"
                 maxLength={200}
                 className="mt-1 bg-slate-900 border-slate-700 text-white"
               />
             </div>
             <div>
-              <label className="text-[11px] text-slate-300">المبلغ (ج.م) *</label>
+              <label className="text-[11px] text-slate-300">المبلغ (USD) *</label>
               <Input
                 type="number"
                 min={0}
                 step="0.01"
                 dir="ltr"
-                value={form.amount_egp}
-                onChange={(e) => setForm({ ...form, amount_egp: e.target.value })}
+                value={form.amount_usd}
+                onChange={(e) => setForm({ ...form, amount_usd: e.target.value })}
                 className="mt-1 bg-slate-900 border-slate-700 text-white"
               />
             </div>
@@ -382,23 +282,28 @@ export function ExpensesPanel() {
               </select>
             </div>
             <div>
+              <label className="text-[11px] text-slate-300">اتدفع من حساب</label>
+              <select
+                value={form.account_id}
+                onChange={(e) => setForm({ ...form, account_id: e.target.value })}
+                className="mt-1 w-full h-9 rounded-md border border-slate-700 bg-slate-900 px-2 text-sm text-white"
+              >
+                <option value="">— بدون —</option>
+                {activeAccounts.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
               <label className="text-[11px] text-slate-300">التاريخ</label>
               <Input
                 type="date"
                 value={form.expense_date}
-                max={todayIso()}
+                max={cairoToday()}
                 onChange={(e) => setForm({ ...form, expense_date: e.target.value })}
                 className="mt-1 bg-slate-900 border-slate-700 text-white [color-scheme:dark]"
-              />
-            </div>
-            <div>
-              <label className="text-[11px] text-slate-300">طريقة الدفع</label>
-              <Input
-                value={form.payment_method}
-                onChange={(e) => setForm({ ...form, payment_method: e.target.value })}
-                placeholder="فودافون كاش / باينانس / كاش"
-                maxLength={80}
-                className="mt-1 bg-slate-900 border-slate-700 text-white"
               />
             </div>
             <div className="sm:col-span-2 lg:col-span-3">
@@ -432,7 +337,6 @@ export function ExpensesPanel() {
         </div>
       )}
 
-      {/* Filters */}
       <div className="flex flex-col sm:flex-row gap-2">
         <div className="relative flex-1">
           <Search className="absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
@@ -466,7 +370,6 @@ export function ExpensesPanel() {
         </Button>
       </div>
 
-      {/* Table */}
       <div className="overflow-x-auto rounded-xl border border-slate-800">
         <table className="w-full text-xs text-right">
           <thead className="bg-slate-900/80 text-slate-400">
@@ -474,7 +377,7 @@ export function ExpensesPanel() {
               <th className="p-2.5 font-semibold">التاريخ</th>
               <th className="p-2.5 font-semibold">الوصف</th>
               <th className="p-2.5 font-semibold">التصنيف</th>
-              <th className="p-2.5 font-semibold">طريقة الدفع</th>
+              <th className="p-2.5 font-semibold">اتدفع من</th>
               <th className="p-2.5 font-semibold text-left">المبلغ</th>
               <th className="p-2.5 w-20"></th>
             </tr>
@@ -492,9 +395,11 @@ export function ExpensesPanel() {
                 <td className="p-2.5 text-slate-300 whitespace-nowrap">
                   {getExpenseCategory(e.category).label}
                 </td>
-                <td className="p-2.5 text-slate-400">{e.payment_method || "—"}</td>
+                <td className="p-2.5 text-slate-400">
+                  {(e.account_id && accountName.get(e.account_id)) || "—"}
+                </td>
                 <td className="p-2.5 font-mono font-bold text-white text-left whitespace-nowrap">
-                  {fmt(Number(e.amount_egp))} ج.م
+                  {fmtUsd(Number(e.amount_usd))}
                 </td>
                 <td className="p-2.5">
                   <div className="flex gap-1 justify-end">
@@ -505,9 +410,9 @@ export function ExpensesPanel() {
                           id: e.id,
                           title: e.title,
                           category: e.category,
-                          amount_egp: String(e.amount_egp),
+                          amount_usd: String(e.amount_usd),
                           expense_date: e.expense_date,
-                          payment_method: e.payment_method || "",
+                          account_id: e.account_id || "",
                           notes: e.notes || "",
                         })
                       }
@@ -541,7 +446,7 @@ export function ExpensesPanel() {
                   الإجمالي ({filtered.length})
                 </td>
                 <td className="p-2.5 font-mono font-extrabold text-white text-left whitespace-nowrap">
-                  {fmt(filteredTotal)} ج.م
+                  {fmtUsd(filteredTotal)}
                 </td>
                 <td></td>
               </tr>

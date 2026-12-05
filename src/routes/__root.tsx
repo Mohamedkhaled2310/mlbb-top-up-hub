@@ -129,6 +129,7 @@ function RootShell({ children }: { children: ReactNode }) {
       dir="rtl"
       className="dark h-full bg-[#070914]"
       style={{ backgroundColor: "#070914", colorScheme: "dark" }}
+      suppressHydrationWarning
     >
       <head>
         <HeadContent />
@@ -136,6 +137,7 @@ function RootShell({ children }: { children: ReactNode }) {
       <body
         className="min-h-full min-h-dvh flex flex-col bg-[#070914] text-slate-100 antialiased selection:bg-rose-500/30 selection:text-rose-200"
         style={{ backgroundColor: "#070914", colorScheme: "dark" }}
+        suppressHydrationWarning
       >
         {children}
         <Scripts />

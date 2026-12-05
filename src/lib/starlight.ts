@@ -53,33 +53,51 @@ export function getStarlightStatus(value: string) {
   return STARLIGHT_STATUSES.find((s) => s.value === value) ?? STARLIGHT_STATUSES[0]!;
 }
 
-export function buildStarlightWhatsAppUrl(order: {
+export function formatCairoTime(iso: string | Date): string {
+  return new Date(iso).toLocaleString("en-GB", {
+    timeZone: "Africa/Cairo",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+  });
+}
+
+/** WhatsApp message in the admin's fixed template (Order / User ID / Zone ID / Nickname / Amount / Time / Order). */
+export function buildStarlightWhatsAppText(order: {
   order_ref: string;
   package_type: StarlightPackageType;
   player_id: string;
   zone_id?: string | null;
+  nickname?: string | null;
   quantity: number;
+  created_at: string;
   merchant_note?: string | null;
-  merchantEmail?: string | null;
 }): string {
-  const pkg = STARLIGHT_PACKAGES[order.package_type];
   const lines = [
-    `طلب جديد: ${pkg.name} ⭐`,
-    `رقم الطلب: ${order.order_ref}`,
-    `ID اللاعب: ${order.player_id}${order.zone_id ? ` (${order.zone_id})` : ""}`,
-    `الكمية: ${order.quantity}`,
+    `Order ${order.order_ref}`,
+    `User ID : ${order.player_id}`,
+    `Zone ID : ${order.zone_id || "-"}`,
+    `Nickname : ${order.nickname || "-"}`,
+    `Amount : ${order.quantity}`,
+    `Time: ${formatCairoTime(order.created_at)}`,
+    `Order : ${STARLIGHT_PACKAGES[order.package_type].name}`,
   ];
-  if (order.merchantEmail) lines.push(`التاجر: ${order.merchantEmail}`);
-  if (order.merchant_note) lines.push(`ملاحظات: ${order.merchant_note}`);
-  return `https://wa.me/${ADMIN_WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join("\n"))}`;
+  if (order.merchant_note) lines.push(`Note : ${order.merchant_note}`);
+  return lines.join("\n");
 }
 
-export type ExpenseCategory =
-  "fazer_topup" | "starlight" | "salaries" | "ads" | "tools" | "fees" | "rent" | "other";
+export function buildStarlightWhatsAppUrl(
+  order: Parameters<typeof buildStarlightWhatsAppText>[0],
+): string {
+  return `https://wa.me/${ADMIN_WHATSAPP_NUMBER}?text=${encodeURIComponent(buildStarlightWhatsAppText(order))}`;
+}
+
+export type ExpenseCategory = "salaries" | "ads" | "tools" | "fees" | "rent" | "other";
 
 export const EXPENSE_CATEGORIES: { value: ExpenseCategory; label: string }[] = [
-  { value: "fazer_topup", label: "شحن رصيد فازر" },
-  { value: "starlight", label: "تكلفة ستار لايت" },
   { value: "salaries", label: "مرتبات" },
   { value: "ads", label: "إعلانات وتسويق" },
   { value: "tools", label: "أدوات واشتراكات" },
@@ -94,3 +112,54 @@ export function getExpenseCategory(value: string) {
     EXPENSE_CATEGORIES[EXPENSE_CATEGORIES.length - 1]!
   );
 }
+
+// ---------- Treasury (all amounts in USD) ----------
+
+export type AccountKind = "vodafone_cash" | "instapay" | "binance" | "bank" | "cash" | "other";
+
+export const ACCOUNT_KINDS: { value: AccountKind; label: string }[] = [
+  { value: "vodafone_cash", label: "فودافون كاش" },
+  { value: "instapay", label: "إنستاباي" },
+  { value: "binance", label: "باينانس" },
+  { value: "bank", label: "حساب بنكي" },
+  { value: "cash", label: "كاش" },
+  { value: "other", label: "أخرى" },
+];
+
+export function getAccountKindLabel(value: string) {
+  return ACCOUNT_KINDS.find((k) => k.value === value)?.label ?? "أخرى";
+}
+
+export type TransferKind =
+  | "merchant_topup"
+  | "fazer_topup"
+  | "owner_deposit"
+  | "owner_withdrawal"
+  | "internal"
+  | "other_in"
+  | "other_out";
+
+/** direction: +1 money enters the account, -1 leaves it, 0 = moves between two of your accounts. */
+export const TRANSFER_KINDS: {
+  value: TransferKind;
+  label: string;
+  direction: 1 | -1 | 0;
+  manual: boolean;
+}[] = [
+  { value: "merchant_topup", label: "شحن رصيد تاجر (وارد)", direction: 1, manual: false },
+  { value: "fazer_topup", label: "شحن رصيد فازر (صادر)", direction: -1, manual: true },
+  { value: "owner_deposit", label: "إيداع من المالك (وارد)", direction: 1, manual: true },
+  { value: "owner_withdrawal", label: "سحب أرباح (صادر)", direction: -1, manual: true },
+  { value: "internal", label: "تحويل بين حساباتي", direction: 0, manual: true },
+  { value: "other_in", label: "وارد آخر", direction: 1, manual: true },
+  { value: "other_out", label: "صادر آخر", direction: -1, manual: true },
+];
+
+export function getTransferKind(value: string) {
+  return (
+    TRANSFER_KINDS.find((k) => k.value === value) ?? TRANSFER_KINDS[TRANSFER_KINDS.length - 1]!
+  );
+}
+
+export const fmtUsd = (n: number) =>
+  `${n < 0 ? "-" : ""}$${Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;

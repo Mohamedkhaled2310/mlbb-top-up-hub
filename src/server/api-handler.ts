@@ -42,6 +42,17 @@ import {
   merchantCreateStarlightOrder,
   merchantListStarlightOrders,
 } from "./starlight-expenses.service";
+import {
+  adminCreateFinanceAccount,
+  adminCreateTransfer,
+  adminDeleteFinanceAccount,
+  adminDeleteTransfer,
+  adminFinanceOverview,
+  adminListFinanceAccounts,
+  adminListTransfers,
+  adminUpdateFinanceAccount,
+  recordMerchantTopupTransfer,
+} from "./finance.service";
 
 function json(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -334,7 +345,21 @@ export async function handleApiRoute(request: Request): Promise<Response | null>
       if (!token) return json({ error: "unauthorized" }, 401);
       const body = await request.json();
       const data = await adminCreditMerchant(token, body);
-      return json(data);
+      // Link the incoming money to a treasury account (optional); the credit itself already succeeded.
+      let transfer_error: string | undefined;
+      if (body?.account_id) {
+        try {
+          await recordMerchantTopupTransfer(token, {
+            merchantId: String(body.merchant_id || body.merchantId),
+            amountUsd: Number(data.amount_usd),
+            accountId: body.account_id,
+            note: body.note,
+          });
+        } catch (err: any) {
+          transfer_error = err?.message || "تعذر تسجيل الحركة في الخزنة";
+        }
+      }
+      return json(transfer_error ? { ...data, transfer_error } : data);
     } catch (e: any) {
       return json({ error: e?.message || "failed" }, 400);
     }
@@ -505,6 +530,11 @@ export async function handleApiRoute(request: Request): Promise<Response | null>
       "/api/admin/expenses/create": adminCreateExpense,
       "/api/admin/expenses/update": adminUpdateExpense,
       "/api/admin/expenses/delete": adminDeleteExpense,
+      "/api/admin/finance/accounts/create": adminCreateFinanceAccount,
+      "/api/admin/finance/accounts/update": adminUpdateFinanceAccount,
+      "/api/admin/finance/accounts/delete": adminDeleteFinanceAccount,
+      "/api/admin/finance/transfers/create": adminCreateTransfer,
+      "/api/admin/finance/transfers/delete": adminDeleteTransfer,
     };
     const getRoutes: Record<string, Handler> = {
       "/api/merchant/starlight-orders": (token) => merchantListStarlightOrders(token),
@@ -513,6 +543,11 @@ export async function handleApiRoute(request: Request): Promise<Response | null>
           status: url.searchParams.get("status"),
           limit: Number(url.searchParams.get("limit") || 300),
         }),
+      "/api/admin/finance/overview": (token) =>
+        adminFinanceOverview(token, { from: url.searchParams.get("from"), to: url.searchParams.get("to") }),
+      "/api/admin/finance/accounts": (token) => adminListFinanceAccounts(token),
+      "/api/admin/finance/transfers": (token) =>
+        adminListTransfers(token, { from: url.searchParams.get("from"), to: url.searchParams.get("to") }),
       "/api/admin/expenses": (token) =>
         adminListExpenses(token, { from: url.searchParams.get("from"), to: url.searchParams.get("to") }),
     };

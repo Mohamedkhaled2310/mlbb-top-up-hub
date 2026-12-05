@@ -41,6 +41,15 @@ function parsePackageType(value: unknown): string {
   return s;
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function parseOptionalUuid(value: unknown): string | null {
+  if (value === undefined || value === null || value === "") return null;
+  const s = String(value).trim();
+  if (!UUID_RE.test(s)) throw new Error("معرف غير صحيح");
+  return s;
+}
+
 function parseOptionalMoney(value: unknown): number | null {
   if (value === undefined || value === null || value === "") return null;
   const n = Number(value);
@@ -48,29 +57,11 @@ function parseOptionalMoney(value: unknown): number | null {
   return Math.round(n * 100) / 100;
 }
 
-function generateOrderRef(): string {
-  const d = new Date();
-  const ymd = `${String(d.getUTCFullYear()).slice(2)}${String(d.getUTCMonth() + 1).padStart(2, "0")}${String(d.getUTCDate()).padStart(2, "0")}`;
-  const rand = crypto
-    .getRandomValues(new Uint32Array(1))[0]!
-    .toString(36)
-    .toUpperCase()
-    .padStart(6, "0")
-    .slice(-6);
-  return `SL-${ymd}-${rand}`;
-}
-
-async function insertWithUniqueRef(sb: any, row: Record<string, unknown>) {
-  for (let attempt = 0; attempt < 3; attempt++) {
-    const { data, error } = await sb
-      .from("starlight_orders")
-      .insert({ ...row, order_ref: generateOrderRef() })
-      .select()
-      .single();
-    if (!error) return data;
-    if (error.code !== "23505") throw new Error(error.message);
-  }
-  throw new Error("تعذر إنشاء رقم طلب فريد، حاول مرة أخرى");
+// order_ref comes from the DB default: SL + zero-padded sequence (SL001, SL002, ...)
+async function insertStarlightOrder(sb: any, row: Record<string, unknown>) {
+  const { data, error } = await sb.from("starlight_orders").insert(row).select().single();
+  if (error) throw new Error(error.message);
+  return data;
 }
 
 /* ------------------------------------------------------------------ */
@@ -104,11 +95,12 @@ export async function merchantCreateStarlightOrder(token: string, body: any) {
     throw new Error("لديك طلبات كثيرة لم يتم دفعها بعد، أكمل الدفع مع الإدارة أولاً");
   }
 
-  const order = await insertWithUniqueRef(sb, {
+  const order = await insertStarlightOrder(sb, {
     package_type: parsePackageType(body?.package_type),
     merchant_id: merchant.id,
     player_id: parsePlayerId(body?.player_id),
     zone_id: parseZoneId(body?.zone_id),
+    nickname: cleanText(body?.nickname, 64),
     quantity: parseQuantity(body?.quantity),
     merchant_note: cleanText(body?.merchant_note, 500),
     status: "awaiting_payment",
@@ -122,7 +114,7 @@ export async function merchantListStarlightOrders(token: string) {
   const { data, error } = await sb
     .from("starlight_orders")
     .select(
-      "id, order_ref, package_type, player_id, zone_id, quantity, status, price_egp, merchant_note, created_at, delivered_at",
+      "id, order_ref, package_type, player_id, zone_id, nickname, quantity, status, price_usd, merchant_note, created_at, delivered_at",
     )
     .eq("merchant_id", merchant.id)
     .order("created_at", { ascending: false })
@@ -172,13 +164,23 @@ export async function adminListStarlightOrders(
   }));
 
   const counts: Record<string, number> = Object.fromEntries(STATUS_VALUES.map((s) => [s, 0]));
-  let revenueEgp = 0;
+  let revenueUsd = 0;
+  let costUsd = 0;
   for (const o of orders) {
     counts[o.status] = (counts[o.status] ?? 0) + 1;
-    if (o.status !== "cancelled" && o.status !== "awaiting_payment")
-      revenueEgp += Number(o.price_egp || 0);
+    if (o.status !== "cancelled" && o.status !== "awaiting_payment") {
+      revenueUsd += Number(o.price_usd || 0);
+      costUsd += Number(o.cost_usd || 0);
+    }
   }
-  return { orders, counts, revenue_egp: Math.round(revenueEgp * 100) / 100 };
+  const r2 = (n: number) => Math.round(n * 100) / 100;
+  return {
+    orders,
+    counts,
+    revenue_usd: r2(revenueUsd),
+    cost_usd: r2(costUsd),
+    profit_usd: r2(revenueUsd - costUsd),
+  };
 }
 
 export async function adminCreateStarlightOrder(token: string, body: any) {
@@ -189,14 +191,16 @@ export async function adminCreateStarlightOrder(token: string, body: any) {
   if (!merchantId && !storeName) throw new Error("اختر التاجر أو اكتب اسم المتجر");
   const status = STATUS_VALUES.includes(body?.status) ? body.status : "awaiting_payment";
   const now = new Date().toISOString();
-  const order = await insertWithUniqueRef(sb, {
+  const order = await insertStarlightOrder(sb, {
     package_type: parsePackageType(body?.package_type),
     merchant_id: merchantId,
     store_name: storeName,
     player_id: parsePlayerId(body?.player_id),
     zone_id: parseZoneId(body?.zone_id),
+    nickname: cleanText(body?.nickname, 64),
     quantity: parseQuantity(body?.quantity),
-    price_egp: parseOptionalMoney(body?.price_egp),
+    price_usd: parseOptionalMoney(body?.price_usd),
+    cost_usd: parseOptionalMoney(body?.cost_usd),
     admin_note: cleanText(body?.admin_note, 1000),
     status,
     paid_at: ["paid", "processing", "delivered"].includes(status) ? now : null,
@@ -230,11 +234,13 @@ export async function adminUpdateStarlightOrder(token: string, body: any) {
     if (body.status === "delivered" && !current.delivered_at) patch["delivered_at"] = now;
     if (body.status !== "delivered") patch["delivered_at"] = null;
   }
-  if (body?.price_egp !== undefined) patch["price_egp"] = parseOptionalMoney(body.price_egp);
+  if (body?.price_usd !== undefined) patch["price_usd"] = parseOptionalMoney(body.price_usd);
+  if (body?.cost_usd !== undefined) patch["cost_usd"] = parseOptionalMoney(body.cost_usd);
   if (body?.admin_note !== undefined) patch["admin_note"] = cleanText(body.admin_note, 1000);
   if (body?.store_name !== undefined) patch["store_name"] = cleanText(body.store_name, 120);
   if (body?.player_id !== undefined) patch["player_id"] = parsePlayerId(body.player_id);
   if (body?.zone_id !== undefined) patch["zone_id"] = parseZoneId(body.zone_id);
+  if (body?.nickname !== undefined) patch["nickname"] = cleanText(body.nickname, 64);
   if (body?.quantity !== undefined) patch["quantity"] = parseQuantity(body.quantity);
   if (body?.package_type !== undefined) patch["package_type"] = parsePackageType(body.package_type);
   if (Object.keys(patch).length === 0) return { success: true, order: current };
@@ -270,11 +276,13 @@ function parseExpenseInput(body: any, partial: boolean) {
     if (!title) throw new Error("اكتب وصف المصروف");
     row["title"] = title;
   }
-  if (!partial || body?.amount_egp !== undefined) {
-    const amount = Number(body?.amount_egp);
+  if (!partial || body?.amount_usd !== undefined) {
+    const amount = Number(body?.amount_usd);
     if (!Number.isFinite(amount) || amount <= 0) throw new Error("المبلغ يجب أن يكون أكبر من صفر");
-    row["amount_egp"] = Math.round(amount * 100) / 100;
+    row["amount_usd"] = Math.round(amount * 100) / 100;
   }
+  if (!partial || body?.account_id !== undefined)
+    row["account_id"] = parseOptionalUuid(body?.account_id);
   if (!partial || body?.category !== undefined) {
     const category = String(body?.category ?? "other");
     if (!CATEGORY_VALUES.includes(category)) throw new Error("تصنيف غير صحيح");
