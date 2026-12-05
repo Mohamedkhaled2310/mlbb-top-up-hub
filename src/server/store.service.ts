@@ -151,7 +151,7 @@ function getAuthedClient(token: string): SupabaseClient<Database> {
 
 const userTokenCache = new Map<string, { user: any; expires: number }>();
 
-async function requireUser(token: string) {
+export async function requireUser(token: string) {
   const cached = userTokenCache.get(token);
   if (cached && cached.expires > Date.now()) {
     const client = getAuthedClient(token);
@@ -164,7 +164,7 @@ async function requireUser(token: string) {
   return { user: data.user, client };
 }
 
-async function requireAdmin(token: string) {
+export async function requireAdmin(token: string) {
   const { user, client } = await requireUser(token);
   const adminSb = getAdminClient() as any;
   const { data: profile } = await adminSb.from("profiles").select("role").eq("id", user.id).maybeSingle();
@@ -908,7 +908,7 @@ export async function getCachedStoreSettings(sb: any) {
 }
 
 let cachedUserEmails: { map: Map<string, string>; expiresAt: number } | null = null;
-async function getUserEmailsMap(sba: any): Promise<Map<string, string>> {
+export async function getUserEmailsMap(sba: any): Promise<Map<string, string>> {
   if (cachedUserEmails && cachedUserEmails.expiresAt > Date.now()) {
     return cachedUserEmails.map;
   }

@@ -28,6 +28,7 @@ import { Footer } from "../components/Footer";
 import CheckoutModal from "../components/CheckoutModal";
 import { GamePackageIcon } from "../components/GamePackageIcon";
 import { ScrollReveal } from "../components/ScrollReveal";
+import { StarlightGiftsSection } from "../components/StarlightGiftsSection";
 import { getFreshAuthToken, loadStoredAuth, supabase, useStore } from "../lib/store/useStore";
 import { calcConvertedPrice, calcMerchantUnitPriceEgp, convertEgpToCurrency, formatDecimals3, round3 } from "../lib/pricing";
 import { filterPackagesForServer, getGameServers, getServerLabel } from "../lib/regions";
@@ -806,6 +807,10 @@ function MerchantPage() {
                   )}
                 </div>
               </div>
+            </ScrollReveal>
+
+            <ScrollReveal delayMs={75}>
+              <StarlightGiftsSection />
             </ScrollReveal>
 
             <ScrollReveal delayMs={80}>

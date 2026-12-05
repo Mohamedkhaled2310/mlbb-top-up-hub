@@ -344,3 +344,47 @@ export async function checkSystemStatusApi(): Promise<any> {
   const res = await fetch("/api/status", { method: "GET", cache: "no-store" });
   return await res.json();
 }
+
+// ---------- Star Light gift orders & admin expenses ----------
+
+async function authedGet(path: string, token: string): Promise<any> {
+  const res = await fetch(path, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
+  return await res.json();
+}
+
+async function authedPost(path: string, token: string, body: unknown): Promise<any> {
+  const res = await fetch(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: JSON.stringify(body ?? {}),
+  });
+  return await res.json();
+}
+
+export const merchantListStarlightOrdersApi = (token: string) => authedGet("/api/merchant/starlight-orders", token);
+export const merchantCreateStarlightOrderApi = (
+  token: string,
+  body: { package_type: string; player_id: string; zone_id?: string | undefined; quantity: number; merchant_note?: string | undefined },
+) => authedPost("/api/merchant/starlight-orders/create", token, body);
+
+export const adminListStarlightOrdersApi = (token: string, status?: string) =>
+  authedGet(`/api/admin/starlight-orders${status ? `?status=${encodeURIComponent(status)}` : ""}`, token);
+export const adminCreateStarlightOrderApi = (token: string, body: Record<string, unknown>) =>
+  authedPost("/api/admin/starlight-orders/create", token, body);
+export const adminUpdateStarlightOrderApi = (token: string, body: Record<string, unknown> & { id: string }) =>
+  authedPost("/api/admin/starlight-orders/update", token, body);
+export const adminDeleteStarlightOrderApi = (token: string, id: string) =>
+  authedPost("/api/admin/starlight-orders/delete", token, { id });
+
+export const adminListExpensesApi = (token: string, range: { from?: string; to?: string }) => {
+  const qs = new URLSearchParams();
+  if (range.from) qs.set("from", range.from);
+  if (range.to) qs.set("to", range.to);
+  const q = qs.toString();
+  return authedGet(`/api/admin/expenses${q ? `?${q}` : ""}`, token);
+};
+export const adminCreateExpenseApi = (token: string, body: Record<string, unknown>) =>
+  authedPost("/api/admin/expenses/create", token, body);
+export const adminUpdateExpenseApi = (token: string, body: Record<string, unknown> & { id: string }) =>
+  authedPost("/api/admin/expenses/update", token, body);
+export const adminDeleteExpenseApi = (token: string, id: string) => authedPost("/api/admin/expenses/delete", token, { id });

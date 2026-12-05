@@ -538,6 +538,83 @@ create policy "fazer_packages_select_active" on public.fazer_packages
 for select using (active = true or public.is_admin());
 
 -- ============================================================
+-- 51) Admin expenses tracker
+-- ============================================================
+create table if not exists public.expenses (
+  id uuid primary key default gen_random_uuid(),
+  title text not null check (char_length(trim(title)) between 1 and 200),
+  category text not null default 'other'
+    check (category in ('fazer_topup','starlight','salaries','ads','tools','fees','rent','other')),
+  amount_egp numeric(14,2) not null check (amount_egp > 0),
+  expense_date date not null default current_date,
+  payment_method text,
+  notes text,
+  created_by uuid references auth.users(id) on delete set null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists idx_expenses_date on public.expenses(expense_date desc, created_at desc);
+create index if not exists idx_expenses_category on public.expenses(category);
+
+drop trigger if exists trg_expenses_updated_at on public.expenses;
+create trigger trg_expenses_updated_at
+before update on public.expenses
+for each row execute function public.set_updated_at();
+
+alter table public.expenses enable row level security;
+
+drop policy if exists "expenses_admin_all" on public.expenses;
+create policy "expenses_admin_all" on public.expenses
+for all using (public.is_admin()) with check (public.is_admin());
+
+-- ============================================================
+-- 52) Star Light Gift / Star Light Premium Gift orders (WhatsApp-handled)
+-- ============================================================
+create table if not exists public.starlight_orders (
+  id uuid primary key default gen_random_uuid(),
+  order_ref text not null unique,
+  package_type text not null check (package_type in ('starlight_gift','starlight_premium_gift')),
+  merchant_id uuid references public.merchant_accounts(id) on delete set null,
+  store_name text,
+  player_id text not null check (char_length(trim(player_id)) between 3 and 32),
+  zone_id text,
+  quantity int not null default 1 check (quantity between 1 and 100),
+  status text not null default 'awaiting_payment'
+    check (status in ('awaiting_payment','paid','processing','delivered','cancelled')),
+  price_egp numeric(14,2) check (price_egp is null or price_egp >= 0),
+  merchant_note text,
+  admin_note text,
+  paid_at timestamptz,
+  delivered_at timestamptz,
+  created_by uuid references auth.users(id) on delete set null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists idx_starlight_orders_created on public.starlight_orders(created_at desc);
+create index if not exists idx_starlight_orders_merchant on public.starlight_orders(merchant_id, created_at desc);
+create index if not exists idx_starlight_orders_status on public.starlight_orders(status, created_at desc);
+
+drop trigger if exists trg_starlight_orders_updated_at on public.starlight_orders;
+create trigger trg_starlight_orders_updated_at
+before update on public.starlight_orders
+for each row execute function public.set_updated_at();
+
+alter table public.starlight_orders enable row level security;
+
+drop policy if exists "starlight_orders_select_own_or_admin" on public.starlight_orders;
+create policy "starlight_orders_select_own_or_admin" on public.starlight_orders
+for select using (
+  public.is_admin()
+  or merchant_id in (select m.id from public.merchant_accounts m where m.user_id = auth.uid())
+);
+
+drop policy if exists "starlight_orders_admin_write" on public.starlight_orders;
+create policy "starlight_orders_admin_write" on public.starlight_orders
+for all using (public.is_admin()) with check (public.is_admin());
+
+-- ============================================================
 -- AFTER SETUP (run manually, replace values):
 -- 1) Make yourself admin:
 --    update public.profiles set role = 'admin'

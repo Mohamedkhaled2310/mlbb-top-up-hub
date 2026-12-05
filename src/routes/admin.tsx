@@ -42,6 +42,8 @@ import { Navbar } from "../components/Navbar";
 import { Footer } from "../components/Footer";
 import { ScrollReveal } from "../components/ScrollReveal";
 import { CopyButton } from "../components/CopyButton";
+import { ExpensesPanel } from "../components/admin/ExpensesPanel";
+import { StarlightOrdersPanel } from "../components/admin/StarlightOrdersPanel";
 import { loadStoredAuth, supabase, useStore } from "../lib/store/useStore";
 import {
   adminCancelAndRefundOrderApi,
@@ -2512,6 +2514,16 @@ function AdminPage() {
                   )}
                 </div>
               </div>
+            </ScrollReveal>
+
+            {/* Star Light gift orders (WhatsApp-handled) */}
+            <ScrollReveal delayMs={70}>
+              <StarlightOrdersPanel />
+            </ScrollReveal>
+
+            {/* Expenses tracker */}
+            <ScrollReveal delayMs={70}>
+              <ExpensesPanel />
             </ScrollReveal>
 
             {/* Filterable packages table */}

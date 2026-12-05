@@ -30,6 +30,18 @@ import {
   syncOrderWithFazer,
   updateMyNationality,
 } from "./store.service";
+import {
+  adminCreateExpense,
+  adminCreateStarlightOrder,
+  adminDeleteExpense,
+  adminDeleteStarlightOrder,
+  adminListExpenses,
+  adminListStarlightOrders,
+  adminUpdateExpense,
+  adminUpdateStarlightOrder,
+  merchantCreateStarlightOrder,
+  merchantListStarlightOrders,
+} from "./starlight-expenses.service";
 
 function json(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -479,6 +491,48 @@ export async function handleApiRoute(request: Request): Promise<Response | null>
       return json(data);
     } catch (e: any) {
       return json({ error: e?.message || "failed" }, 400);
+    }
+  }
+
+  // Star Light gift orders (WhatsApp-handled) & admin expenses
+  {
+    type Handler = (token: string, body: any) => Promise<unknown>;
+    const postRoutes: Record<string, Handler> = {
+      "/api/merchant/starlight-orders/create": merchantCreateStarlightOrder,
+      "/api/admin/starlight-orders/create": adminCreateStarlightOrder,
+      "/api/admin/starlight-orders/update": adminUpdateStarlightOrder,
+      "/api/admin/starlight-orders/delete": adminDeleteStarlightOrder,
+      "/api/admin/expenses/create": adminCreateExpense,
+      "/api/admin/expenses/update": adminUpdateExpense,
+      "/api/admin/expenses/delete": adminDeleteExpense,
+    };
+    const getRoutes: Record<string, Handler> = {
+      "/api/merchant/starlight-orders": (token) => merchantListStarlightOrders(token),
+      "/api/admin/starlight-orders": (token) =>
+        adminListStarlightOrders(token, {
+          status: url.searchParams.get("status"),
+          limit: Number(url.searchParams.get("limit") || 300),
+        }),
+      "/api/admin/expenses": (token) =>
+        adminListExpenses(token, { from: url.searchParams.get("from"), to: url.searchParams.get("to") }),
+    };
+    const handler =
+      request.method === "POST" ? postRoutes[path] : request.method === "GET" ? getRoutes[path] : undefined;
+    if (handler) {
+      try {
+        const token = getAuthToken(request);
+        if (!token) return json({ error: "unauthorized" }, 401);
+        if (request.method === "POST" && path === "/api/merchant/starlight-orders/create" && !process.env["VITEST"]) {
+          const rl = checkRateLimit(`starlight:${getClientIp(request)}`, 10, 60_000);
+          if (!rl.allowed) return rateLimitResponse(rl.retryAfterSeconds, "طلبات كثيرة، انتظر دقيقة وحاول مرة أخرى.");
+        }
+        const body = request.method === "POST" ? await request.json().catch(() => ({})) : undefined;
+        return json(await handler(token, body));
+      } catch (e: any) {
+        const msg = e?.message || "failed";
+        const status = msg === "unauthorized" ? 401 : msg === "forbidden" ? 403 : 400;
+        return json({ error: msg }, status);
+      }
     }
   }
 
