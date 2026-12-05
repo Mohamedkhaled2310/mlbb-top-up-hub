@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import {
-  Activity,
   AlertCircle,
   AlertTriangle,
   ArrowUpDown,
@@ -374,60 +373,6 @@ function AdminPage() {
       );
     });
   }, [orders, orderSearch, orderStatusFilter, orderGameFilter, orderTypeFilter]);
-
-  const orderStats = useMemo(() => {
-    const total = orders.length;
-    const success = orders.filter((o: any) => o.status === "success").length;
-    const failed = orders.filter((o: any) => o.status === "failed").length;
-    const processing = orders.filter(
-      (o: any) => o.status === "processing" || o.status === "pending",
-    ).length;
-    const totalVolumeEgp = orders
-      .filter((o: any) => o.status === "success")
-      .reduce((sum: number, o: any) => sum + Number(o.total_egp || 0), 0);
-    const totalVolumeUsd = orders
-      .filter((o: any) => o.status === "success")
-      .reduce((sum: number, o: any) => sum + Number(o.total_usd || 0), 0);
-    const totalCostUsd = orders
-      .filter((o: any) => o.status === "success")
-      .reduce((sum: number, o: any) => sum + Number(o.total_cost_usd || 0), 0);
-    const totalProfitUsd = orders
-      .filter((o: any) => o.status === "success")
-      .reduce(
-        (sum: number, o: any) =>
-          sum +
-          Number(
-            o.profit_usd ??
-              (Number(o.total_usd || 0) - Number(o.total_cost_usd || 0)),
-          ),
-        0,
-      );
-    const totalProfitEgp = orders
-      .filter((o: any) => o.status === "success")
-      .reduce(
-        (sum: number, o: any) =>
-          sum +
-          Number(
-            o.profit_egp ??
-              (Number(o.profit_usd || 0) * (egpRate || 55)),
-          ),
-        0,
-      );
-    const successRate = total > 0 ? Math.round((success / total) * 100) : 100;
-
-    return {
-      total,
-      success,
-      failed,
-      processing,
-      totalVolumeEgp: round3(totalVolumeEgp),
-      totalVolumeUsd: round3(totalVolumeUsd),
-      totalCostUsd: round3(totalCostUsd),
-      totalProfitUsd: round3(totalProfitUsd),
-      totalProfitEgp: round3(totalProfitEgp),
-      successRate,
-    };
-  }, [orders]);
 
   // Initial load & restore session ONCE on mount
   useEffect(() => {
@@ -1974,96 +1919,6 @@ function AdminPage() {
                       <RefreshCw className={`w-3.5 h-3.5 ${refreshingOrders ? "animate-spin text-cyan-400" : ""}`} />
                       <span className="hidden sm:inline">تحديث</span>
                     </Button>
-                  </div>
-                </div>
-
-                {/* 2. KPI Summary Cards */}
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
-                  {/* Total Orders */}
-                  <div className="rounded-xl border border-slate-800/90 bg-[#0e1428]/80 p-3 flex flex-col justify-between">
-                    <div className="flex items-center justify-between text-slate-400 text-xs">
-                      <span>إجمالي العمليات</span>
-                      <Activity className="w-3.5 h-3.5 text-cyan-400" />
-                    </div>
-                    <div className="mt-1.5">
-                      <div className="text-lg sm:text-xl font-extrabold font-mono text-white">
-                        {orderStats.total}
-                      </div>
-                      <div className="text-[11px] text-slate-400 mt-0.5 flex items-center gap-1">
-                        <span>نسبة النجاح:</span>
-                        <span
-                          className={`font-bold font-mono ${
-                            orderStats.successRate >= 90
-                              ? "text-emerald-400"
-                              : orderStats.successRate >= 70
-                                ? "text-amber-400"
-                                : "text-rose-400"
-                          }`}
-                        >
-                          {orderStats.successRate}%
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Total Sales Volume */}
-                  <div className="rounded-xl border border-slate-800/90 bg-[#0e1428]/80 p-3 flex flex-col justify-between">
-                    <div className="flex items-center justify-between text-slate-400 text-xs">
-                      <span>إجمالي المبيعات</span>
-                      <DollarSign className="w-3.5 h-3.5 text-emerald-400" />
-                    </div>
-                    <div className="mt-1.5">
-                      <div className="text-lg sm:text-xl font-extrabold font-mono text-emerald-400">
-                        {orderStats.totalVolumeEgp.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}{" "}
-                        <span className="text-xs font-normal text-slate-300">ج.م</span>
-                      </div>
-                      <div className="text-[11px] text-slate-400 mt-0.5">
-                        <span className="text-emerald-400 font-bold">{orderStats.success}</span> ناجح •{" "}
-                        <span className="text-rose-400 font-bold">{orderStats.failed}</span> فاشل
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Wholesale Cost */}
-                  <div className="rounded-xl border border-slate-800/90 bg-[#0e1428]/80 p-3 flex flex-col justify-between">
-                    <div className="flex items-center justify-between text-slate-400 text-xs">
-                      <span>تكلفة الجملة (السيرفر)</span>
-                      <Wallet className="w-3.5 h-3.5 text-purple-400" />
-                    </div>
-                    <div className="mt-1.5">
-                      <div className="text-lg sm:text-xl font-extrabold font-mono text-purple-300">
-                        ${orderStats.totalCostUsd.toFixed(3)}{" "}
-                        <span className="text-xs font-normal text-slate-300">USD</span>
-                      </div>
-                      <div className="text-[11px] text-slate-400 mt-0.5">
-                        ≈ {(orderStats.totalCostUsd * (egpRate || 55)).toFixed(2)} ج.م تكلفة
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Net Realized Profit */}
-                  <div className="rounded-xl border border-slate-800/90 bg-[#0e1428]/80 p-3 flex flex-col justify-between">
-                    <div className="flex items-center justify-between text-slate-400 text-xs">
-                      <span>صافي الأرباح المحققة ($ USD)</span>
-                      <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-                    </div>
-                    <div className="mt-1.5">
-                      <div
-                        className={`text-lg sm:text-xl font-extrabold font-mono ${
-                          orderStats.totalProfitUsd >= 0 ? "text-amber-400" : "text-rose-400"
-                        }`}
-                      >
-                        {orderStats.totalProfitUsd >= 0 ? "+" : ""}
-                        ${orderStats.totalProfitUsd.toFixed(3)}{" "}
-                        <span className="text-xs font-normal text-slate-300">USD</span>
-                      </div>
-                      <div className="text-[11px] text-slate-400 mt-0.5">
-                        ≈ {(orderStats.totalProfitUsd * (egpRate || 55)).toFixed(2)} ج.م ربح محقق
-                        {orderStats.processing > 0 && (
-                          <span className="text-amber-300 mr-1.5">• {orderStats.processing} قيد التنفيذ</span>
-                        )}
-                      </div>
-                    </div>
                   </div>
                 </div>
 
