@@ -207,7 +207,7 @@ export function TransfersTab({
           <div className="text-[11px] text-slate-400 flex items-center gap-1">
             <ArrowDownLeft className="w-3.5 h-3.5 text-emerald-400" /> وارد
           </div>
-          <div className="text-lg sm:text-xl font-extrabold text-white font-mono mt-1">
+          <div className="text-lg sm:text-xl font-extrabold text-foreground font-mono mt-1">
             {fmtUsd(totals.inflow)}
           </div>
         </div>
@@ -215,13 +215,13 @@ export function TransfersTab({
           <div className="text-[11px] text-slate-400 flex items-center gap-1">
             <ArrowUpRight className="w-3.5 h-3.5 text-rose-400" /> صادر
           </div>
-          <div className="text-lg sm:text-xl font-extrabold text-white font-mono mt-1">
+          <div className="text-lg sm:text-xl font-extrabold text-foreground font-mono mt-1">
             {fmtUsd(totals.outflow)}
           </div>
         </div>
         <div className="rounded-xl border border-slate-800 bg-slate-950/40 p-3">
           <div className="text-[11px] text-slate-400">الصافي</div>
-          <div className="text-lg sm:text-xl font-extrabold text-white font-mono mt-1">
+          <div className="text-lg sm:text-xl font-extrabold text-foreground font-mono mt-1">
             {fmtUsd(totals.inflow - totals.outflow)}
           </div>
         </div>
@@ -230,7 +230,7 @@ export function TransfersTab({
       {form && (
         <div className="rounded-xl border border-emerald-500/30 bg-emerald-950/10 p-3 sm:p-4 space-y-3">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-white">حركة جديدة</h3>
+            <h3 className="text-sm font-bold text-foreground">حركة جديدة</h3>
             <button onClick={() => setForm(null)} className="text-slate-400 hover:text-white">
               <X className="w-4 h-4" />
             </button>
@@ -241,7 +241,7 @@ export function TransfersTab({
               <select
                 value={form.kind}
                 onChange={(e) => setForm({ ...form, kind: e.target.value as TransferKind })}
-                className="mt-1 w-full h-9 rounded-md border border-slate-700 bg-slate-900 px-2 text-sm text-white"
+                className="mt-1 w-full h-9 rounded-md border border-slate-700 bg-slate-900 px-2 text-sm text-foreground"
               >
                 {MANUAL_KINDS.map((k) => (
                   <option key={k.value} value={k.value}>
@@ -259,7 +259,7 @@ export function TransfersTab({
                 dir="ltr"
                 value={form.amount_usd}
                 onChange={(e) => setForm({ ...form, amount_usd: e.target.value })}
-                className="mt-1 bg-slate-900 border-slate-700 text-white"
+                className="mt-1 bg-slate-900 border-slate-700 text-foreground"
               />
             </div>
             <div>
@@ -269,7 +269,7 @@ export function TransfersTab({
                 value={form.occurred_on}
                 max={cairoToday()}
                 onChange={(e) => setForm({ ...form, occurred_on: e.target.value })}
-                className="mt-1 bg-slate-900 border-slate-700 text-white [color-scheme:dark]"
+                className="mt-1 bg-slate-900 border-slate-700 text-foreground [color-scheme:dark]"
               />
             </div>
             <div>
@@ -283,7 +283,7 @@ export function TransfersTab({
               <select
                 value={form.account_id}
                 onChange={(e) => setForm({ ...form, account_id: e.target.value })}
-                className="mt-1 w-full h-9 rounded-md border border-slate-700 bg-slate-900 px-2 text-sm text-white"
+                className="mt-1 w-full h-9 rounded-md border border-slate-700 bg-slate-900 px-2 text-sm text-foreground"
               >
                 {activeAccounts.map((a) => (
                   <option key={a.id} value={a.id}>
@@ -298,7 +298,7 @@ export function TransfersTab({
                 <select
                   value={form.to_account_id}
                   onChange={(e) => setForm({ ...form, to_account_id: e.target.value })}
-                  className="mt-1 w-full h-9 rounded-md border border-slate-700 bg-slate-900 px-2 text-sm text-white"
+                  className="mt-1 w-full h-9 rounded-md border border-slate-700 bg-slate-900 px-2 text-sm text-foreground"
                 >
                   <option value="">— اختر —</option>
                   {activeAccounts
@@ -317,7 +317,7 @@ export function TransfersTab({
                 value={form.note}
                 onChange={(e) => setForm({ ...form, note: e.target.value })}
                 maxLength={500}
-                className="mt-1 bg-slate-900 border-slate-700 text-white"
+                className="mt-1 bg-slate-900 border-slate-700 text-foreground"
               />
             </div>
           </div>
@@ -346,7 +346,7 @@ export function TransfersTab({
         <select
           value={kindFilter}
           onChange={(e) => setKindFilter(e.target.value)}
-          className="h-9 flex-1 sm:flex-none rounded-md border border-slate-700 bg-slate-900 px-2 text-xs text-white"
+          className="h-9 flex-1 sm:flex-none rounded-md border border-slate-700 bg-slate-900 px-2 text-xs text-foreground"
         >
           <option value="all">كل الأنواع</option>
           {TRANSFER_KINDS.map((k) => (
@@ -418,7 +418,7 @@ export function TransfersTab({
                     )}
                     {t.note && <div className="text-[11px]">{t.note}</div>}
                   </td>
-                  <td className="p-2.5 font-mono font-bold text-white text-left whitespace-nowrap">
+                  <td className="p-2.5 font-mono font-bold text-foreground text-left whitespace-nowrap">
                     {sign}
                     {fmtUsd(Number(t.amount_usd))}
                   </td>

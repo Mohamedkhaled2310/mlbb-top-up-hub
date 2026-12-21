@@ -391,7 +391,7 @@ export default function CheckoutModal({
         className="absolute inset-0 bg-black/75 backdrop-blur-sm"
         onClick={step !== "processing" ? onClose : undefined}
       />
-      <div className="relative w-full sm:max-w-xl bg-[#0b1020] border border-slate-700/80 text-slate-100 rounded-t-2xl sm:rounded-2xl p-4 sm:p-6 max-h-[92vh] overflow-y-auto shadow-2xl">
+      <div className="relative w-full sm:max-w-xl bg-card border border-slate-700/80 text-slate-100 rounded-t-2xl sm:rounded-2xl p-4 sm:p-6 max-h-[92vh] overflow-y-auto shadow-2xl">
         {/* Close Button */}
         <button
           onClick={onClose}
@@ -405,7 +405,7 @@ export default function CheckoutModal({
         {/* Clean Header */}
         <div className="flex items-center gap-2 pb-3 mb-4 border-b border-slate-800">
           <Zap className="w-5 h-5 text-amber-400" />
-          <h3 className="font-extrabold text-base sm:text-lg text-white">تأكيد الشحن الفوري</h3>
+          <h3 className="font-extrabold text-base sm:text-lg text-foreground">تأكيد الشحن الفوري</h3>
           <span className="text-[10px] rounded-full bg-slate-800 border border-slate-700 px-2.5 py-0.5 text-cyan-300 font-mono uppercase">
             {activeGameId}
           </span>
@@ -480,52 +480,34 @@ export default function CheckoutModal({
                 variant="outline"
                 disabled={validating || !player.id.trim() || (needsZone && !(player.zoneId || "").trim())}
                 onClick={handleValidatePlayer}
-                className="w-full sm:w-auto h-9 px-4 text-xs font-bold gap-2 border-cyan-500/40 bg-cyan-950/40 text-cyan-300 hover:bg-cyan-900/60 hover:text-white transition-all disabled:opacity-40 rounded-xl"
+                className="w-full sm:w-auto h-9 px-4 text-xs font-bold gap-2 border-primary/40 bg-secondary text-secondary-foreground hover:bg-primary hover:text-primary-foreground transition-all disabled:opacity-40 rounded-xl"
               >
                 {validating ? (
                   <>
-                    <Loader2 className="w-3.5 h-3.5 animate-spin text-cyan-400" />
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
                     <span>جاري التحقق من السيرفر...</span>
                   </>
                 ) : (
                   <>
-                    <ShieldCheck className="w-4 h-4 text-cyan-400" />
-                    <span>التحقق من بيانات اللاعب 🔍</span>
+                    <ShieldCheck className="w-4 h-4" />
+                    <span>التحقق من بيانات اللاعب</span>
                   </>
                 )}
               </Button>
-              {verifiedPlayerName && (
-                <span className="text-[11px] font-bold text-emerald-400 flex items-center gap-1">
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                  <span>تم الفحص وتأكيد الحساب</span>
-                </span>
-              )}
             </div>
 
-            {/* Verified Player Info Card */}
+            {/* Verified Player strip */}
             {verifiedPlayerName && (
-              <div className="rounded-xl border border-emerald-500/40 bg-emerald-950/40 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs animate-in fade-in slide-in-from-top-1 duration-200">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 shrink-0">
-                    <UserCheck className="w-4 h-4" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="text-[10px] text-emerald-400/80 font-medium">اسم اللاعب المسجل في اللعبة:</div>
-                    <div className="text-sm font-extrabold text-white truncate flex items-center gap-1.5 flex-wrap">
-                      <span>{verifiedPlayerName}</span>
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                    </div>
-                  </div>
-                </div>
-                <div className="flex items-center gap-1.5 flex-wrap self-end sm:self-auto">
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-cyan-950/80 text-cyan-300 border border-cyan-500/40 text-[11px] font-bold">
-                    <Globe className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
-                    <span>المنطقة: {getServerLabel(verifiedAccountRegion || player.region || region || "global", activeGameId)}</span>
-                  </span>
-                  <span className="inline-block px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[10px] font-bold">
-                    حساب مؤكد ✓
-                  </span>
-                </div>
+              <div className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2.5 text-xs animate-in fade-in slide-in-from-top-1 duration-200">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                <span className="text-emerald-700 dark:text-emerald-300 font-semibold shrink-0">الحساب:</span>
+                <span className="font-extrabold text-foreground truncate">{verifiedPlayerName}</span>
+                <span className="text-muted-foreground shrink-0">·</span>
+                <span className="inline-flex items-center gap-1 text-muted-foreground font-semibold shrink-0">
+                  <Globe className="w-3.5 h-3.5" />
+                  {getServerLabel(verifiedAccountRegion || player.region || region || "global", activeGameId)}
+                </span>
+                <UserCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 ms-auto shrink-0" />
               </div>
             )}
 
@@ -660,17 +642,17 @@ export default function CheckoutModal({
         {step === "processing" && (
           <div className="py-10 sm:py-12 text-center space-y-4">
             <div className="relative w-16 h-16 mx-auto flex items-center justify-center">
-              <div className="absolute inset-0 rounded-full border-4 border-purple-500/20" />
-              <div className="absolute inset-0 rounded-full border-4 border-purple-500 border-t-transparent animate-spin" />
-              <Zap className="w-6 h-6 text-purple-400 animate-pulse" />
+              <div className="absolute inset-0 rounded-full border-4 border-primary/20" />
+              <div className="absolute inset-0 rounded-full border-4 border-primary border-t-transparent animate-spin" />
+              <Zap className="w-6 h-6 text-primary animate-pulse" />
             </div>
             <div>
-              <h4 className="text-lg sm:text-xl font-extrabold text-white">جاري تنفيذ عملية الشحن...</h4>
+              <h4 className="text-lg sm:text-xl font-extrabold text-foreground">جاري تنفيذ عملية الشحن...</h4>
               <p className="text-xs text-slate-400 mt-1 max-w-xs mx-auto">
                 يتم الاتصال بسيرفر اللعبة وتأكيد الطلب وتسليم الباقة مباشرة.
               </p>
             </div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-500/15 border border-purple-500/30 text-purple-300 text-xs font-semibold animate-pulse">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-secondary border border-primary/20 text-secondary-foreground text-xs font-semibold animate-pulse">
               <span>يرجى الانتظار لحظات...</span>
             </div>
           </div>
@@ -679,21 +661,41 @@ export default function CheckoutModal({
         {/* Success / Result State (Invoice / Receipt) */}
         {step === "success" && (
           <div className="py-5 text-center space-y-4 animate-in fade-in zoom-in-95 duration-200">
-            <div className="w-16 h-16 rounded-full flex items-center justify-center mx-auto border bg-emerald-500/20 border-emerald-500/40 text-emerald-400 shadow-lg shadow-emerald-500/20">
-              <CheckCircle2 className="w-9 h-9" />
+            <div className="meto-success-burst relative mx-auto h-28 w-28" aria-hidden>
+              <span className="absolute inset-3 rounded-full bg-emerald-500/15" />
+              <span className="absolute inset-0 m-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500 text-white shadow-lg shadow-emerald-500/30 meto-success-pop">
+                <CheckCircle2 className="h-9 w-9" strokeWidth={2.5} />
+              </span>
+              {[
+                "top-1 left-1/2 h-2.5 w-2.5",
+                "top-6 right-0 h-3 w-3",
+                "bottom-4 right-1 h-2 w-2",
+                "bottom-0 left-1/3 h-2.5 w-2.5",
+                "bottom-6 left-0 h-3 w-3",
+                "top-5 left-2 h-2 w-2",
+              ].map((pos, i) => (
+                <span
+                  key={pos}
+                  className={`absolute rounded-full bg-emerald-400/70 meto-success-dot ${pos}`}
+                  style={{ animationDelay: `${120 + i * 60}ms` }}
+                />
+              ))}
             </div>
 
             <div>
-              <div className="font-extrabold text-xl sm:text-2xl text-emerald-300">
-                تم الدفع وتأكيد الشحن بنجاح! 🎉
-              </div>
-              <div className="text-xs sm:text-sm mt-1 leading-relaxed text-slate-300 max-w-md mx-auto">
+              <div className="font-black text-xl sm:text-2xl text-foreground">تم الدفع وتأكيد الشحن بنجاح</div>
+              <div className="text-xs sm:text-sm mt-1 leading-relaxed text-muted-foreground max-w-md mx-auto">
                 {result?.message || "تم تسجيل وتأكيد الطلب بنجاح وتسليم الباقة إلى حساب اللاعب في اللعبة."}
+              </div>
+              <div className="mt-2 inline-flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                <Clock className="w-3.5 h-3.5" />
+                {new Date().toLocaleString("ar-EG", { dateStyle: "medium", timeStyle: "short" })}
               </div>
             </div>
 
             {/* Receipt Summary Card */}
-            <div className="rounded-xl border border-slate-700 bg-slate-900/80 p-3.5 text-xs text-right space-y-2 font-sans">
+            <div className="rounded-2xl border border-border bg-muted/50 p-4 text-xs text-right space-y-2.5 font-sans">
+              <div className="text-sm font-extrabold text-primary pb-1">التفاصيل</div>
               {result?.order_ref && (
                 <div className="flex items-center justify-between pb-1.5 border-b border-slate-800">
                   <span className="text-slate-400">رقم الطلب:</span>
@@ -711,7 +713,7 @@ export default function CheckoutModal({
               </div>
               <div className="flex items-center justify-between pb-1.5 border-b border-slate-800">
                 <span className="text-slate-400">حساب اللاعب:</span>
-                <div className="flex items-center gap-1.5 font-mono text-white flex-wrap justify-end">
+                <div className="flex items-center gap-1.5 font-mono text-foreground flex-wrap justify-end">
                   <span>
                     {completedSnapshot?.playerName || verifiedPlayerName || player.name
                       ? `${completedSnapshot?.playerName || verifiedPlayerName || player.name} (${completedSnapshot?.playerId || player.id})`
@@ -796,7 +798,7 @@ export default function CheckoutModal({
               {isMerchant && (
                 <Button
                   type="button"
-                  className="w-full bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-extrabold h-11 flex items-center justify-center gap-2 shadow-lg shadow-purple-500/25 rounded-xl transition-all"
+                  className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-extrabold h-11 flex items-center justify-center gap-2 shadow-lg shadow-rose-500/20 rounded-xl transition-all"
                   onClick={() => {
                     onClose();
                     if (typeof window !== "undefined") {
@@ -812,7 +814,7 @@ export default function CheckoutModal({
                   }}
                 >
                   <ClipboardList className="w-4 h-4" />
-                  <span>الانتقال إلى لوحة الطلبات (Dashboard) 📋</span>
+                  <span>الانتقال إلى لوحة الطلبات</span>
                 </Button>
               )}
 
@@ -885,7 +887,7 @@ export default function CheckoutModal({
               <XCircle className="w-8 h-8" />
             </div>
             <div>
-              <div className="font-extrabold text-xl text-white">تعذر تنفيذ الشحن ❌</div>
+              <div className="font-extrabold text-xl text-foreground">تعذر تنفيذ الشحن ❌</div>
               <div className="text-xs sm:text-sm text-rose-300 mt-1 max-w-md mx-auto">
                 {result?.error || result?.message || "حدث خطأ أثناء معالجة الشحن، يرجى التحقق من صحة المعرف والسيرفر."}
               </div>

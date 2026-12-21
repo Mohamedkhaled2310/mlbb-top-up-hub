@@ -266,10 +266,10 @@ export function StarlightOrdersPanel() {
   };
 
   return (
-    <div className="rounded-2xl border border-amber-500/25 bg-[#0a0f20] p-3.5 sm:p-5 space-y-4">
+    <div className="rounded-2xl border border-amber-500/25 bg-card p-3.5 sm:p-5 space-y-4">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div>
-          <h2 className="font-extrabold flex items-center gap-2 text-base sm:text-lg text-white">
+          <h2 className="font-extrabold flex items-center gap-2 text-base sm:text-lg text-foreground">
             <Gift className="w-5 h-5 text-amber-400" /> طلبات ستار لايت (Order Tracker)
           </h2>
           <p className="text-xs text-slate-400 mt-0.5">
@@ -279,8 +279,8 @@ export function StarlightOrdersPanel() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs bg-slate-800/80 border border-slate-700 px-2.5 py-1 rounded-lg text-slate-300">
-            إيراد مدفوع: <strong className="text-white font-mono">{fmtUsd(totals.revenue)}</strong>{" "}
-            • ربح: <strong className="text-white font-mono">{fmtUsd(totals.profit)}</strong>
+            إيراد مدفوع: <strong className="text-foreground font-mono">{fmtUsd(totals.revenue)}</strong>{" "}
+            • ربح: <strong className="text-foreground font-mono">{fmtUsd(totals.profit)}</strong>
           </span>
           <Button
             size="sm"
@@ -324,7 +324,7 @@ export function StarlightOrdersPanel() {
       {form && (
         <div className="rounded-xl border border-amber-500/30 bg-amber-950/10 p-3 sm:p-4 space-y-3">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-white">
+            <h3 className="text-sm font-bold text-foreground">
               {form.id ? "تعديل طلب" : "إضافة طلب يدوي"}
             </h3>
             <button onClick={() => setForm(null)} className="text-slate-400 hover:text-white">
@@ -339,7 +339,7 @@ export function StarlightOrdersPanel() {
                 onChange={(e) =>
                   setForm({ ...form, package_type: e.target.value as StarlightPackageType })
                 }
-                className="mt-1 w-full h-9 rounded-md border border-slate-700 bg-slate-900 px-2 text-sm text-white"
+                className="mt-1 w-full h-9 rounded-md border border-slate-700 bg-slate-900 px-2 text-sm text-foreground"
               >
                 {(Object.keys(STARLIGHT_PACKAGES) as StarlightPackageType[]).map((k) => (
                   <option key={k} value={k}>
@@ -356,7 +356,7 @@ export function StarlightOrdersPanel() {
                   onChange={(e) => setForm({ ...form, store_name: e.target.value })}
                   placeholder="East store"
                   maxLength={120}
-                  className="mt-1 bg-slate-900 border-slate-700 text-white"
+                  className="mt-1 bg-slate-900 border-slate-700 text-foreground"
                 />
               </div>
             )}
@@ -367,7 +367,7 @@ export function StarlightOrdersPanel() {
                 inputMode="numeric"
                 value={form.player_id}
                 onChange={(e) => setForm({ ...form, player_id: e.target.value })}
-                className="mt-1 bg-slate-900 border-slate-700 text-white"
+                className="mt-1 bg-slate-900 border-slate-700 text-foreground"
               />
             </div>
             <div>
@@ -377,7 +377,7 @@ export function StarlightOrdersPanel() {
                 inputMode="numeric"
                 value={form.zone_id}
                 onChange={(e) => setForm({ ...form, zone_id: e.target.value })}
-                className="mt-1 bg-slate-900 border-slate-700 text-white"
+                className="mt-1 bg-slate-900 border-slate-700 text-foreground"
               />
             </div>
             <div>
@@ -387,7 +387,7 @@ export function StarlightOrdersPanel() {
                 maxLength={64}
                 value={form.nickname}
                 onChange={(e) => setForm({ ...form, nickname: e.target.value })}
-                className="mt-1 bg-slate-900 border-slate-700 text-white"
+                className="mt-1 bg-slate-900 border-slate-700 text-foreground"
               />
             </div>
             <div>
@@ -399,7 +399,7 @@ export function StarlightOrdersPanel() {
                 dir="ltr"
                 value={form.quantity}
                 onChange={(e) => setForm({ ...form, quantity: e.target.value })}
-                className="mt-1 bg-slate-900 border-slate-700 text-white"
+                className="mt-1 bg-slate-900 border-slate-700 text-foreground"
               />
             </div>
             <div>
@@ -411,7 +411,7 @@ export function StarlightOrdersPanel() {
                 dir="ltr"
                 value={form.price_usd}
                 onChange={(e) => setForm({ ...form, price_usd: e.target.value })}
-                className="mt-1 bg-slate-900 border-slate-700 text-white"
+                className="mt-1 bg-slate-900 border-slate-700 text-foreground"
               />
             </div>
             <div>
@@ -423,7 +423,7 @@ export function StarlightOrdersPanel() {
                 dir="ltr"
                 value={form.cost_usd}
                 onChange={(e) => setForm({ ...form, cost_usd: e.target.value })}
-                className="mt-1 bg-slate-900 border-slate-700 text-white"
+                className="mt-1 bg-slate-900 border-slate-700 text-foreground"
               />
             </div>
             <div>
@@ -431,7 +431,7 @@ export function StarlightOrdersPanel() {
               <select
                 value={form.status}
                 onChange={(e) => setForm({ ...form, status: e.target.value as StarlightStatus })}
-                className="mt-1 w-full h-9 rounded-md border border-slate-700 bg-slate-900 px-2 text-sm text-white"
+                className="mt-1 w-full h-9 rounded-md border border-slate-700 bg-slate-900 px-2 text-sm text-foreground"
               >
                 {STARLIGHT_STATUSES.map((s) => (
                   <option key={s.value} value={s.value}>
@@ -446,7 +446,7 @@ export function StarlightOrdersPanel() {
                 value={form.admin_note}
                 onChange={(e) => setForm({ ...form, admin_note: e.target.value })}
                 maxLength={1000}
-                className="mt-1 bg-slate-900 border-slate-700 text-white"
+                className="mt-1 bg-slate-900 border-slate-700 text-foreground"
               />
             </div>
           </div>
@@ -479,13 +479,13 @@ export function StarlightOrdersPanel() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="بحث بـ ID اللاعب، رقم الطلب، المتجر أو إيميل التاجر..."
-            className="pr-8 bg-slate-900 border-slate-700 text-white text-xs"
+            className="pr-8 bg-slate-900 border-slate-700 text-foreground text-xs"
           />
         </div>
         <select
           value={packageFilter}
           onChange={(e) => setPackageFilter(e.target.value as typeof packageFilter)}
-          className="h-9 rounded-md border border-slate-700 bg-slate-900 px-2 text-xs text-white"
+          className="h-9 rounded-md border border-slate-700 bg-slate-900 px-2 text-xs text-foreground"
         >
           <option value="all">كل الباقات</option>
           {(Object.keys(STARLIGHT_PACKAGES) as StarlightPackageType[]).map((k) => (
@@ -559,7 +559,7 @@ export function StarlightOrdersPanel() {
                         className={`rounded-full border px-2 py-1 text-[11px] font-bold bg-transparent cursor-pointer ${status.className}`}
                       >
                         {STARLIGHT_STATUSES.map((s) => (
-                          <option key={s.value} value={s.value} className="bg-slate-900 text-white">
+                          <option key={s.value} value={s.value} className="bg-slate-900 text-foreground">
                             {s.label}
                           </option>
                         ))}
@@ -569,7 +569,7 @@ export function StarlightOrdersPanel() {
                       )}
                     </div>
                   </td>
-                  <td className="p-2.5 font-mono text-white whitespace-nowrap">
+                  <td className="p-2.5 font-mono text-foreground whitespace-nowrap">
                     <span className="inline-flex items-center gap-1" dir="ltr">
                       {o.player_id}
                       {o.zone_id ? <span className="text-slate-500">({o.zone_id})</span> : null}
@@ -590,8 +590,8 @@ export function StarlightOrdersPanel() {
                     )}
                     {!o.store_name && !o.merchant_email && "—"}
                   </td>
-                  <td className="p-2.5 font-mono text-white">{o.quantity}</td>
-                  <td className="p-2.5 font-mono text-white whitespace-nowrap">
+                  <td className="p-2.5 font-mono text-foreground">{o.quantity}</td>
+                  <td className="p-2.5 font-mono text-foreground whitespace-nowrap">
                     {o.price_usd != null ? (
                       fmtUsd(Number(o.price_usd))
                     ) : (

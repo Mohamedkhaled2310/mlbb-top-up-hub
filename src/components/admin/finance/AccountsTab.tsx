@@ -91,7 +91,7 @@ export function AccountsTab({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div className="rounded-xl border border-emerald-500/30 bg-emerald-950/10 px-4 py-3">
           <div className="text-[11px] text-slate-400">إجمالي الخزنة (الحسابات الشغالة)</div>
-          <div className="text-2xl font-extrabold text-white font-mono">{fmtUsd(total)}</div>
+          <div className="text-2xl font-extrabold text-foreground font-mono">{fmtUsd(total)}</div>
         </div>
         <Button
           size="sm"
@@ -107,7 +107,7 @@ export function AccountsTab({
       {form && (
         <div className="rounded-xl border border-emerald-500/30 bg-emerald-950/10 p-3 sm:p-4 space-y-3">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-white">{form.id ? "تعديل حساب" : "حساب جديد"}</h3>
+            <h3 className="text-sm font-bold text-foreground">{form.id ? "تعديل حساب" : "حساب جديد"}</h3>
             <button onClick={() => setForm(null)} className="text-slate-400 hover:text-white">
               <X className="w-4 h-4" />
             </button>
@@ -120,7 +120,7 @@ export function AccountsTab({
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
                 placeholder="فودافون كاش 010..."
                 maxLength={80}
-                className="mt-1 bg-slate-900 border-slate-700 text-white"
+                className="mt-1 bg-slate-900 border-slate-700 text-foreground"
               />
             </div>
             <div>
@@ -128,7 +128,7 @@ export function AccountsTab({
               <select
                 value={form.kind}
                 onChange={(e) => setForm({ ...form, kind: e.target.value as AccountKind })}
-                className="mt-1 w-full h-9 rounded-md border border-slate-700 bg-slate-900 px-2 text-sm text-white"
+                className="mt-1 w-full h-9 rounded-md border border-slate-700 bg-slate-900 px-2 text-sm text-foreground"
               >
                 {ACCOUNT_KINDS.map((k) => (
                   <option key={k.value} value={k.value}>
@@ -145,7 +145,7 @@ export function AccountsTab({
                 dir="ltr"
                 value={form.opening_balance_usd}
                 onChange={(e) => setForm({ ...form, opening_balance_usd: e.target.value })}
-                className="mt-1 bg-slate-900 border-slate-700 text-white"
+                className="mt-1 bg-slate-900 border-slate-700 text-foreground"
               />
             </div>
           </div>
@@ -184,7 +184,7 @@ export function AccountsTab({
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <div className="font-bold text-white truncate">{a.name}</div>
+                  <div className="font-bold text-foreground truncate">{a.name}</div>
                   <div className="text-[11px] text-slate-400">
                     {getAccountKindLabel(a.kind)}
                     {!a.is_active && " • موقوف"}
@@ -221,7 +221,7 @@ export function AccountsTab({
                   </button>
                 </div>
               </div>
-              <div className="text-2xl font-extrabold font-mono text-white">
+              <div className="text-2xl font-extrabold font-mono text-foreground">
                 {fmtUsd(a.balance_usd)}
               </div>
               <div className="grid grid-cols-3 gap-1 text-[10px] text-slate-400">

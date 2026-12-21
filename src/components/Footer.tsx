@@ -11,7 +11,7 @@ export function Footer({ className = "" }: FooterProps) {
   return (
     <footer
       dir="rtl"
-      className={`w-full mt-auto border-t border-slate-800/80 bg-gradient-to-b from-[#070a14] to-[#04060c] text-slate-400 ${className}`.trim()}
+      className={`w-full mt-auto border-t border-slate-800/80 bg-gradient-to-b from-background to-background text-slate-400 ${className}`.trim()}
     >
       <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 pt-8 sm:pt-10 lg:pt-12 pb-6 sm:pb-8">
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8">
@@ -26,7 +26,7 @@ export function Footer({ className = "" }: FooterProps) {
                 />
               </div>
               <div>
-                <h2 className="font-extrabold text-white text-base sm:text-lg tracking-wide">METO STORE</h2>
+                <h2 className="font-extrabold text-foreground text-base sm:text-lg tracking-wide">METO STORE</h2>
                 <p className="text-[11px] text-amber-300/90 font-semibold">نشاطاتنا تميزنا ثقة ♡</p>
               </div>
             </div>
@@ -41,7 +41,7 @@ export function Footer({ className = "" }: FooterProps) {
 
           {/* Supported Games */}
           <div className="space-y-3 col-span-1">
-            <h3 className="text-xs sm:text-sm font-bold text-white flex items-center gap-1.5">
+            <h3 className="text-xs sm:text-sm font-bold text-foreground flex items-center gap-1.5">
               <Sparkles className="w-4 h-4 text-rose-400" />
               <span>الألعاب المدعومة</span>
             </h3>
@@ -67,7 +67,7 @@ export function Footer({ className = "" }: FooterProps) {
 
           {/* Quick Links & Portals */}
           <div className="space-y-3 col-span-1">
-            <h3 className="text-xs sm:text-sm font-bold text-white flex items-center gap-1.5">
+            <h3 className="text-xs sm:text-sm font-bold text-foreground flex items-center gap-1.5">
               <Globe2 className="w-4 h-4 text-cyan-400" />
               <span>روابط سريعة وبوابات النظام</span>
             </h3>
@@ -90,7 +90,7 @@ export function Footer({ className = "" }: FooterProps) {
 
           {/* Support & Contact */}
           <div className="space-y-3 col-span-2 lg:col-span-1">
-            <h3 className="text-xs sm:text-sm font-bold text-white flex items-center gap-1.5">
+            <h3 className="text-xs sm:text-sm font-bold text-foreground flex items-center gap-1.5">
               <Headphones className="w-4 h-4 text-emerald-400" />
               <span>الدعم الفني وخدمة العملاء</span>
             </h3>

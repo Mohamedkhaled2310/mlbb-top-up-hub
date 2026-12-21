@@ -40,11 +40,34 @@ import type { PackageCategory, TopUpPackage } from "../types/store";
 import { getStoreApi, validatePlayerApi } from "../lib/api-client";
 import metoPoster from "../assets/meto-poster.webp";
 import metoLogo from "../assets/meto-logo.webp";
+import heroMlbb from "../assets/art/mlbb-hero.webp";
+import heroPubg from "../assets/art/pubg-hero.webp";
+import heroFreefire from "../assets/art/freefire-hero.webp";
+import heroHok from "../assets/art/hok-hero.webp";
+
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../components/ui/dialog";
 import { Button } from "../components/ui/button";
 import { toast } from "../hooks/use-toast";
 
-export const Route = createFileRoute("/")({ component: CustomerStorePage });
+/** Fanned character cards shown on the hero banner (desktop). */
+const HERO_ART = [
+  { src: heroPubg, w: "34%", left: "4%", rotate: -9, z: 1 },
+  { src: heroHok, w: "36%", left: "22%", rotate: -3, z: 2 },
+  { src: heroFreefire, w: "36%", left: "42%", rotate: 4, z: 3 },
+  { src: heroMlbb, w: "38%", left: "58%", rotate: 9, z: 4 },
+];
+
+export const Route = createFileRoute("/")({
+  head: () => ({
+    meta: [
+      { property: "og:image", content: "/og-banner.jpg" },
+      { property: "og:image:width", content: "1200" },
+      { property: "og:image:height", content: "630" },
+      { name: "twitter:image", content: "/og-banner.jpg" },
+    ],
+  }),
+  component: CustomerStorePage,
+});
 
 type GameMeta = {
   name: string;
@@ -363,6 +386,7 @@ function CustomerStorePage() {
     return filteredPackages;
   }, [filteredPackages, selectedCategory, searchQuery, showAllInAllCategory, effectivePkgRegion]);
 
+
   const hasHiddenPackages = selectedCategory === "all" && !searchQuery.trim() && effectivePkgRegion === "global" && filteredPackages.length > 12;
 
   const merchantMargin = Number(merchant?.margin_percent || 0);
@@ -374,6 +398,23 @@ function CustomerStorePage() {
     return pkg.retailPriceEgp;
   };
 
+  /** Cheapest price per unit among plain currency packages on screen — a real, computed "best value". */
+  const bestValuePackageId = useMemo(() => {
+    let bestId: string | null = null;
+    let bestRate = Infinity;
+    for (const pkg of displayedPackages) {
+      const units = (pkg.diamonds || 0) + (pkg.bonusDiamonds || 0);
+      if (units < 100 || pkg.category === "weekly_pass") continue;
+      const rate = getDisplayPrice(pkg) / units;
+      if (rate > 0 && rate < bestRate) {
+        bestRate = rate;
+        bestId = pkg.id;
+      }
+    }
+    return displayedPackages.length >= 4 ? bestId : null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [displayedPackages, isMerchant, merchantMargin, settings.egp_rate]);
+
   const cartCount = cart.reduce((s, i) => s + i.qty, 0);
   const cartTotal = round3(cart.reduce((s, i) => s + i.qty * getDisplayPrice(i.package), 0));
 
@@ -383,7 +424,7 @@ function CustomerStorePage() {
   };
 
   return (
-    <div className="min-h-screen min-h-dvh bg-[#070914] text-slate-100 flex flex-col font-sans flex-1">
+    <div className="min-h-screen min-h-dvh bg-background text-slate-100 flex flex-col font-sans flex-1">
       <OfflineIndicator />
       <div
         aria-hidden="true"
@@ -396,63 +437,94 @@ function CustomerStorePage() {
       </div>
       <Navbar />
 
-      <div className="relative overflow-hidden border-b border-rose-500/20">
-        <div
-          className="absolute inset-0 bg-cover bg-center opacity-20 mix-blend-screen scale-105 blur-[2px]"
-          style={{ backgroundImage: `url(${metoPoster})` }}
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#070914] via-[#070914]/90 to-[#070914]/70" />
-        <div className="relative mx-auto max-w-7xl px-3 sm:px-6 py-8 sm:py-12 text-center animate-meto-enter">
-          <div className="flex flex-col items-center mb-3 sm:mb-4">
-            <div className="animate-meto-float relative mb-3 flex h-16 w-16 sm:h-20 sm:w-20 items-center justify-center rounded-2xl bg-gradient-to-br from-rose-500 via-red-600 to-cyan-400 p-1 shadow-2xl shadow-rose-500/25">
-              <img src={metoLogo} alt="METO STORE" className="h-full w-full rounded-xl object-cover bg-white" />
+      <section className="mx-auto w-full max-w-7xl px-3 sm:px-6 lg:px-8 pt-4 sm:pt-6">
+        <div className="meto-hero relative overflow-hidden rounded-3xl text-white shadow-[0_24px_60px_-28px_rgba(159,18,57,0.65)] animate-meto-enter">
+          <div aria-hidden className="absolute inset-0 meto-hero-swirl" />
+          <img
+            src={heroMlbb}
+            alt=""
+            aria-hidden
+            className="md:hidden absolute inset-y-0 left-0 h-full w-[55%] object-cover object-top opacity-30"
+            style={{
+              WebkitMaskImage: "linear-gradient(to right, #000 30%, transparent 100%)",
+              maskImage: "linear-gradient(to right, #000 30%, transparent 100%)",
+            }}
+          />
+          <div className="relative grid items-center gap-4 md:grid-cols-[1.15fr_1fr]">
+            <div className="relative z-10 px-5 pt-5 pb-5 sm:px-10 sm:py-10 text-right">
+              <div className="flex items-center gap-2.5 mb-3 sm:mb-4">
+                <img src={metoLogo} alt="METO STORE" className="h-10 w-10 sm:h-12 sm:w-12 rounded-xl object-cover bg-white ring-2 ring-white/40 shadow-lg" />
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 border border-white/25 backdrop-blur px-3 py-1 text-[10px] sm:text-xs font-semibold">
+                  <Sparkles className="h-3.5 w-3.5" />
+                  شحن فوري وآمن • أسعار محدّثة تلقائياً
+                </span>
+              </div>
+              <h1 className="text-[26px] leading-[1.25] sm:text-5xl sm:leading-[1.15] font-black tracking-tight">
+                اشحن لعبتك في ثوانٍ
+                <span className="block text-white/90 text-lg sm:text-3xl font-extrabold mt-1">
+                  مع <span dir="ltr">METO STORE</span>
+                </span>
+              </h1>
+              <p className="mt-2 sm:mt-3 max-w-lg text-xs sm:text-base text-white/80">
+                اختر لعبتك المفضلة والباقة المناسبة، أدخل بيانات حسابك، واستلم شحنك خلال ثوانٍ.
+              </p>
+              <div className="mt-4 sm:mt-5 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => document.getElementById("packages-section")?.scrollIntoView({ behavior: "smooth" })}
+                  className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs sm:text-sm font-extrabold text-rose-700 shadow-lg shadow-black/10 transition-transform hover:-translate-y-0.5"
+                >
+                  تصفح الباقات
+                  <ChevronDown className="h-4 w-4 animate-meto-scroll-cue" />
+                </button>
+                <a
+                  href="https://wa.me/201070459339"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-4 py-2.5 text-xs sm:text-sm font-bold text-white backdrop-blur transition-colors hover:bg-white/20"
+                >
+                  <MessageCircle className="h-4 w-4" /> تواصل واتساب
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setPosterOpen(true)}
+                  className="hidden sm:inline-flex items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-4 py-2.5 text-xs sm:text-sm font-bold text-white backdrop-blur transition-colors hover:bg-white/20"
+                >
+                  <ImageIcon className="h-4 w-4" /> بوستر الأسعار
+                </button>
+              </div>
+              <ul className="mt-5 hidden sm:flex flex-wrap gap-x-4 gap-y-1.5 text-[11px] sm:text-xs text-white/85">
+                <li className="inline-flex items-center gap-1.5"><Clock className="h-3.5 w-3.5" /> تنفيذ آلي سريع</li>
+                <li className="inline-flex items-center gap-1.5"><ShieldCheck className="h-3.5 w-3.5" /> تحقق ذكي من الحساب</li>
+                <li className="inline-flex items-center gap-1.5"><MessageCircle className="h-3.5 w-3.5" /> دعم مباشر</li>
+              </ul>
             </div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-rose-500/40 bg-rose-950/40 px-3.5 py-1 text-[11px] sm:text-xs text-rose-300">
-              <Sparkles className="h-3.5 w-3.5" />
-              <span>شحن فوري وآمن • أسعار محدّثة تلقائياً</span>
+
+            {/* Character collage */}
+            <div aria-hidden className="relative hidden md:block h-full min-h-[320px]">
+              {HERO_ART.map((art, i) => (
+                <div
+                  key={art.src}
+                  className="absolute top-1/2"
+                  style={{
+                    width: art.w,
+                    left: art.left,
+                    transform: `translateY(-50%) rotate(${art.rotate}deg)`,
+                    zIndex: art.z,
+                  }}
+                >
+                  <div
+                    className="overflow-hidden rounded-2xl border-2 border-white/40 shadow-2xl shadow-black/30 animate-meto-float"
+                    style={{ aspectRatio: "3 / 4", animationDelay: `${i * 0.6}s` }}
+                  >
+                    <img src={art.src} alt="" className="h-full w-full object-cover object-top" loading={i === 0 ? "eager" : "lazy"} />
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
-          <h1 className="text-3xl sm:text-5xl font-black text-white mb-2 tracking-tight">
-            <span className="text-rose-500">METO</span> STORE
-          </h1>
-          <p className="mx-auto max-w-2xl text-xs sm:text-sm text-slate-300 mb-4">
-            اختر لعبتك المفضلة والباقة المناسبة، أدخل بيانات حسابك، واستلم شحنك خلال ثوانٍ.
-          </p>
-          <div className="grid grid-cols-2 gap-2 max-w-md mx-auto text-[11px] text-slate-300">
-            <div className="flex items-center justify-center gap-1.5 rounded-xl border border-slate-800 bg-[#0c1224]/85 p-2.5">
-              <Clock className="h-3.5 w-3.5 text-rose-400" /> تنفيذ آلي سريع
-            </div>
-            <div className="flex items-center justify-center gap-1.5 rounded-xl border border-slate-800 bg-[#0c1224]/85 p-2.5">
-              <ShieldCheck className="h-3.5 w-3.5 text-cyan-400" /> تحقق ذكي من الحساب
-            </div>
-          </div>
-          <div className="flex flex-wrap gap-2 justify-center mt-4">
-            <button
-              onClick={() => setPosterOpen(true)}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-cyan-500/50 bg-cyan-950/40 hover:bg-cyan-900/50 hover:-translate-y-0.5 text-cyan-300 py-2 px-4 text-xs font-bold transition-all"
-            >
-              <ImageIcon className="h-4 w-4" /> بوستر الأسعار
-            </button>
-            <a
-              href="https://wa.me/201070459339"
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-500/50 bg-emerald-950/40 hover:bg-emerald-900/50 hover:-translate-y-0.5 text-emerald-300 py-2 px-4 text-xs font-bold transition-all"
-            >
-              <MessageCircle className="h-4 w-4" /> تواصل واتساب
-            </a>
-          </div>
-          <button
-            type="button"
-            aria-label="التمرير للأسفل نحو الألعاب"
-            onClick={() => document.getElementById("packages-section")?.scrollIntoView({ behavior: "smooth" })}
-            className="mt-5 inline-flex items-center gap-1 text-[11px] text-slate-400 hover:text-rose-300 transition-colors"
-          >
-            <span>تصفح الباقات</span>
-            <ChevronDown className="h-3.5 w-3.5 animate-meto-scroll-cue" />
-          </button>
         </div>
-      </div>
+      </section>
 
       <main className={`mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 flex-1 w-full space-y-6 py-6 ${cart.length > 0 ? "pb-24 sm:pb-28" : "pb-8 sm:pb-12"}`}>
         <ScrollReveal>
@@ -467,7 +539,7 @@ function CustomerStorePage() {
                 1
               </div>
               <div>
-                <h2 className="text-base sm:text-xl font-bold text-white">
+                <h2 className="text-base sm:text-xl font-bold text-foreground">
                   باقات {activeGame.name} <span className="text-xs text-rose-400 font-mono">({filteredPackages.length})</span>
                 </h2>
                 <p className="text-[11px] text-slate-400">
@@ -486,7 +558,7 @@ function CustomerStorePage() {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="ابحث عن باقة..."
-                  className="w-full rounded-xl border border-slate-800 bg-slate-900/90 pr-8 pl-8 py-2 text-xs text-white focus:border-rose-400 outline-none"
+                  className="w-full rounded-xl border border-slate-800 bg-slate-900/90 pr-8 pl-8 py-2 text-xs text-foreground focus:border-rose-400 outline-none"
                 />
                 {searchQuery && (
                   <button
@@ -517,7 +589,7 @@ function CustomerStorePage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-2 scrollbar-none">
+          <div className="meto-scroll-fade flex items-center gap-1.5 overflow-x-auto pb-2 scrollbar-none">
             {categories.map((cat) => {
               const Icon = cat.icon;
               const active = selectedCategory === cat.id;
@@ -542,8 +614,8 @@ function CustomerStorePage() {
           </div>
 
           {availableRegions.length > 0 && (
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
-              <span className="text-[11px] text-slate-500 shrink-0 pl-1">السيرفر / المنطقة:</span>
+            <div className="meto-scroll-fade flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+              <span className="text-[11px] text-muted-foreground shrink-0 pl-1">السيرفر / المنطقة:</span>
               {availableRegions.map(([reg, cnt]) => {
                 const active = effectivePkgRegion === reg;
                 return (
@@ -555,8 +627,8 @@ function CustomerStorePage() {
                     }}
                     className={`flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold uppercase transition-all ${
                       active
-                        ? "bg-cyan-500/20 text-cyan-300 border border-cyan-500/50"
-                        : "border border-slate-800 bg-slate-900/60 text-slate-400 hover:text-slate-200"
+                        ? "bg-primary text-primary-foreground border border-primary shadow-sm"
+                        : "border border-border bg-card text-muted-foreground hover:text-foreground hover:border-primary/40"
                     }`}
                   >
                     <span>{getServerLabel(reg, selectedGameId)}</span>
@@ -575,7 +647,7 @@ function CustomerStorePage() {
                 <div
                   key={p.id}
                   style={{ animationDelay: `${Math.min(idx, 10) * 30}ms` }}
-                  className="animate-meto-card flex items-center justify-between gap-2 p-3 rounded-xl border border-slate-800/90 bg-[#0a0f1d]/90 hover:border-rose-500/35 hover:-translate-y-0.5 hover:shadow-md hover:shadow-rose-500/10 active:scale-[0.99] transition-all duration-200"
+                  className="animate-meto-card flex items-center justify-between gap-2 p-3 rounded-2xl border border-border bg-card hover:border-primary/40 hover:-translate-y-0.5 hover:shadow-[var(--shadow-card)] active:scale-[0.99] transition-all duration-200"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <GamePackageIcon
@@ -588,7 +660,7 @@ function CustomerStorePage() {
                     />
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="font-bold text-white text-xs sm:text-sm truncate">{p.name}</span>
+                        <span className="font-bold text-foreground text-xs sm:text-sm truncate">{p.name}</span>
                         {p.category === "weekly_pass" && (
                           <span className="rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/30 px-1.5 py-0.2 text-[10px] font-bold shrink-0">
                             بطاقة
@@ -619,9 +691,9 @@ function CustomerStorePage() {
                   </div>
                   <div className="flex items-center gap-2.5 shrink-0">
                     <div className="text-left sm:text-right">
-                      <div className="text-xs sm:text-sm font-black text-white font-mono">{formatDecimals3(getDisplayPrice(p))} ج.م</div>
+                      <div className="text-xs sm:text-sm font-black text-primary font-mono">{formatDecimals3(getDisplayPrice(p))} <span className="text-[10px] text-muted-foreground font-sans">ج.م</span></div>
                     </div>
-                    <Button size="sm" onClick={() => onAdd(p)} className="h-8 px-2.5 bg-rose-600 hover:bg-rose-500 text-white active:scale-95">
+                    <Button size="sm" onClick={() => onAdd(p)} aria-label={`إضافة ${p.name}`} className="h-8 w-8 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground active:scale-95">
                       <Plus className="w-4 h-4" />
                     </Button>
                   </div>
@@ -630,65 +702,75 @@ function CustomerStorePage() {
             </div>
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5 sm:gap-3">
-              {displayedPackages.map((p, idx) => (
-                <div
-                  key={p.id}
-                  style={{ animationDelay: `${Math.min(idx, 11) * 30}ms` }}
-                  className="animate-meto-card group relative flex flex-col justify-between rounded-xl border p-3 border-slate-800/90 bg-[#0a0f1d]/90 hover:border-rose-500/45 hover:-translate-y-1 hover:shadow-lg hover:shadow-rose-500/10 active:scale-[0.985] transition-all duration-200"
-                >
-                  <div className="pt-0.5">
-                    <div className="mb-2 flex items-center justify-between gap-1">
+              {displayedPackages.map((p, idx) => {
+                const isBest = p.id === bestValuePackageId;
+                const region = (Array.isArray(p.regions) && p.regions[0]) || (p.gameId === "freefire" ? "mena" : "global");
+                return (
+                  <div
+                    key={p.id}
+                    style={{ animationDelay: `${Math.min(idx, 11) * 30}ms` }}
+                    className={`animate-meto-card group relative flex flex-col rounded-2xl border bg-card p-2.5 sm:p-3 transition-all duration-200 hover:-translate-y-1 hover:shadow-[var(--shadow-card)] active:scale-[0.985] ${
+                      isBest ? "border-primary/50 ring-1 ring-primary/30" : "border-border hover:border-primary/40"
+                    }`}
+                  >
+                    {isBest && (
+                      <span className="absolute -top-2 right-3 z-10 rounded-full bg-primary px-2 py-0.5 text-[9px] sm:text-[10px] font-extrabold text-primary-foreground shadow-md">
+                        أفضل قيمة
+                      </span>
+                    )}
+                    <div className="relative flex items-center justify-center rounded-xl bg-muted/70 py-3 sm:py-4">
                       <GamePackageIcon
                         category={p.category}
                         diamonds={p.diamonds}
                         bonusDiamonds={p.bonusDiamonds ?? 0}
                         gameId={p.gameId || selectedGameId}
                         currencyName={p.currencyName || activeGame.currency}
-                        size="sm"
+                        size="lg"
+                        className="transition-transform duration-300 group-hover:scale-110"
                       />
-                      {p.category === "weekly_pass" && (
-                        <span className="rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/30 px-1.5 py-0.5 text-[10px] font-bold">
-                          بطاقة
-                        </span>
-                      )}
-                      {p.category === "double_diamonds" && (
-                        <span className="rounded-md bg-rose-500/20 text-rose-300 border border-rose-500/30 px-1.5 py-0.5 text-[10px] font-bold">
-                          2x
-                        </span>
-                      )}
-                      {Boolean(p.raw?.["is_composite"]) && (
-                        <span className="rounded-md bg-purple-500/20 text-purple-300 border border-purple-500/30 px-1.5 py-0.5 text-[10px] font-bold">
-                          مجمعة
-                        </span>
-                      )}
-                      <span className="rounded bg-slate-800 text-cyan-300 border border-slate-700/60 px-1.5 py-0.5 text-[10px] font-mono uppercase font-bold">
-                        {(Array.isArray(p.regions) && p.regions[0]) || (p.gameId === "freefire" ? "mena" : "global")}
+                      <span className="absolute top-1.5 left-1.5 rounded-md bg-card/90 border border-border px-1.5 py-0.5 text-[9px] font-mono uppercase font-bold text-muted-foreground">
+                        {region}
                       </span>
+                      <div className="absolute top-1.5 right-1.5 flex flex-col items-end gap-1">
+                        {p.category === "weekly_pass" && (
+                          <span className="rounded-md bg-amber-500/15 text-amber-700 dark:text-amber-300 px-1.5 py-0.5 text-[9px] font-bold">بطاقة</span>
+                        )}
+                        {p.category === "double_diamonds" && (
+                          <span className="rounded-md bg-rose-500/15 text-rose-700 dark:text-rose-300 px-1.5 py-0.5 text-[9px] font-bold">2x</span>
+                        )}
+                        {Boolean(p.raw?.["is_composite"]) && (
+                          <span className="rounded-md bg-violet-500/15 text-violet-700 dark:text-violet-300 px-1.5 py-0.5 text-[9px] font-bold">مجمعة</span>
+                        )}
+                      </div>
                     </div>
-                    <h3 className="font-bold text-white text-xs sm:text-sm line-clamp-2 min-h-[2.25rem]">{p.name}</h3>
-                    <p className="text-[10px] text-slate-400 mt-1">
-                      {p.bonusDiamonds
-                        ? `${p.diamonds} + ${p.bonusDiamonds} إضافي`
-                        : p.diamonds
-                          ? `${p.diamonds} ${p.currencyName || activeGame.currency}`
-                          : "باقة رسمية"}
-                    </p>
-                  </div>
-                  <div className="mt-2.5 pt-2 border-t border-slate-800/80 flex items-center justify-between gap-2">
-                    <div className="text-xs sm:text-sm font-black text-white font-mono">
-                      {formatDecimals3(getDisplayPrice(p))} <span className="text-[10px] text-slate-400 font-sans font-normal">ج.م</span>
+                    <div className="mt-2.5 flex-1 text-center">
+                      <h3 className="font-bold text-foreground text-xs sm:text-sm line-clamp-2 min-h-[2.25rem] leading-snug">{p.name}</h3>
+                      <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-0.5">
+                        {p.bonusDiamonds
+                          ? `${p.diamonds} + ${p.bonusDiamonds} إضافي`
+                          : p.diamonds
+                            ? `${p.diamonds} ${p.currencyName || activeGame.currency}`
+                            : "باقة رسمية"}
+                      </p>
                     </div>
-                    <Button
-                      size="sm"
-                      onClick={() => onAdd(p)}
-                      aria-label={`إضافة ${p.name}`}
-                      className="h-8 px-2.5 bg-rose-600 hover:bg-rose-500 text-white active:scale-95"
-                    >
-                      <Plus className="w-4 h-4" />
-                    </Button>
+                    <div className="mt-2.5 flex items-center justify-between gap-2">
+                      <div className="font-mono font-black text-sm sm:text-base text-primary leading-none">
+                        {formatDecimals3(getDisplayPrice(p))}
+                        <span className="ms-1 text-[10px] text-muted-foreground font-sans font-semibold">ج.م</span>
+                      </div>
+                      <Button
+                        size="sm"
+                        onClick={() => onAdd(p)}
+                        aria-label={`إضافة ${p.name}`}
+                        className="h-8 w-8 sm:w-auto sm:px-3 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground active:scale-95 gap-1"
+                      >
+                        <Plus className="w-4 h-4" />
+                        <span className="hidden sm:inline text-xs font-bold">أضف</span>
+                      </Button>
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
 
@@ -729,14 +811,14 @@ function CustomerStorePage() {
         </ScrollReveal>
 
         <ScrollReveal delayMs={80} variant="fade-scale">
-          <section id="player-input-card" className="rounded-2xl border border-rose-500/25 bg-[#0a0f20]/90 p-4 sm:p-6 shadow-xl">
+          <section id="player-input-card" className="rounded-2xl border border-rose-500/25 bg-card/90 p-4 sm:p-6 shadow-xl">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 border-b border-slate-800/80 pb-3">
             <div className="flex items-center gap-2.5">
               <div className="h-8 w-8 flex items-center justify-center rounded-xl bg-rose-500/20 text-rose-400 font-extrabold text-sm border border-rose-500/30 shrink-0">
                 2
               </div>
               <div>
-                <h2 className="text-sm sm:text-lg font-bold text-white">بيانات اللاعب لـ {activeGame.name}</h2>
+                <h2 className="text-sm sm:text-lg font-bold text-foreground">بيانات اللاعب لـ {activeGame.name}</h2>
                 <p className="text-[11px] text-slate-400">أدخل معرف الحساب للتحقق الفوري وإتمام الشحن.</p>
               </div>
             </div>
@@ -770,7 +852,7 @@ function CustomerStorePage() {
                   className="inline-flex items-center gap-1 rounded-lg border border-slate-700/80 bg-slate-800/80 hover:bg-slate-700 hover:border-cyan-500/50 px-2.5 py-1 text-[11px] text-slate-300 transition-all font-mono active:scale-95 shadow-sm"
                   title="تعبئة بيانات الحساب تلقائياً"
                 >
-                  {acc.name ? <span className="font-sans font-bold text-white">{acc.name}</span> : null}
+                  {acc.name ? <span className="font-sans font-bold text-foreground">{acc.name}</span> : null}
                   <span className="text-cyan-300">({acc.id}{acc.zoneId ? `:${acc.zoneId}` : ""})</span>
                 </button>
               ))}
@@ -784,7 +866,7 @@ function CustomerStorePage() {
                 value={player.id}
                 onChange={(e) => setPlayer({ ...player, id: e.target.value })}
                 placeholder={activeGame.idPlaceholder}
-                className="w-full rounded-xl border border-slate-700 bg-slate-900/90 px-4 py-3 text-sm text-white placeholder-slate-500 focus:border-rose-400 outline-none font-mono"
+                className="w-full rounded-xl border border-slate-700 bg-slate-900/90 px-4 py-3 text-sm text-foreground placeholder-slate-500 focus:border-rose-400 outline-none font-mono"
               />
             </div>
             {activeGame.needsZone && (
@@ -794,7 +876,7 @@ function CustomerStorePage() {
                   value={player.zoneId || ""}
                   onChange={(e) => setPlayer({ ...player, zoneId: e.target.value })}
                   placeholder={activeGame.zonePlaceholder}
-                  className="w-full rounded-xl border border-slate-700 bg-slate-900/90 px-4 py-3 text-sm text-white placeholder-slate-500 focus:border-rose-400 outline-none font-mono"
+                  className="w-full rounded-xl border border-slate-700 bg-slate-900/90 px-4 py-3 text-sm text-foreground placeholder-slate-500 focus:border-rose-400 outline-none font-mono"
                 />
               </div>
             )}
@@ -814,7 +896,7 @@ function CustomerStorePage() {
                 <div className="flex items-center gap-2">
                   <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
                   <span>
-                    تم التحقق من الحساب: <b className="text-white">{detectedPlayer}</b>
+                    تم التحقق من الحساب: <b className="text-foreground">{detectedPlayer}</b>
                   </span>
                 </div>
                 {region && (
@@ -842,7 +924,7 @@ function CustomerStorePage() {
                       setRegionError(null);
                     }}
                     placeholder="أدخل المنطقة (مثال: Global أو MENA أو ID أو TR)"
-                    className="w-full rounded-xl border border-slate-700 bg-slate-900/90 px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:border-rose-400 outline-none"
+                    className="w-full rounded-xl border border-slate-700 bg-slate-900/90 px-4 py-2.5 text-sm text-foreground placeholder-slate-500 focus:border-rose-400 outline-none"
                   />
                   <button
                     type="button"
@@ -868,7 +950,7 @@ function CustomerStorePage() {
           type="button"
           onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
           aria-label="العودة إلى الأعلى"
-          className={`fixed left-4 z-40 h-10 w-10 rounded-full border border-slate-700/80 bg-[#0d1226]/90 backdrop-blur-md text-slate-200 hover:border-rose-500/60 hover:text-rose-300 hover:-translate-y-0.5 shadow-xl flex items-center justify-center transition-all duration-300 ${
+          className={`fixed left-4 z-40 h-10 w-10 rounded-full border border-slate-700/80 bg-card/90 backdrop-blur-md text-slate-200 hover:border-rose-500/60 hover:text-rose-300 hover:-translate-y-0.5 shadow-xl flex items-center justify-center transition-all duration-300 ${
             cart.length > 0 ? "bottom-20 sm:bottom-24" : "bottom-5"
           }`}
         >
@@ -878,7 +960,7 @@ function CustomerStorePage() {
 
       {cart.length > 0 && (
         <div className="fixed bottom-3 sm:bottom-4 inset-x-3 sm:inset-x-6 z-40 mx-auto max-w-3xl">
-          <div className="rounded-2xl border border-rose-500/40 bg-[#0d1022]/95 backdrop-blur-xl p-3 flex items-center justify-between gap-3 shadow-2xl">
+          <div className="rounded-2xl border border-rose-500/40 bg-card/95 backdrop-blur-xl p-3 flex items-center justify-between gap-3 shadow-2xl">
             <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
               <div className="h-9 w-9 sm:h-10 sm:w-10 shrink-0 rounded-xl bg-rose-500/20 flex items-center justify-center">
                 <ShoppingCart className="w-4 h-4 sm:w-5 sm:h-5 text-rose-300" />
@@ -921,9 +1003,9 @@ function CustomerStorePage() {
       <PlayerIdGuideModal open={guideOpen} onOpenChange={setGuideOpen} gameId={selectedGameId} />
 
       <Dialog open={posterOpen} onOpenChange={setPosterOpen}>
-        <DialogContent className="max-w-2xl bg-[#0a0e1c] border border-cyan-500/40 text-slate-100 p-4 rounded-2xl max-h-[92vh] overflow-y-auto">
+        <DialogContent className="max-w-2xl bg-card border border-cyan-500/40 text-slate-100 p-4 rounded-2xl max-h-[92vh] overflow-y-auto">
           <DialogHeader className="mb-2">
-            <DialogTitle className="text-base font-bold text-white flex items-center gap-2">
+            <DialogTitle className="text-base font-bold text-foreground flex items-center gap-2">
               <ImageIcon className="h-4 w-4 text-cyan-400" /> بوستر الأسعار
             </DialogTitle>
           </DialogHeader>

@@ -76,7 +76,7 @@ function Tile({
     >
       <div className="text-[11px] text-slate-400">{label}</div>
       <div
-        className={`font-extrabold text-white font-mono mt-1 ${emphasis ? "text-2xl sm:text-3xl" : "text-lg sm:text-xl"}`}
+        className={`font-extrabold text-foreground font-mono mt-1 ${emphasis ? "text-2xl sm:text-3xl" : "text-lg sm:text-xl"}`}
       >
         {value}
       </div>
@@ -142,7 +142,7 @@ function DailyNetChart({ daily }: { daily: Overview["daily"] }) {
         </div>
         {hovered && (
           <div
-            className="absolute z-10 top-0 pointer-events-none rounded-lg border border-slate-700 bg-[#0b1022] px-2.5 py-2 text-[11px] text-slate-200 shadow-xl"
+            className="absolute z-10 top-0 pointer-events-none rounded-lg border border-slate-700 bg-card px-2.5 py-2 text-[11px] text-slate-200 shadow-xl"
             style={{ [hover! > daily.length / 2 ? "right" : "left"]: 4 }}
             dir="rtl"
           >
@@ -337,12 +337,12 @@ export function FinanceOverview({ range, version }: { range: DateRange; version:
                         : ""
                   }
                 >
-                  <td className={`py-1.5 ${r.strong ? "font-bold text-white" : "text-slate-400"}`}>
+                  <td className={`py-1.5 ${r.strong ? "font-bold text-foreground" : "text-slate-400"}`}>
                     {r.label}
                     {r.sub && <span className="text-[10px] text-slate-500 mr-1">({r.sub})</span>}
                   </td>
                   <td
-                    className={`py-1.5 text-left font-mono ${r.strong ? "font-bold text-white" : "text-slate-300"} ${r.final ? "text-base" : ""}`}
+                    className={`py-1.5 text-left font-mono ${r.strong ? "font-bold text-foreground" : "text-slate-300"} ${r.final ? "text-base" : ""}`}
                   >
                     {fmtUsd(r.value)}
                   </td>
@@ -439,7 +439,7 @@ export function FinanceOverview({ range, version }: { range: DateRange; version:
               <span className="font-mono">{fmtUsd(amount)}</span>
             </div>
           ))}
-          <div className="flex justify-between font-bold text-white border-t border-slate-800 pt-1.5">
+          <div className="flex justify-between font-bold text-foreground border-t border-slate-800 pt-1.5">
             <span>صافي الحركة</span>
             <span className="font-mono">{fmtUsd(data.cash.net_usd)}</span>
           </div>

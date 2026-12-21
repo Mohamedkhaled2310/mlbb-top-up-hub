@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Store, Zap, MessageCircle, Menu, Image as ImageIcon, ChevronLeft } from "lucide-react";
+import { Store, Zap, MessageCircle, Menu, Image as ImageIcon, ChevronLeft, Wallet } from "lucide-react";
 import metoLogo from "../assets/meto-logo.webp";
 import metoPoster from "../assets/meto-poster.webp";
+import { ThemeToggle } from "./ThemeToggle";
+import { useStore } from "../lib/store/useStore";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "./ui/sheet";
 
@@ -11,82 +13,143 @@ export function Navbar() {
   const currentPath = router.location.pathname;
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [posterOpen, setPosterOpen] = useState(false);
+  const merchant = useStore((s) => s.merchant);
+  const merchantBalanceUsd =
+    merchant && merchant.is_active !== false ? Number(merchant.balance_usd ?? merchant.balance_egp ?? 0) : null;
 
   const navLinks = [
-    { to: "/", label: "متجر الزبائن", icon: Store, active: "bg-rose-500/20 text-rose-300 border-rose-500/40" },
-    { to: "/merchant", label: "بوابة التاجر", icon: Zap, active: "bg-purple-500/20 text-purple-300 border-purple-500/40" },
+    { to: "/", label: "متجر الزبائن", icon: Store },
+    { to: "/merchant", label: "بوابة التاجر", icon: Zap },
   ];
 
   return (
     <>
-      <header className="sticky top-0 z-40 w-full border-b border-rose-500/20 bg-[#070a14]/95 backdrop-blur-xl">
-        <div className="mx-auto flex h-14 sm:h-16 max-w-7xl items-center justify-between px-3 sm:px-6 lg:px-8">
-          <Link to="/" className="group flex items-center gap-2 sm:gap-2.5 shrink-0">
-            <div className="relative flex h-8 w-8 sm:h-10 sm:w-10 items-center justify-center rounded-xl bg-gradient-to-br from-rose-500 via-red-600 to-cyan-500 p-0.5 shadow-md">
-              <img src={metoLogo} alt="METO STORE" className="h-full w-full rounded-[10px] object-cover bg-white" />
-            </div>
-            <div className="flex flex-col">
-              <span className="font-black tracking-wider text-white text-xs sm:text-base">METO <span className="text-rose-500">STORE</span></span>
-              <span className="text-[9px] text-slate-400 hidden sm:block">شحن فوري وآمن</span>
-            </div>
-          </Link>
-
-          <nav className="hidden md:flex items-center gap-2">
-            {navLinks.map((item) => {
-              const Icon = item.icon; const isActive = currentPath === item.to;
-              return (
-                <Link key={item.to} to={item.to} className={`flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-semibold transition-all border ${isActive ? item.active : "border-transparent text-slate-300 hover:bg-slate-800/60 hover:text-white"}`}>
-                  <Icon className="h-4 w-4" /><span>{item.label}</span>
-                </Link>
-              );
-            })}
-            <button onClick={() => setPosterOpen(true)} className="flex items-center gap-1.5 rounded-xl border border-cyan-500/30 bg-cyan-950/30 hover:bg-cyan-900/50 px-3 py-2 text-xs font-semibold text-cyan-300">
-              <ImageIcon className="h-3.5 w-3.5" /><span>بوستر الأسعار</span>
-            </button>
-          </nav>
-
-          <div className="flex items-center gap-2 sm:gap-2.5">
-            <a href="https://wa.me/201070459339" target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-950/40 hover:bg-emerald-900/60 p-2 sm:px-2.5 sm:py-1.5 text-xs text-emerald-300 font-bold">
-              <MessageCircle className="h-4 w-4 text-emerald-400" /><span className="hidden sm:inline">01070459339</span>
-            </a>
+      <header className="meto-header sticky top-0 z-40 w-full border-b border-border">
+        <div className="mx-auto grid h-14 sm:h-16 max-w-7xl grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 sm:px-6 lg:px-8">
+          {/* Start (right in RTL): menu on mobile, nav on desktop */}
+          <div className="flex items-center gap-1.5 justify-self-start">
             <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
               <SheetTrigger asChild>
-                <button aria-label="القائمة" className="flex md:hidden h-9 w-9 items-center justify-center rounded-xl border border-rose-500/30 bg-rose-950/40 text-rose-300"><Menu className="h-4 w-4" /></button>
+                <button aria-label="القائمة" className="flex md:hidden h-9 w-9 items-center justify-center rounded-xl border border-border bg-card text-foreground hover:text-primary transition-colors">
+                  <Menu className="h-[18px] w-[18px]" />
+                </button>
               </SheetTrigger>
-              <SheetContent side="right" className="w-[85vw] max-w-sm bg-[#090d1c] border-l border-rose-500/30 text-slate-100 p-0 flex flex-col">
-                <SheetHeader className="p-4 pe-12 border-b border-slate-800 text-right">
+              <SheetContent side="right" className="w-[85vw] max-w-sm bg-card border-l border-border text-foreground p-0 flex flex-col">
+                <SheetHeader className="p-4 pe-12 border-b border-border text-right">
                   <div className="flex items-center gap-3 pe-1">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-rose-500 via-red-600 to-cyan-500 p-0.5"><img src={metoLogo} alt="METO" className="h-full w-full rounded-[10px] object-cover bg-white"/></div>
-                    <div className="text-right"><SheetTitle className="text-white font-black text-base">METO <span className="text-rose-500">STORE</span></SheetTitle><p className="text-[11px] text-slate-400">شحن فوري وآمن</p></div>
+                    <img src={metoLogo} alt="METO" className="h-10 w-10 rounded-xl object-cover bg-white ring-1 ring-border" />
+                    <div className="text-right">
+                      <SheetTitle className="text-foreground font-black text-base">METO <span className="text-primary">STORE</span></SheetTitle>
+                      <p className="text-[11px] text-muted-foreground">شحن فوري وآمن</p>
+                    </div>
                   </div>
                 </SheetHeader>
                 <div className="p-4 space-y-2 text-right">
-                  <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider px-2">أقسام المتجر</p>
-                  {navLinks.map((item)=>{
-                    const Icon=item.icon; const isActive=currentPath===item.to;
+                  <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider px-2">أقسام المتجر</p>
+                  {navLinks.map((item) => {
+                    const Icon = item.icon;
+                    const isActive = currentPath === item.to;
                     return (
-                      <Link key={item.to} to={item.to} onClick={()=>setMobileMenuOpen(false)} className={`flex items-center justify-between p-3 rounded-xl border transition-all ${isActive?item.active:"border-slate-800 bg-[#0c1224] text-slate-300"}`}>
-                        <div className="flex items-center gap-2.5"><div className="p-1.5 rounded-lg bg-slate-800"><Icon className="h-4 w-4"/></div><span className="text-sm font-semibold">{item.label}</span></div><ChevronLeft className="h-4 w-4 text-slate-500"/>
+                      <Link
+                        key={item.to}
+                        to={item.to}
+                        onClick={() => setMobileMenuOpen(false)}
+                        className={`flex items-center justify-between p-3 rounded-xl border transition-all ${isActive ? "border-primary/30 bg-secondary text-secondary-foreground" : "border-border bg-card text-foreground hover:bg-muted"}`}
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <div className={`p-1.5 rounded-lg ${isActive ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}><Icon className="h-4 w-4" /></div>
+                          <span className="text-sm font-semibold">{item.label}</span>
+                        </div>
+                        <ChevronLeft className="h-4 w-4 text-muted-foreground" />
                       </Link>
                     );
                   })}
-                  <button onClick={()=>{setPosterOpen(true); setMobileMenuOpen(false);}} className="w-full flex items-center justify-between p-3 rounded-xl border border-slate-800 bg-[#0c1224] text-slate-300">
-                    <div className="flex items-center gap-2.5"><div className="p-1.5 rounded-lg bg-cyan-500/20 text-cyan-400"><ImageIcon className="h-4 w-4"/></div><span className="text-sm font-semibold">بوستر الأسعار</span></div><ChevronLeft className="h-4 w-4 text-slate-500"/>
+                  <button
+                    onClick={() => { setPosterOpen(true); setMobileMenuOpen(false); }}
+                    className="w-full flex items-center justify-between p-3 rounded-xl border border-border bg-card text-foreground hover:bg-muted"
+                  >
+                    <div className="flex items-center gap-2.5"><div className="p-1.5 rounded-lg bg-muted text-muted-foreground"><ImageIcon className="h-4 w-4" /></div><span className="text-sm font-semibold">بوستر الأسعار</span></div>
+                    <ChevronLeft className="h-4 w-4 text-muted-foreground" />
                   </button>
-                  <a href="https://wa.me/201070459339" target="_blank" rel="noreferrer" onClick={()=>setMobileMenuOpen(false)} className="w-full flex items-center justify-between p-3 rounded-xl border border-emerald-500/30 bg-emerald-950/30 text-emerald-300">
-                    <div className="flex items-center gap-2.5"><div className="p-1.5 rounded-lg bg-emerald-500/20 text-emerald-400"><MessageCircle className="h-4 w-4"/></div><span className="text-sm font-semibold">الدعم واتساب</span></div><ChevronLeft className="h-4 w-4 text-emerald-500/70"/>
+                  <a
+                    href="https://wa.me/201070459339"
+                    target="_blank"
+                    rel="noreferrer"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="w-full flex items-center justify-between p-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                  >
+                    <div className="flex items-center gap-2.5"><div className="p-1.5 rounded-lg bg-emerald-500/15"><MessageCircle className="h-4 w-4" /></div><span className="text-sm font-semibold">الدعم واتساب</span></div>
+                    <ChevronLeft className="h-4 w-4 opacity-60" />
                   </a>
                 </div>
               </SheetContent>
             </Sheet>
+
+            <nav className="hidden md:flex items-center gap-1 rounded-2xl bg-muted p-1">
+              {navLinks.map((item) => {
+                const Icon = item.icon;
+                const isActive = currentPath === item.to;
+                return (
+                  <Link
+                    key={item.to}
+                    to={item.to}
+                    className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs lg:text-sm font-semibold transition-all ${isActive ? "bg-card text-primary shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+                  >
+                    <Icon className="h-4 w-4" />
+                    <span>{item.label}</span>
+                  </Link>
+                );
+              })}
+              <button
+                onClick={() => setPosterOpen(true)}
+                className="flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs lg:text-sm font-semibold text-muted-foreground hover:text-foreground transition-colors"
+              >
+                <ImageIcon className="h-4 w-4" />
+                <span>بوستر الأسعار</span>
+              </button>
+            </nav>
+          </div>
+
+          {/* Centre: brand */}
+          <Link to="/" className="group flex items-center gap-2 justify-self-center">
+            <img src={metoLogo} alt="METO STORE" className="h-9 w-9 sm:h-10 sm:w-10 rounded-xl object-cover bg-white ring-1 ring-border shadow-sm transition-transform group-hover:scale-105" />
+            <span className="hidden min-[380px]:flex flex-col leading-none">
+              <span className="font-black tracking-wide text-foreground text-sm sm:text-base">METO <span className="text-primary">STORE</span></span>
+              <span className="text-[9px] sm:text-[10px] text-muted-foreground mt-0.5">شحن فوري وآمن</span>
+            </span>
+          </Link>
+
+          {/* End (left in RTL): theme + support */}
+          <div className="flex items-center gap-1.5 sm:gap-2 justify-self-end">
+            {merchantBalanceUsd !== null && (
+              <Link
+                to="/merchant"
+                title="رصيد محفظة التاجر"
+                className="flex h-9 items-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-2.5 text-xs font-extrabold text-emerald-700 dark:text-emerald-300 font-mono"
+              >
+                <Wallet className="h-4 w-4" />
+                <span dir="ltr">${merchantBalanceUsd.toFixed(2)}</span>
+              </Link>
+            )}
+            <ThemeToggle />
+            <a
+              href="https://wa.me/201070459339"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="تواصل واتساب"
+              className={`${merchantBalanceUsd !== null ? "hidden sm:flex" : "flex"} h-9 items-center justify-center gap-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 px-2.5 text-xs font-bold text-white shadow-sm transition-colors`}
+            >
+              <MessageCircle className="h-4 w-4" />
+              <span className="hidden sm:inline" dir="ltr">01070459339</span>
+            </a>
           </div>
         </div>
       </header>
 
       <Dialog open={posterOpen} onOpenChange={setPosterOpen}>
-        <DialogContent className="max-w-2xl bg-[#0a0e1c] border border-cyan-500/40 text-slate-100 p-4 rounded-2xl max-h-[92vh] overflow-y-auto">
-          <DialogHeader className="mb-2"><DialogTitle className="text-base font-bold text-white flex items-center gap-2"><ImageIcon className="h-4 w-4 text-cyan-400"/> بوستر الأسعار</DialogTitle></DialogHeader>
-          <div className="rounded-xl overflow-hidden border border-slate-800"><img src={metoPoster} alt="Poster" className="w-full h-auto object-contain"/></div>
+        <DialogContent className="max-w-2xl bg-card border border-border text-foreground p-4 rounded-2xl max-h-[92vh] overflow-y-auto">
+          <DialogHeader className="mb-2"><DialogTitle className="text-base font-bold text-foreground flex items-center gap-2"><ImageIcon className="h-4 w-4 text-primary"/> بوستر الأسعار</DialogTitle></DialogHeader>
+          <div className="rounded-xl overflow-hidden border border-border"><img src={metoPoster} alt="Poster" className="w-full h-auto object-contain"/></div>
         </DialogContent>
       </Dialog>
     </>

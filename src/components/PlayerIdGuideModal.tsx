@@ -99,11 +99,11 @@ export function PlayerIdGuideModal({ open, onOpenChange, gameId = "mlbb" }: Play
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md bg-[#0e1424] border border-cyan-500/30 text-slate-100 p-4 sm:p-6 rounded-2xl shadow-2xl shadow-cyan-950/50">
+      <DialogContent className="max-w-md bg-card border border-cyan-500/30 text-slate-100 p-4 sm:p-6 rounded-2xl shadow-2xl shadow-cyan-950/50">
         <DialogHeader className="text-right sm:text-right">
           <div className="flex items-center gap-2 text-cyan-400 mb-1">
             <HelpCircle className="h-5 w-5 shrink-0" />
-            <DialogTitle className="text-base sm:text-lg font-bold text-white">
+            <DialogTitle className="text-base sm:text-lg font-bold text-foreground">
               {currentGuide.title}
             </DialogTitle>
           </div>
@@ -114,7 +114,7 @@ export function PlayerIdGuideModal({ open, onOpenChange, gameId = "mlbb" }: Play
 
         <div className="space-y-3 my-2 text-right">
           {/* Step 1 */}
-          <div className="flex gap-3 rounded-xl border border-slate-800 bg-[#0a0f1d] p-3">
+          <div className="flex gap-3 rounded-xl border border-slate-800 bg-card p-3">
             <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-cyan-500/20 text-cyan-400 font-bold text-sm">
               1
             </div>
@@ -125,7 +125,7 @@ export function PlayerIdGuideModal({ open, onOpenChange, gameId = "mlbb" }: Play
           </div>
 
           {/* Step 2 */}
-          <div className="flex gap-3 rounded-xl border border-slate-800 bg-[#0a0f1d] p-3">
+          <div className="flex gap-3 rounded-xl border border-slate-800 bg-card p-3">
             <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-cyan-500/20 text-cyan-400 font-bold text-sm">
               2
             </div>

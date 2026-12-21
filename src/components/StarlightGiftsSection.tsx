@@ -45,13 +45,13 @@ const CARD_STYLES: Record<
 > = {
   starlight_gift: {
     border: "border-amber-400/40",
-    bg: "from-[#1d1708] to-[#0b0f1f]",
+    bg: "from-amber-950 to-card",
     icon: Star,
     accent: "text-amber-300",
   },
   starlight_premium_gift: {
     border: "border-fuchsia-400/40",
-    bg: "from-[#22092a] to-[#0b0f1f]",
+    bg: "from-fuchsia-950 to-card",
     icon: Crown,
     accent: "text-fuchsia-300",
   },
@@ -175,7 +175,7 @@ export function StarlightGiftsSection() {
   };
 
   return (
-    <div className="rounded-2xl border border-amber-500/25 bg-[#0a0f20] p-4 space-y-4">
+    <div className="rounded-2xl border border-amber-500/25 bg-card p-4 space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
           <h2 className="font-bold flex items-center gap-2 text-sm sm:text-base">
@@ -246,7 +246,7 @@ export function StarlightGiftsSection() {
               return (
                 <div
                   key={o.id}
-                  className="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-[#0b1022] px-3 py-2 text-[11px]"
+                  className="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-card px-3 py-2 text-[11px]"
                 >
                   <div className="min-w-0">
                     <div className="font-bold text-slate-100" dir="ltr">
@@ -278,9 +278,9 @@ export function StarlightGiftsSection() {
         open={selected !== null}
         onOpenChange={(open) => !open && !submitting && setSelected(null)}
       >
-        <DialogContent className="bg-[#0b1022] border-slate-700 text-slate-100" dir="rtl">
+        <DialogContent className="bg-card border-slate-700 text-slate-100" dir="rtl">
           <DialogHeader className="text-right sm:text-right">
-            <DialogTitle className="text-white">
+            <DialogTitle className="text-foreground">
               حجز <span dir="ltr">{selected ? STARLIGHT_PACKAGES[selected].name : ""}</span>
             </DialogTitle>
             <DialogDescription className="text-slate-400 text-xs">
@@ -318,7 +318,7 @@ export function StarlightGiftsSection() {
                     }}
                     onBlur={() => void lookupNickname()}
                     placeholder="123456789"
-                    className="mt-1 bg-slate-900 border-slate-700 text-white"
+                    className="mt-1 bg-slate-900 border-slate-700 text-foreground"
                   />
                 </div>
                 <div>
@@ -333,7 +333,7 @@ export function StarlightGiftsSection() {
                     }}
                     onBlur={() => void lookupNickname()}
                     placeholder="اختياري"
-                    className="mt-1 bg-slate-900 border-slate-700 text-white"
+                    className="mt-1 bg-slate-900 border-slate-700 text-foreground"
                   />
                 </div>
               </div>
@@ -361,7 +361,7 @@ export function StarlightGiftsSection() {
                     maxLength={64}
                     onChange={(e) => setNickname(e.target.value)}
                     placeholder="يتملى تلقائي من الـ ID"
-                    className="bg-slate-900 border-slate-700 text-white"
+                    className="bg-slate-900 border-slate-700 text-foreground"
                   />
                   <Button
                     type="button"
@@ -385,7 +385,7 @@ export function StarlightGiftsSection() {
                   onChange={(e) =>
                     setQuantity(Math.min(100, Math.max(1, Number(e.target.value) || 1)))
                   }
-                  className="mt-1 bg-slate-900 border-slate-700 text-white"
+                  className="mt-1 bg-slate-900 border-slate-700 text-foreground"
                 />
               </div>
               <div>
@@ -395,7 +395,7 @@ export function StarlightGiftsSection() {
                   onChange={(e) => setNote(e.target.value)}
                   maxLength={500}
                   rows={2}
-                  className="mt-1 w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white outline-none focus:border-amber-400"
+                  className="mt-1 w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-foreground outline-none focus:border-amber-400"
                 />
               </div>
               <Button

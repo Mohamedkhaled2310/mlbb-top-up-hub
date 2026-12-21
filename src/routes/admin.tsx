@@ -1184,12 +1184,12 @@ function AdminPage() {
   const liveCurrency = status?.fazer?.currency ?? status?.fazer_balance_currency ?? store.settings.fazer_balance_currency ?? "USD";
 
   return (
-    <div className="min-h-screen min-h-dvh bg-[#070912] text-slate-100 flex flex-col font-sans flex-1">
+    <div className="min-h-screen min-h-dvh bg-background text-foreground flex flex-col font-sans flex-1">
       <Navbar />
       <main className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 w-full flex-1 py-5 sm:py-6 space-y-5 sm:space-y-6 pb-8 sm:pb-10">
-        <div className="rounded-2xl border border-amber-500/30 bg-gradient-to-l from-[#14172b] to-[#0b1020] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="rounded-2xl border border-amber-500/30 bg-gradient-to-l from-card to-card p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h1 className="text-lg sm:text-2xl font-extrabold flex items-center gap-2 text-white">
+            <h1 className="text-lg sm:text-2xl font-extrabold flex items-center gap-2 text-foreground">
               <Shield className="w-5 h-5 text-amber-400" /> لوحة تحكم الأدمن
             </h1>
             <p className="text-xs text-slate-300 mt-1">
@@ -1209,11 +1209,11 @@ function AdminPage() {
         </div>
 
         {isAdmin && liveBalance !== null && liveBalance < 15 && (
-          <div className="rounded-2xl border border-rose-500/40 bg-gradient-to-l from-rose-950/40 via-rose-900/20 to-[#14172b] p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs sm:text-sm text-rose-200">
+          <div className="rounded-2xl border border-rose-500/40 bg-gradient-to-l from-rose-950/40 via-rose-900/20 to-card p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs sm:text-sm text-rose-200">
             <div className="flex items-center gap-2.5">
               <AlertTriangle className="w-5 h-5 text-rose-400 shrink-0 animate-pulse" />
               <div>
-                <span className="font-bold text-white">تنبيه أمان للرصيد: </span>
+                <span className="font-bold text-foreground">تنبيه أمان للرصيد: </span>
                 رصيد حساب فيزر الحالي منخفض (
                 <span className="font-mono font-bold text-amber-300">${liveBalance} {liveCurrency}</span>
                 ). يرجى شحن الحساب لتفادي تعطل طلبات الشحن التلقائية للتجار والعملاء.
@@ -1232,12 +1232,12 @@ function AdminPage() {
         )}
 
         {!isAdmin ? (
-          <div className="w-full max-w-md mx-auto rounded-2xl border border-slate-700/80 bg-gradient-to-b from-[#13172a] to-[#0a0f20] p-5 sm:p-7 shadow-xl shadow-amber-950/10">
+          <div className="w-full max-w-md mx-auto rounded-2xl border border-slate-700/80 bg-gradient-to-b from-card to-card p-5 sm:p-7 shadow-xl shadow-amber-950/10">
             <div className="flex flex-col items-center text-center mb-5">
               <div className="h-14 w-14 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center mb-3">
                 <Shield className="w-7 h-7 text-amber-400" />
               </div>
-              <h2 className="text-lg sm:text-xl font-extrabold text-white">دخول لوحة الأدمن</h2>
+              <h2 className="text-lg sm:text-xl font-extrabold text-foreground">دخول لوحة الأدمن</h2>
               <p className="text-xs text-slate-400 mt-1">
                 تسجيل الدخول للمشرفين المصرح لهم فقط
               </p>
@@ -1289,10 +1289,10 @@ function AdminPage() {
             <ScrollReveal>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {/* Live Fazer Wallet Balance + Auto Refresh */}
-              <div className="rounded-2xl border border-cyan-500/30 bg-[#0b1224] p-4 sm:p-5 flex flex-col justify-between space-y-3">
+              <div className="rounded-2xl border border-cyan-500/30 bg-card p-4 sm:p-5 flex flex-col justify-between space-y-3">
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <h3 className="font-bold flex items-center gap-2 text-white">
+                    <h3 className="font-bold flex items-center gap-2 text-foreground">
                       <Wallet className="w-4 h-4 text-cyan-400" /> رصيد محفظة سيرفر الشحن الفعلي
                     </h3>
                     <span
@@ -1337,10 +1337,10 @@ function AdminPage() {
               </div>
 
               {/* Exchange Rate */}
-              <div className="rounded-2xl border border-amber-500/25 bg-[#0c1020] p-4 sm:p-5 flex flex-col justify-between space-y-3">
+              <div className="rounded-2xl border border-amber-500/25 bg-card p-4 sm:p-5 flex flex-col justify-between space-y-3">
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <h3 className="font-bold flex items-center gap-2 text-white">
+                    <h3 className="font-bold flex items-center gap-2 text-foreground">
                       <DollarSign className="w-4 h-4 text-amber-400" /> سعر دولار المتجر
                     </h3>
                     <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">
@@ -1381,9 +1381,9 @@ function AdminPage() {
               </div>
 
               {/* Packages breakdown */}
-              <div className="rounded-2xl border border-slate-800 bg-[#0c1020] p-4 sm:p-5 space-y-2.5">
+              <div className="rounded-2xl border border-slate-800 bg-card p-4 sm:p-5 space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <h3 className="font-bold flex items-center gap-2 text-white">
+                  <h3 className="font-bold flex items-center gap-2 text-foreground">
                     <Server className="w-4 h-4 text-emerald-400" /> ملخص الباقات المتزامنة
                   </h3>
                   <span className="text-sm font-black font-mono text-emerald-300">{store.packages.length}</span>
@@ -1443,11 +1443,11 @@ function AdminPage() {
 
             {/* Merchants section */}
             <ScrollReveal delayMs={70}>
-              <div className="rounded-2xl border border-slate-800 bg-[#0a0f20] p-3.5 sm:p-5 space-y-4">
+              <div className="rounded-2xl border border-slate-800 bg-card p-3.5 sm:p-5 space-y-4">
                 {/* Section Header & Controls */}
                 <div className="space-y-3">
                   <div className="flex items-center justify-between gap-2">
-                    <h2 className="font-bold flex items-center gap-2 text-sm sm:text-base text-white">
+                    <h2 className="font-bold flex items-center gap-2 text-sm sm:text-base text-foreground">
                       <Users className="w-4 h-4 text-purple-400" />
                       <span>قائمة التجار</span>
                       <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-purple-950/80 border border-purple-500/30 text-purple-300 font-mono">
@@ -1506,7 +1506,7 @@ function AdminPage() {
                 {/* 1) Desktop / Tablet Table View (hidden on mobile) */}
                 <div className="hidden md:block overflow-x-auto rounded-xl border border-slate-800">
                   <table className="w-full text-xs min-w-[760px]">
-                    <thead className="bg-[#0e1428] text-slate-300">
+                    <thead className="bg-card text-slate-300">
                       <tr>
                         <th className="p-3 text-right">التاجر</th>
                         <th className="p-3">الجنسية / العملة</th>
@@ -1527,7 +1527,7 @@ function AdminPage() {
                               className="text-right hover:text-purple-300 transition-colors group block"
                               title="انقر لفتح بروفايل التاجر الشامل"
                             >
-                              <div className="font-semibold text-white group-hover:text-purple-300 flex items-center gap-1.5">
+                              <div className="font-semibold text-foreground group-hover:text-purple-300 flex items-center gap-1.5">
                                 <span>{m.profile?.full_name || "—"}</span>
                                 <Eye className="w-3 h-3 text-slate-500 group-hover:text-purple-400 opacity-60 group-hover:opacity-100 transition-opacity" />
                               </div>
@@ -1540,7 +1540,7 @@ function AdminPage() {
                             <select
                               value={m.profile?.region || "EG"}
                               onChange={(e) => handleChangeMerchantRegion(m.id, e.target.value)}
-                              className="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-white outline-none focus:border-purple-400 cursor-pointer"
+                              className="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-foreground outline-none focus:border-purple-400 cursor-pointer"
                               title="تغيير جنسية التاجر والعملة"
                             >
                               {MERCHANT_COUNTRIES.map((c) => (
@@ -1657,7 +1657,7 @@ function AdminPage() {
                     return (
                       <div
                         key={m.id}
-                        className="rounded-2xl border border-slate-800 bg-[#0d1326] p-3.5 space-y-3 shadow-md hover:border-purple-500/40 transition-all"
+                        className="rounded-2xl border border-slate-800 bg-card p-3.5 space-y-3 shadow-md hover:border-purple-500/40 transition-all"
                       >
                         {/* Card Header: Avatar + Info + Status */}
                         <div className="flex items-start justify-between gap-2.5">
@@ -1669,7 +1669,7 @@ function AdminPage() {
                               <button
                                 type="button"
                                 onClick={() => openMerchantProfile(m.id)}
-                                className="text-right font-bold text-white hover:text-purple-300 transition-colors flex items-center gap-1.5 max-w-full"
+                                className="text-right font-bold text-foreground hover:text-purple-300 transition-colors flex items-center gap-1.5 max-w-full"
                               >
                                 <span className="truncate">{m.profile?.full_name || "تاجر بدون اسم"}</span>
                                 <Eye className="w-3.5 h-3.5 text-purple-400 shrink-0 opacity-80" />
@@ -1700,7 +1700,7 @@ function AdminPage() {
                         </div>
 
                         {/* Card Key Metrics */}
-                        <div className="grid grid-cols-4 gap-1.5 bg-[#080c1b] border border-slate-800/80 rounded-xl p-2.5 text-center">
+                        <div className="grid grid-cols-4 gap-1.5 bg-background border border-slate-800/80 rounded-xl p-2.5 text-center">
                           {/* Balance */}
                           <div className="space-y-0.5">
                             <div className="text-[10px] text-slate-400">الرصيد</div>
@@ -1744,7 +1744,7 @@ function AdminPage() {
                             <select
                               value={m.profile?.region || "EG"}
                               onChange={(e) => handleChangeMerchantRegion(m.id, e.target.value)}
-                              className="rounded border border-slate-700 bg-slate-900 px-1 py-0.5 text-[9px] text-white outline-none focus:border-purple-400 w-full text-center cursor-pointer"
+                              className="rounded border border-slate-700 bg-slate-900 px-1 py-0.5 text-[9px] text-foreground outline-none focus:border-purple-400 w-full text-center cursor-pointer"
                               title="تغيير جنسية التاجر والعملة"
                             >
                               {MERCHANT_COUNTRIES.map((c) => (
@@ -1840,8 +1840,8 @@ function AdminPage() {
                 {/* Pagination Controls */}
                 <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2 text-xs border-t border-slate-800/80">
                   <div className="text-slate-400 text-center sm:text-right">
-                    عرض صفحة <span className="font-mono font-bold text-white">{mPage}</span> من إجمالي{" "}
-                    <span className="font-mono font-bold text-white">{mTotalPages}</span> صفحة
+                    عرض صفحة <span className="font-mono font-bold text-foreground">{mPage}</span> من إجمالي{" "}
+                    <span className="font-mono font-bold text-foreground">{mTotalPages}</span> صفحة
                   </div>
                   <div className="flex items-center justify-center gap-1.5 w-full sm:w-auto">
                     <Button
@@ -1891,11 +1891,11 @@ function AdminPage() {
 
             {/* Comprehensive Operations & Transactions Log */}
             <ScrollReveal delayMs={70}>
-              <div className="rounded-2xl border border-slate-800 bg-[#0a0f20] p-3.5 sm:p-5 space-y-4">
+              <div className="rounded-2xl border border-slate-800 bg-card p-3.5 sm:p-5 space-y-4">
                 {/* 1. Header & Live Refresh */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <h2 className="font-extrabold flex items-center gap-2 text-base sm:text-lg text-white">
+                    <h2 className="font-extrabold flex items-center gap-2 text-base sm:text-lg text-foreground">
                       <History className="w-5 h-5 text-cyan-400" />
                       <span>سجل العمليات والطلبات (Operations Log)</span>
                     </h2>
@@ -1906,7 +1906,7 @@ function AdminPage() {
                   <div className="flex items-center gap-2 self-start sm:self-auto">
                     <span className="text-xs bg-slate-800/80 border border-slate-700/80 px-2.5 py-1 rounded-lg text-slate-300">
                       معروض <strong className="text-cyan-300 font-mono">{filteredOrders.length}</strong> من{" "}
-                      <strong className="text-white font-mono">{orders.length}</strong>
+                      <strong className="text-foreground font-mono">{orders.length}</strong>
                     </span>
                     <Button
                       size="sm"
@@ -1947,7 +1947,7 @@ function AdminPage() {
                   {/* Filter Pills */}
                   <div className="flex flex-wrap items-center gap-2 text-xs">
                     {/* Status filter */}
-                    <div className="flex items-center gap-1 bg-[#0e1428] p-1 rounded-xl border border-slate-800">
+                    <div className="flex items-center gap-1 bg-card p-1 rounded-xl border border-slate-800">
                       {[
                         { id: "all", label: "كافة الحالات" },
                         { id: "success", label: "ناجح" },
@@ -1969,7 +1969,7 @@ function AdminPage() {
                     </div>
 
                     {/* Game filter */}
-                    <div className="flex items-center gap-1 bg-[#0e1428] p-1 rounded-xl border border-slate-800 overflow-x-auto scrollbar-none">
+                    <div className="flex items-center gap-1 bg-card p-1 rounded-xl border border-slate-800 overflow-x-auto scrollbar-none">
                       {[
                         { id: "all", label: "كافة الألعاب" },
                         { id: "mlbb", label: "Mobile Legends" },
@@ -1992,7 +1992,7 @@ function AdminPage() {
                     </div>
 
                     {/* Type filter */}
-                    <div className="flex items-center gap-1 bg-[#0e1428] p-1 rounded-xl border border-slate-800">
+                    <div className="flex items-center gap-1 bg-card p-1 rounded-xl border border-slate-800">
                       {[
                         { id: "all", label: "الكل" },
                         { id: "merchant", label: "تجار B2B" },
@@ -2017,7 +2017,7 @@ function AdminPage() {
                 {/* 4. Desktop Table View (hidden on small screens) */}
                 <div className="hidden md:block overflow-x-auto rounded-xl border border-slate-800 max-h-[460px] overflow-y-auto">
                   <table className="w-full text-xs min-w-[840px]">
-                    <thead className="bg-[#0e1428] text-slate-300 sticky top-0 z-10 border-b border-slate-800">
+                    <thead className="bg-card text-slate-300 sticky top-0 z-10 border-b border-slate-800">
                       <tr>
                         <th className="p-3 text-right">المرجع / التاريخ</th>
                         <th className="p-3 text-right">نوع الحساب / العميل</th>
@@ -2091,7 +2091,7 @@ function AdminPage() {
                               </div>
                               <div className="mt-1 flex items-center gap-1 font-mono text-slate-200">
                                 <span className="text-slate-400">ID:</span>
-                                <span className="font-bold text-white">{o.player_id}</span>
+                                <span className="font-bold text-foreground">{o.player_id}</span>
                                 {o.zone_id && (
                                   <span className="text-slate-400 text-[11px]">({o.zone_id})</span>
                                 )}
@@ -2127,7 +2127,7 @@ function AdminPage() {
 
                             {/* Financials */}
                             <td className="p-3 text-center">
-                              <div className="font-mono font-bold text-white">
+                              <div className="font-mono font-bold text-foreground">
                                 {o.total_usd ? `$${formatDecimals3(o.total_usd)}` : `${Number(o.total_egp || 0).toLocaleString()} ج.م`}
                               </div>
                               {o.total_usd ? (
@@ -2250,7 +2250,7 @@ function AdminPage() {
                     return (
                       <div
                         key={o.id}
-                        className="rounded-xl border border-slate-800 bg-[#0e1428]/90 p-3.5 space-y-2.5 transition-colors"
+                        className="rounded-xl border border-slate-800 bg-card/90 p-3.5 space-y-2.5 transition-colors"
                       >
                         {/* Top Bar: Ref & Status */}
                         <div className="flex items-center justify-between gap-2 border-b border-slate-800/80 pb-2">
@@ -2314,7 +2314,7 @@ function AdminPage() {
                           </div>
                           <div className="flex items-center gap-1 font-mono text-slate-200">
                             <span className="text-slate-400 text-[11px]">ID:</span>
-                            <span className="font-bold text-white">{o.player_id}</span>
+                            <span className="font-bold text-foreground">{o.player_id}</span>
                             {o.zone_id && (
                               <span className="text-slate-400 text-[11px]">({o.zone_id})</span>
                             )}
@@ -2343,7 +2343,7 @@ function AdminPage() {
                         <div className="grid grid-cols-3 gap-1.5 bg-slate-900/60 p-2 rounded-lg text-center font-mono text-xs">
                           <div>
                             <div className="text-[10px] text-slate-400">سعر البيع</div>
-                            <div className="font-bold text-white mt-0.5">
+                            <div className="font-bold text-foreground mt-0.5">
                               {o.total_usd ? `$${formatDecimals3(o.total_usd)}` : `${Number(o.total_egp || 0)} ج.م`}
                             </div>
                             {o.total_usd && (
@@ -2385,7 +2385,7 @@ function AdminPage() {
                   })}
 
                   {filteredOrders.length === 0 && (
-                    <div className="rounded-xl border border-slate-800 bg-[#0e1428] p-6 text-center text-slate-400 text-xs">
+                    <div className="rounded-xl border border-slate-800 bg-card p-6 text-center text-slate-400 text-xs">
                       لا توجد عمليات تطابق البحث أو الفلاتر المحددة.
                     </div>
                   )}
@@ -2405,7 +2405,7 @@ function AdminPage() {
 
             {/* Filterable packages table */}
             <ScrollReveal delayMs={70}>
-              <div className="rounded-2xl border border-slate-800 bg-[#0a0f20] p-4 space-y-3">
+              <div className="rounded-2xl border border-slate-800 bg-card p-4 space-y-3">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-2">
                 <h2 className="font-bold flex items-center gap-2 text-sm sm:text-base">
                   <Package className="w-4 h-4 text-cyan-400" /> الباقات المتزامنة ({filteredAdminPackages.length})
@@ -2439,7 +2439,7 @@ function AdminPage() {
               </div>
               <div className="overflow-x-auto rounded-xl border border-slate-800 max-h-[420px]">
                 <table className="w-full text-xs min-w-[760px]">
-                  <thead className="bg-[#0e1428] text-slate-300 sticky top-0">
+                  <thead className="bg-card text-slate-300 sticky top-0">
                     <tr>
                       <th className="p-2.5 text-right">اللعبة</th>
                       <th className="p-2.5 text-right">الباقة</th>
@@ -2454,7 +2454,7 @@ function AdminPage() {
                     {filteredAdminPackages.slice(0, 200).map((p) => (
                       <tr key={p.id} className="hover:bg-slate-900/40">
                         <td className="p-2.5 text-right uppercase font-bold text-slate-300">{p.gameId}</td>
-                        <td className="p-2.5 text-right text-white font-medium">{p.name}</td>
+                        <td className="p-2.5 text-right text-foreground font-medium">{p.name}</td>
                         <td className="p-2.5 text-center font-mono text-[11px] text-slate-400">{p.offerId}</td>
                         <td className="p-2.5 text-center font-mono font-bold text-amber-300">${p.costUsd || 0}</td>
                         <td className="p-2.5 text-center font-mono text-emerald-300">{p.retailPriceEgp} ج.م</td>
@@ -2490,9 +2490,9 @@ function AdminPage() {
 
       {/* Create Merchant Modal */}
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent className="max-w-md bg-[#0a0f20] border border-purple-500/40 text-slate-100 rounded-2xl">
+        <DialogContent className="max-w-md bg-card border border-purple-500/40 text-slate-100 rounded-2xl">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-white">
+            <DialogTitle className="flex items-center gap-2 text-foreground">
               <UserPlus className="w-4 h-4 text-purple-400" /> إنشاء حساب تاجر جديد
             </DialogTitle>
           </DialogHeader>
@@ -2600,9 +2600,9 @@ function AdminPage() {
 
       {/* Credit Merchant Modal */}
       <Dialog open={!!credit} onOpenChange={(o) => !o && setCredit(null)}>
-        <DialogContent className="max-w-sm bg-[#0a0f20] border border-slate-700 text-slate-100 rounded-2xl">
+        <DialogContent className="max-w-sm bg-card border border-slate-700 text-slate-100 rounded-2xl">
           <DialogHeader>
-            <DialogTitle className="text-white flex items-center gap-2">
+            <DialogTitle className="text-foreground flex items-center gap-2">
               <DollarSign className="w-4 h-4 text-emerald-400" /> شحن رصيد تاجر بالدولار ($ USD)
             </DialogTitle>
           </DialogHeader>
@@ -2652,7 +2652,7 @@ function AdminPage() {
               <select
                 value={creditAccountId}
                 onChange={(e) => setCreditAccountId(e.target.value)}
-                className="w-full h-9 rounded-md border border-slate-700 bg-slate-900 px-2 text-sm text-white"
+                className="w-full h-9 rounded-md border border-slate-700 bg-slate-900 px-2 text-sm text-foreground"
               >
                 <option value="">بدون تسجيل في الخزنة</option>
                 {financeAccounts.map((a) => (
@@ -2681,9 +2681,9 @@ function AdminPage() {
 
       {/* Edit Margin Modal */}
       <Dialog open={!!marginEdit} onOpenChange={(o) => !o && setMarginEdit(null)}>
-        <DialogContent className="max-w-sm bg-[#0a0f20] border border-slate-700 text-slate-100 rounded-2xl">
+        <DialogContent className="max-w-sm bg-card border border-slate-700 text-slate-100 rounded-2xl">
           <DialogHeader>
-            <DialogTitle className="text-white">تعديل هامش ربح الأدمن (%)</DialogTitle>
+            <DialogTitle className="text-foreground">تعديل هامش ربح الأدمن (%)</DialogTitle>
           </DialogHeader>
           <div className="space-y-2.5">
             <p className="text-[11px] text-slate-400">
@@ -2706,9 +2706,9 @@ function AdminPage() {
 
       {/* Edit Package Price Modal */}
       <Dialog open={!!editingPkg} onOpenChange={(o) => !o && setEditingPkg(null)}>
-        <DialogContent className="max-w-md bg-[#0a0f20] border border-cyan-500/40 text-slate-100 rounded-2xl">
+        <DialogContent className="max-w-md bg-card border border-cyan-500/40 text-slate-100 rounded-2xl">
           <DialogHeader>
-            <DialogTitle className="text-white flex items-center gap-2">
+            <DialogTitle className="text-foreground flex items-center gap-2">
               <Pencil className="w-4 h-4 text-cyan-400" /> تعديل سعر وتفاصيل الباقة
             </DialogTitle>
           </DialogHeader>
@@ -2716,7 +2716,7 @@ function AdminPage() {
             <div className="space-y-3.5 text-xs">
               <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3 space-y-1">
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-white text-sm">{editingPkg.name}</span>
+                  <span className="font-bold text-foreground text-sm">{editingPkg.name}</span>
                   <span className="uppercase font-mono font-bold text-cyan-300 bg-cyan-950/80 px-2 py-0.5 rounded text-[10px] border border-cyan-500/30">
                     {editingPkg.gameId}
                   </span>
@@ -2797,9 +2797,9 @@ function AdminPage() {
 
       {/* Edit Per-Merchant Package Price Modal */}
       <Dialog open={!!editingMerchantPkg} onOpenChange={(o) => !o && setEditingMerchantPkg(null)}>
-        <DialogContent className="w-[calc(100vw-1.5rem)] sm:max-w-md max-h-[92vh] overflow-y-auto bg-[#0a0f20] border border-amber-500/40 text-slate-100 rounded-2xl p-4 sm:p-6 shadow-2xl">
+        <DialogContent className="w-[calc(100vw-1.5rem)] sm:max-w-md max-h-[92vh] overflow-y-auto bg-card border border-amber-500/40 text-slate-100 rounded-2xl p-4 sm:p-6 shadow-2xl">
           <DialogHeader className="space-y-1">
-            <DialogTitle className="text-white flex items-center gap-2 text-sm sm:text-base font-bold pl-7">
+            <DialogTitle className="text-foreground flex items-center gap-2 text-sm sm:text-base font-bold pl-7">
               <Pencil className="w-4 h-4 text-amber-400 shrink-0" />
               <span>تحديد سعر خاص للباقة بالدولار ($ USD)</span>
             </DialogTitle>
@@ -2811,7 +2811,7 @@ function AdminPage() {
             <div className="space-y-3.5 text-xs">
               <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3 space-y-1">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <span className="font-bold text-white text-xs sm:text-sm">{editingMerchantPkg.name}</span>
+                  <span className="font-bold text-foreground text-xs sm:text-sm">{editingMerchantPkg.name}</span>
                   <span className="uppercase font-mono font-bold text-amber-300 bg-amber-950/80 px-2 py-0.5 rounded text-[10px] border border-amber-500/30">
                     {editingMerchantPkg.gameId}
                   </span>
@@ -2927,16 +2927,16 @@ function AdminPage() {
 
       {/* Adjust Merchant Balance Modal */}
       <Dialog open={!!adjustBalance} onOpenChange={(o) => !o && setAdjustBalance(null)}>
-        <DialogContent className="max-w-md bg-[#0a0f20] border border-cyan-500/40 text-slate-100 rounded-2xl">
+        <DialogContent className="max-w-md bg-card border border-cyan-500/40 text-slate-100 rounded-2xl">
           <DialogHeader>
-            <DialogTitle className="text-white flex items-center gap-2">
+            <DialogTitle className="text-foreground flex items-center gap-2">
               <Sliders className="w-4 h-4 text-cyan-400" /> تعديل رصيد التاجر المباشر
             </DialogTitle>
           </DialogHeader>
           {adjustBalance && (
             <div className="space-y-3.5 text-xs">
               <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3 space-y-1">
-                <div className="font-bold text-white text-sm">
+                <div className="font-bold text-foreground text-sm">
                   {adjustBalance.merchant.profile?.full_name || adjustBalance.merchant.email || "تاجر"}
                 </div>
                 <div className="flex items-center justify-between text-slate-400 pt-1">
@@ -3062,7 +3062,7 @@ function AdminPage() {
 
       {/* Delete Merchant Confirmation Dialog */}
       <Dialog open={!!deleteTarget} onOpenChange={(o) => !o && setDeleteTarget(null)}>
-        <DialogContent className="max-w-md bg-[#0a0f20] border border-rose-600/50 text-slate-100 rounded-2xl">
+        <DialogContent className="max-w-md bg-card border border-rose-600/50 text-slate-100 rounded-2xl">
           <DialogHeader>
             <DialogTitle className="text-rose-400 flex items-center gap-2">
               <AlertTriangle className="w-5 h-5 text-rose-500" /> تأكيد حذف حساب التاجر
@@ -3075,11 +3075,11 @@ function AdminPage() {
               </p>
 
               <div className="rounded-xl border border-rose-500/30 bg-rose-950/20 p-3 space-y-1.5 font-mono">
-                <div className="font-bold text-white text-sm font-sans">
+                <div className="font-bold text-foreground text-sm font-sans">
                   {deleteTarget.profile?.full_name || "بدون اسم"}
                 </div>
                 <div className="text-slate-300 text-xs">
-                  البريد / المعرف: <span className="text-white">{deleteTarget.email || deleteTarget.user_id}</span>
+                  البريد / المعرف: <span className="text-foreground">{deleteTarget.email || deleteTarget.user_id}</span>
                 </div>
                 <div className="text-slate-300 text-xs">
                   الرصيد الحالي:{" "}
@@ -3120,9 +3120,9 @@ function AdminPage() {
 
       {/* Merchant Complete Profile Dialog */}
       <Dialog open={!!profileMerchantId} onOpenChange={(o) => !o && setProfileMerchantId(null)}>
-        <DialogContent className="w-[96vw] max-w-4xl max-h-[92vh] overflow-y-auto bg-[#0a0f20] border border-purple-500/40 text-slate-100 rounded-2xl p-3.5 sm:p-6">
+        <DialogContent className="w-[96vw] max-w-4xl max-h-[92vh] overflow-y-auto bg-card border border-purple-500/40 text-slate-100 rounded-2xl p-3.5 sm:p-6">
           <DialogHeader>
-            <DialogTitle className="text-white flex items-center justify-between gap-2 flex-wrap">
+            <DialogTitle className="text-foreground flex items-center justify-between gap-2 flex-wrap">
               <span className="flex items-center gap-2 text-sm sm:text-base font-bold">
                 <Eye className="w-4 h-4 sm:w-5 sm:h-5 text-purple-400" /> بروفايل التاجر الشامل والأسعار
               </span>
@@ -3213,9 +3213,9 @@ function AdminPage() {
           ) : profileData?.merchant ? (
             <div className="space-y-4 pt-1 sm:pt-2">
               {/* Profile Header Info */}
-              <div className="rounded-2xl border border-slate-800 bg-[#0e1428] p-3 sm:p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+              <div className="rounded-2xl border border-slate-800 bg-card p-3 sm:p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
                 <div className="space-y-1.5 min-w-0">
-                  <div className="text-base sm:text-lg font-bold text-white flex items-center gap-2 flex-wrap">
+                  <div className="text-base sm:text-lg font-bold text-foreground flex items-center gap-2 flex-wrap">
                     <span>{profileData.merchant.profile?.full_name || "تاجر بدون اسم"}</span>
                     <span
                       className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
@@ -3416,7 +3416,7 @@ function AdminPage() {
                   {/* 1.A: Desktop Table for Packages */}
                   <div className="hidden md:block overflow-x-auto rounded-xl border border-slate-800 max-h-80">
                     <table className="w-full text-xs min-w-[750px]">
-                      <thead className="bg-[#0e1428] text-slate-300 sticky top-0">
+                      <thead className="bg-card text-slate-300 sticky top-0">
                         <tr>
                           <th className="p-2.5 text-right">الباقة</th>
                           <th className="p-2.5">اللعبة والسيرفر</th>
@@ -3457,7 +3457,7 @@ function AdminPage() {
                             return (
                               <tr key={p.id} className="hover:bg-slate-900/40">
                                 <td className="p-2.5 text-right">
-                                  <div className="font-semibold text-white">{p.name}</div>
+                                  <div className="font-semibold text-foreground">{p.name}</div>
                                   {p.diamonds > 0 && (
                                     <div className="text-[11px] text-slate-400 font-mono">
                                       {p.diamonds} ماسة / شدة
@@ -3541,7 +3541,7 @@ function AdminPage() {
                         return (
                           <div
                             key={p.id}
-                            className="rounded-xl border border-slate-800 bg-[#0d1326] p-3 space-y-2 shadow-sm"
+                            className="rounded-xl border border-slate-800 bg-card p-3 space-y-2 shadow-sm"
                           >
                             <div className="flex items-start justify-between gap-2">
                               <div>
@@ -3556,7 +3556,7 @@ function AdminPage() {
                                   }`}>
                                     {srvLabel}
                                   </span>
-                                  <span className="font-bold text-white text-xs">{p.name}</span>
+                                  <span className="font-bold text-foreground text-xs">{p.name}</span>
                                 </div>
                                 {p.diamonds > 0 && (
                                   <div className="text-[11px] text-slate-400 font-mono mt-0.5">
@@ -3569,7 +3569,7 @@ function AdminPage() {
                               </span>
                             </div>
 
-                            <div className="grid grid-cols-3 gap-1.5 bg-[#080c1b] border border-slate-800/80 rounded-lg p-2 text-center text-xs">
+                            <div className="grid grid-cols-3 gap-1.5 bg-background border border-slate-800/80 rounded-lg p-2 text-center text-xs">
                               <div>
                                 <div className="text-[10px] text-slate-400">تكلفة الجملة</div>
                                 <div className="font-mono text-slate-200 text-xs font-bold">${formatDecimals3(p.costUsd)}</div>
@@ -3613,7 +3613,7 @@ function AdminPage() {
                   {/* 2.A: Desktop Table for Ledger */}
                   <div className="hidden md:block overflow-x-auto rounded-xl border border-slate-800 max-h-80">
                     <table className="w-full text-xs min-w-[650px]">
-                      <thead className="bg-[#0e1428] text-slate-300 sticky top-0">
+                      <thead className="bg-card text-slate-300 sticky top-0">
                         <tr>
                           <th className="p-2.5 text-right">نوع الحركة</th>
                           <th className="p-2.5">المبلغ</th>
@@ -3654,7 +3654,7 @@ function AdminPage() {
                                 </div>
                               </td>
                               <td className="p-2.5 text-center font-mono text-slate-300">
-                                <div className="font-bold text-white">
+                                <div className="font-bold text-foreground">
                                   ${formatDecimals3(t.balance_after_usd ?? t.balance_after_egp ?? t.balance_after)} USD
                                 </div>
                               </td>
@@ -3686,7 +3686,7 @@ function AdminPage() {
                       return (
                         <div
                           key={t.id}
-                          className="rounded-xl border border-slate-800 bg-[#0d1326] p-3 space-y-1.5 shadow-sm"
+                          className="rounded-xl border border-slate-800 bg-card p-3 space-y-1.5 shadow-sm"
                         >
                           <div className="flex items-start justify-between gap-2">
                             <span
@@ -3749,7 +3749,7 @@ function AdminPage() {
                   {/* 3.A: Desktop Table for Orders */}
                   <div className="hidden md:block overflow-x-auto rounded-xl border border-slate-800 max-h-80">
                     <table className="w-full text-xs min-w-[650px]">
-                      <thead className="bg-[#0e1428] text-slate-300 sticky top-0">
+                      <thead className="bg-card text-slate-300 sticky top-0">
                         <tr>
                           <th className="p-2.5 text-right">المرجع</th>
                           <th className="p-2.5 text-right">اللعبة / اللاعب</th>
@@ -3768,7 +3768,7 @@ function AdminPage() {
                               <span className="uppercase font-bold text-slate-300">{o.game_id}</span> • {o.player_id}
                             </td>
                             <td className="p-2.5 text-center font-mono">
-                              <div className="font-bold text-white text-xs">
+                              <div className="font-bold text-foreground text-xs">
                                 ${formatDecimals3(o.total_usd ?? (Number(o.total_egp) / (profileData.egpRate || 50)))} USD
                               </div>
                               <div className="text-[10px] text-slate-400">
@@ -3813,7 +3813,7 @@ function AdminPage() {
                     {profileData.orders?.map((o: any) => (
                       <div
                         key={o.id}
-                        className="rounded-xl border border-slate-800 bg-[#0d1326] p-3 space-y-1.5 shadow-sm"
+                        className="rounded-xl border border-slate-800 bg-card p-3 space-y-1.5 shadow-sm"
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="font-mono text-cyan-300 font-bold text-xs truncate">
@@ -3842,7 +3842,7 @@ function AdminPage() {
 
                         <div className="flex items-center justify-between text-xs pt-1 border-t border-slate-800/80">
                           <div>
-                            <span className="font-mono font-bold text-white">
+                            <span className="font-mono font-bold text-foreground">
                               ${formatDecimals3(o.total_usd ?? (Number(o.total_egp) / (profileData.egpRate || 50)))} USD
                             </span>
                             <span className="text-[10px] text-slate-400 mr-1.5 font-mono">
@@ -3870,11 +3870,11 @@ function AdminPage() {
 
       {/* 8) Comprehensive Order & Fazer Details Dialog */}
       <Dialog open={!!selectedOrderDetails} onOpenChange={(o) => !o && setSelectedOrderDetails(null)}>
-        <DialogContent className="w-[96vw] max-w-2xl max-h-[90vh] overflow-y-auto bg-[#0a0f20] border border-cyan-500/40 text-slate-100 rounded-2xl p-4 sm:p-6 shadow-2xl">
+        <DialogContent className="w-[96vw] max-w-2xl max-h-[90vh] overflow-y-auto bg-card border border-cyan-500/40 text-slate-100 rounded-2xl p-4 sm:p-6 shadow-2xl">
           {selectedOrderDetails && (
             <div className="space-y-4">
               <DialogHeader>
-                <DialogTitle className="text-white flex items-center justify-between gap-2 flex-wrap">
+                <DialogTitle className="text-foreground flex items-center justify-between gap-2 flex-wrap">
                   <span className="flex items-center gap-2 text-base font-bold">
                     <FileText className="w-5 h-5 text-cyan-400" />
                     <span>تفاصيل العملية ({selectedOrderDetails.order_ref})</span>
@@ -3913,7 +3913,7 @@ function AdminPage() {
               </DialogHeader>
 
               {/* Operation Progress Timeline */}
-              <div className="rounded-xl border border-slate-800 bg-[#080d1e] p-3 space-y-2">
+              <div className="rounded-xl border border-slate-800 bg-card p-3 space-y-2">
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-slate-300 font-bold flex items-center gap-1.5">
                     <Zap className="w-3.5 h-3.5 text-amber-400" />
@@ -3985,14 +3985,14 @@ function AdminPage() {
               {/* Order Info & Player ID */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {/* Player Card */}
-                <div className="rounded-xl border border-slate-800 bg-[#0e1428] p-3 space-y-1.5 text-xs">
+                <div className="rounded-xl border border-slate-800 bg-card p-3 space-y-1.5 text-xs">
                   <div className="text-slate-400 font-semibold flex items-center gap-1.5">
                     <Users className="w-3.5 h-3.5 text-cyan-400" />
                     <span>بيانات اللاعب واللعبة</span>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-slate-400">اللعبة:</span>
-                    <span className="font-bold text-white uppercase">{selectedOrderDetails.game_id}</span>
+                    <span className="font-bold text-foreground uppercase">{selectedOrderDetails.game_id}</span>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-slate-400">معرف اللاعب (Player ID):</span>
@@ -4019,7 +4019,7 @@ function AdminPage() {
                 </div>
 
                 {/* Buyer / Account Card */}
-                <div className="rounded-xl border border-slate-800 bg-[#0e1428] p-3 space-y-1.5 text-xs">
+                <div className="rounded-xl border border-slate-800 bg-card p-3 space-y-1.5 text-xs">
                   <div className="text-slate-400 font-semibold flex items-center gap-1.5">
                     <Shield className="w-3.5 h-3.5 text-purple-400" />
                     <span>بيانات المشتري / الحساب</span>
@@ -4041,7 +4041,7 @@ function AdminPage() {
                   {(selectedOrderDetails.merchant_email || selectedOrderDetails.customer_email) && (
                     <div className="flex items-center justify-between">
                       <span className="text-slate-400">البريد الإلكتروني:</span>
-                      <span className="font-mono text-white text-[11px] truncate max-w-[150px]">
+                      <span className="font-mono text-foreground text-[11px] truncate max-w-[150px]">
                         {selectedOrderDetails.merchant_email || selectedOrderDetails.customer_email}
                       </span>
                     </div>
@@ -4064,7 +4064,7 @@ function AdminPage() {
               </div>
 
               {/* Financial Summary Card */}
-              <div className="rounded-xl border border-slate-800 bg-[#0e1428] p-3 text-xs space-y-2">
+              <div className="rounded-xl border border-slate-800 bg-card p-3 text-xs space-y-2">
                 <div className="text-slate-400 font-semibold flex items-center gap-1.5">
                   <DollarSign className="w-3.5 h-3.5 text-emerald-400" />
                   <span>التحليل المالي للعملية</span>
@@ -4072,7 +4072,7 @@ function AdminPage() {
                 <div className="grid grid-cols-3 gap-2 text-center font-mono">
                   <div className="bg-slate-900/80 p-2 rounded-lg border border-slate-800">
                     <div className="text-[10px] text-slate-400">المدفوع من العميل</div>
-                    <div className="text-sm font-bold text-white mt-0.5">
+                    <div className="text-sm font-bold text-foreground mt-0.5">
                       {selectedOrderDetails.total_usd ? `$${formatDecimals3(selectedOrderDetails.total_usd)}` : `${Number(selectedOrderDetails.total_egp || 0)} ج.م`}
                     </div>
                     {selectedOrderDetails.total_usd && (
@@ -4108,7 +4108,7 @@ function AdminPage() {
               </div>
 
               {/* Items & Composite Breakdown */}
-              <div className="rounded-xl border border-slate-800 bg-[#0e1428] p-3 text-xs space-y-2">
+              <div className="rounded-xl border border-slate-800 bg-card p-3 text-xs space-y-2">
                 <div className="text-slate-400 font-semibold flex items-center justify-between">
                   <div className="flex items-center gap-1.5">
                     <Package className="w-3.5 h-3.5 text-amber-400" />
@@ -4131,7 +4131,7 @@ function AdminPage() {
                         >
                           <div className="flex items-center justify-between">
                             <div>
-                              <span className="font-bold text-white text-xs">{it.name}</span>
+                              <span className="font-bold text-foreground text-xs">{it.name}</span>
                               <span className="text-[11px] text-slate-400 mr-2 font-mono">
                                 (كمية: {it.qty || 1})
                               </span>
@@ -4176,7 +4176,7 @@ function AdminPage() {
               </div>
 
               {/* Fazer Provider Status & Execution IDs */}
-              <div className="rounded-xl border border-slate-800 bg-[#0e1428] p-3 text-xs space-y-2">
+              <div className="rounded-xl border border-slate-800 bg-card p-3 text-xs space-y-2">
                 <div className="text-slate-400 font-semibold flex items-center justify-between">
                   <div className="flex items-center gap-1.5">
                     <Server className="w-3.5 h-3.5 text-cyan-400" />

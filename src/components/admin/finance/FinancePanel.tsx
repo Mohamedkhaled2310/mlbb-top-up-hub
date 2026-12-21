@@ -79,10 +79,10 @@ export function FinancePanel() {
   const onChanged = useCallback(() => setVersion((v) => v + 1), []);
 
   return (
-    <div className="rounded-2xl border border-slate-800 bg-[#0a0f20] p-3.5 sm:p-5 space-y-4">
+    <div className="rounded-2xl border border-slate-800 bg-card p-3.5 sm:p-5 space-y-4">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div>
-          <h2 className="font-extrabold flex items-center gap-2 text-base sm:text-lg text-white">
+          <h2 className="font-extrabold flex items-center gap-2 text-base sm:text-lg text-foreground">
             <Wallet className="w-5 h-5 text-emerald-400" /> الحسابات والأرباح (USD)
           </h2>
           <p className="text-xs text-slate-400 mt-0.5">
@@ -93,7 +93,7 @@ export function FinancePanel() {
           <select
             value={preset}
             onChange={(e) => setPreset(e.target.value as Preset)}
-            className="h-9 rounded-lg border border-slate-700 bg-slate-900 px-2 text-xs text-white"
+            className="h-9 rounded-lg border border-slate-700 bg-slate-900 px-2 text-xs text-foreground"
           >
             {PRESETS.map((p) => (
               <option key={p.value} value={p.value}>
@@ -110,7 +110,7 @@ export function FinancePanel() {
                 onChange={(e) =>
                   e.target.value && setCustom((c) => ({ ...c, from: e.target.value }))
                 }
-                className="h-9 rounded-lg border border-slate-700 bg-slate-900 px-2 text-xs text-white [color-scheme:dark]"
+                className="h-9 rounded-lg border border-slate-700 bg-slate-900 px-2 text-xs text-foreground [color-scheme:dark]"
               />
               <span className="text-slate-500 text-xs">إلى</span>
               <input
@@ -119,7 +119,7 @@ export function FinancePanel() {
                 min={custom.from}
                 max={cairoToday()}
                 onChange={(e) => e.target.value && setCustom((c) => ({ ...c, to: e.target.value }))}
-                className="h-9 rounded-lg border border-slate-700 bg-slate-900 px-2 text-xs text-white [color-scheme:dark]"
+                className="h-9 rounded-lg border border-slate-700 bg-slate-900 px-2 text-xs text-foreground [color-scheme:dark]"
               />
             </>
           )}
@@ -139,7 +139,7 @@ export function FinancePanel() {
               onClick={() => setTab(t.value)}
               className={`flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold whitespace-nowrap border-b-2 -mb-px transition-colors ${
                 active
-                  ? "border-emerald-400 text-white"
+                  ? "border-emerald-400 text-foreground"
                   : "border-transparent text-slate-400 hover:text-white"
               }`}
             >

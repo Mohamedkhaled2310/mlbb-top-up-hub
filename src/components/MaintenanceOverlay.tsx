@@ -2,12 +2,12 @@ import { Wrench, Clock, ShieldAlert, Sparkles, MessageCircle } from "lucide-reac
 
 export default function MaintenanceOverlay() {
   return (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-[#070914] text-slate-100 p-4 font-sans select-none overflow-y-auto">
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-background text-slate-100 p-4 font-sans select-none overflow-y-auto">
       {/* Background Glow Effects */}
       <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-96 h-96 bg-purple-600/15 rounded-full blur-3xl pointer-events-none" />
       <div className="absolute bottom-1/4 left-1/2 -translate-x-1/2 w-96 h-96 bg-cyan-600/10 rounded-full blur-3xl pointer-events-none" />
 
-      <div className="relative max-w-lg w-full bg-[#0b1020]/95 border border-purple-500/30 rounded-3xl p-6 sm:p-8 text-center shadow-2xl backdrop-blur-xl space-y-6 animate-in fade-in zoom-in-95 duration-300">
+      <div className="relative max-w-lg w-full bg-card/95 border border-purple-500/30 rounded-3xl p-6 sm:p-8 text-center shadow-2xl backdrop-blur-xl space-y-6 animate-in fade-in zoom-in-95 duration-300">
         {/* Logo and Icon Header */}
         <div className="relative mx-auto w-20 h-20 flex items-center justify-center">
           <div className="absolute inset-0 rounded-2xl bg-gradient-to-tr from-purple-600 to-indigo-600 opacity-20 animate-pulse" />
@@ -22,7 +22,7 @@ export default function MaintenanceOverlay() {
             <Sparkles className="w-3.5 h-3.5 text-amber-400" />
             <span>METO STORE • تحديثات وتطويرات كبرى</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-black text-foreground tracking-tight">
             المتجر تحت الصيانة والتحديث
           </h1>
           <p className="text-sm text-slate-300 mt-2 leading-relaxed">

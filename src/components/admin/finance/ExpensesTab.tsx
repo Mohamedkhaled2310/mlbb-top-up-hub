@@ -206,7 +206,7 @@ export function ExpensesTab({
       <div className="grid grid-cols-1 md:grid-cols-[14rem_1fr] gap-3">
         <div className="rounded-xl border border-slate-800 bg-slate-950/40 p-3">
           <div className="text-[11px] text-slate-400">إجمالي مصاريف الفترة</div>
-          <div className="text-2xl font-extrabold text-white font-mono mt-1">
+          <div className="text-2xl font-extrabold text-foreground font-mono mt-1">
             {fmtUsd(summary.total)}
           </div>
           <div className="text-[11px] text-slate-500 mt-1">{expenses.length} عملية</div>
@@ -237,7 +237,7 @@ export function ExpensesTab({
       {form && (
         <div className="rounded-xl border border-rose-500/30 bg-rose-950/10 p-3 sm:p-4 space-y-3">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-white">
+            <h3 className="text-sm font-bold text-foreground">
               {form.id ? "تعديل مصروف" : "إضافة مصروف جديد"}
             </h3>
             <button onClick={() => setForm(null)} className="text-slate-400 hover:text-white">
@@ -252,7 +252,7 @@ export function ExpensesTab({
                 onChange={(e) => setForm({ ...form, title: e.target.value })}
                 placeholder="مثال: إعلان فيسبوك"
                 maxLength={200}
-                className="mt-1 bg-slate-900 border-slate-700 text-white"
+                className="mt-1 bg-slate-900 border-slate-700 text-foreground"
               />
             </div>
             <div>
@@ -264,7 +264,7 @@ export function ExpensesTab({
                 dir="ltr"
                 value={form.amount_usd}
                 onChange={(e) => setForm({ ...form, amount_usd: e.target.value })}
-                className="mt-1 bg-slate-900 border-slate-700 text-white"
+                className="mt-1 bg-slate-900 border-slate-700 text-foreground"
               />
             </div>
             <div>
@@ -272,7 +272,7 @@ export function ExpensesTab({
               <select
                 value={form.category}
                 onChange={(e) => setForm({ ...form, category: e.target.value as ExpenseCategory })}
-                className="mt-1 w-full h-9 rounded-md border border-slate-700 bg-slate-900 px-2 text-sm text-white"
+                className="mt-1 w-full h-9 rounded-md border border-slate-700 bg-slate-900 px-2 text-sm text-foreground"
               >
                 {EXPENSE_CATEGORIES.map((c) => (
                   <option key={c.value} value={c.value}>
@@ -286,7 +286,7 @@ export function ExpensesTab({
               <select
                 value={form.account_id}
                 onChange={(e) => setForm({ ...form, account_id: e.target.value })}
-                className="mt-1 w-full h-9 rounded-md border border-slate-700 bg-slate-900 px-2 text-sm text-white"
+                className="mt-1 w-full h-9 rounded-md border border-slate-700 bg-slate-900 px-2 text-sm text-foreground"
               >
                 <option value="">— بدون —</option>
                 {activeAccounts.map((a) => (
@@ -303,7 +303,7 @@ export function ExpensesTab({
                 value={form.expense_date}
                 max={cairoToday()}
                 onChange={(e) => setForm({ ...form, expense_date: e.target.value })}
-                className="mt-1 bg-slate-900 border-slate-700 text-white [color-scheme:dark]"
+                className="mt-1 bg-slate-900 border-slate-700 text-foreground [color-scheme:dark]"
               />
             </div>
             <div className="sm:col-span-2 lg:col-span-3">
@@ -312,7 +312,7 @@ export function ExpensesTab({
                 value={form.notes}
                 onChange={(e) => setForm({ ...form, notes: e.target.value })}
                 maxLength={1000}
-                className="mt-1 bg-slate-900 border-slate-700 text-white"
+                className="mt-1 bg-slate-900 border-slate-700 text-foreground"
               />
             </div>
           </div>
@@ -344,13 +344,13 @@ export function ExpensesTab({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="بحث في الوصف أو الملاحظات..."
-            className="pr-8 bg-slate-900 border-slate-700 text-white text-xs"
+            className="pr-8 bg-slate-900 border-slate-700 text-foreground text-xs"
           />
         </div>
         <select
           value={categoryFilter}
           onChange={(e) => setCategoryFilter(e.target.value)}
-          className="h-9 rounded-md border border-slate-700 bg-slate-900 px-2 text-xs text-white"
+          className="h-9 rounded-md border border-slate-700 bg-slate-900 px-2 text-xs text-foreground"
         >
           <option value="all">كل التصنيفات</option>
           {EXPENSE_CATEGORIES.map((c) => (
@@ -398,7 +398,7 @@ export function ExpensesTab({
                 <td className="p-2.5 text-slate-400">
                   {(e.account_id && accountName.get(e.account_id)) || "—"}
                 </td>
-                <td className="p-2.5 font-mono font-bold text-white text-left whitespace-nowrap">
+                <td className="p-2.5 font-mono font-bold text-foreground text-left whitespace-nowrap">
                   {fmtUsd(Number(e.amount_usd))}
                 </td>
                 <td className="p-2.5">
@@ -445,7 +445,7 @@ export function ExpensesTab({
                 <td colSpan={4} className="p-2.5 text-slate-400 font-semibold">
                   الإجمالي ({filtered.length})
                 </td>
-                <td className="p-2.5 font-mono font-extrabold text-white text-left whitespace-nowrap">
+                <td className="p-2.5 font-mono font-extrabold text-foreground text-left whitespace-nowrap">
                   {fmtUsd(filteredTotal)}
                 </td>
                 <td></td>

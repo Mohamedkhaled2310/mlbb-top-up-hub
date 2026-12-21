@@ -27,7 +27,7 @@ export function OfflineIndicator() {
     <div
       role="status"
       aria-live="polite"
-      className="fixed top-3 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 rounded-full border border-amber-500/50 bg-[#160d05]/95 px-4 py-2 text-xs font-semibold text-amber-200 shadow-xl backdrop-blur-md animate-bounce"
+      className="fixed top-3 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 rounded-full border border-amber-500/50 bg-amber-950/95 px-4 py-2 text-xs font-semibold text-amber-200 shadow-xl backdrop-blur-md animate-bounce"
     >
       <WifiOff className="w-4 h-4 text-amber-400 shrink-0" />
       <span>انقطع الاتصال بالإنترنت — سيتم استئناف الشحن تلقائياً عند عودة الشبكة</span>

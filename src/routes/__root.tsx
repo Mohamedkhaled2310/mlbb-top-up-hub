@@ -83,8 +83,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { name: "theme-color", content: "#070914" },
-      { name: "color-scheme", content: "dark" },
+      { name: "theme-color", content: "#f6f7f9" },
+      { name: "color-scheme", content: "light dark" },
       { title: "METO STORE | متجر شحن الألعاب الرسمي — شحن فوري وآمن" },
       {
         name: "description",
@@ -122,21 +122,21 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   errorComponent: ErrorComponent,
 });
 
+/**
+ * Applies the saved theme before first paint so there is no light/dark flash.
+ * Light is the default; "dark" is stored by the ThemeToggle.
+ */
+const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem("meto-theme");if(t==="dark"){document.documentElement.classList.add("dark");var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content","#0c0f1d");}}catch(e){}})();`;
+
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html
-      lang="ar"
-      dir="rtl"
-      className="dark h-full bg-[#070914]"
-      style={{ backgroundColor: "#070914", colorScheme: "dark" }}
-      suppressHydrationWarning
-    >
+    <html lang="ar" dir="rtl" className="h-full" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         <HeadContent />
       </head>
       <body
-        className="min-h-full min-h-dvh flex flex-col bg-[#070914] text-slate-100 antialiased selection:bg-rose-500/30 selection:text-rose-200"
-        style={{ backgroundColor: "#070914", colorScheme: "dark" }}
+        className="min-h-full min-h-dvh flex flex-col bg-background text-foreground antialiased selection:bg-rose-500/25 selection:text-rose-900 dark:selection:text-rose-100"
         suppressHydrationWarning
       >
         {children}
@@ -155,7 +155,7 @@ function RootComponent() {
       {isMaintenanceMode && <MaintenanceOverlay />}
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
-      <Toaster richColors position="top-center" />
+      <Toaster richColors position="top-center" offset={76} mobileOffset={68} />
     </QueryClientProvider>
   );
 }
