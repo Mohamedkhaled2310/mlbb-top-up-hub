@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
+  ArrowDown,
   ArrowRight,
   ArrowUp,
+  BadgeCheck,
   Calendar,
   ChevronLeft,
   Clock,
   Gamepad2,
   Gem,
+  Globe,
   HelpCircle,
   Layers,
   LayoutGrid,
@@ -20,6 +23,7 @@ import {
   ShieldCheck,
   ShoppingCart,
   Sparkles,
+  UserCheck,
   X,
   Zap,
 } from "lucide-react";
@@ -99,6 +103,8 @@ function GamePackagesPage() {
   const [loadingPkgs, setLoadingPkgs] = useState(packages.length === 0);
   const [detectingRegion, setDetectingRegion] = useState(false);
   const [detectedPlayer, setDetectedPlayer] = useState<string | null>(null);
+  const [rawDetectedRegion, setRawDetectedRegion] = useState<string | null>(null);
+  const [isFallbackValidation, setIsFallbackValidation] = useState(false);
   const [regionError, setRegionError] = useState<string | null>(null);
   const [regionLocked, setRegionLocked] = useState(false);
   const [needsManualRegion, setNeedsManualRegion] = useState(false);
@@ -171,6 +177,8 @@ function GamePackagesPage() {
   useEffect(() => {
     setRegionLocked(false);
     setDetectedPlayer(null);
+    setRawDetectedRegion(null);
+    setIsFallbackValidation(false);
     setRegionError(null);
     setRegion("");
     setNeedsManualRegion(false);
@@ -204,6 +212,9 @@ function GamePackagesPage() {
         );
         if (res.valid) {
           const accRegion = res.accountRegion || "";
+          const rawReg = typeof (res as any).region === "string" ? String((res as any).region) : null;
+          setRawDetectedRegion(rawReg);
+          setIsFallbackValidation(Boolean((res as any).fallback));
           if (accRegion) {
             setRegion(accRegion);
             setSelectedPkgRegion(accRegion);
@@ -226,8 +237,8 @@ function GamePackagesPage() {
           setRecentAccounts(getRecentAccounts(selectedGameId));
           if (!silent) {
             toast({
-              title: "تم التحقق من الحساب",
-              description: `${res.username || "اللاعب"}${accRegion ? ` • المنطقة: ${accRegion}` : ""}`,
+              title: "تم التحقق من الحساب ✅",
+              description: `${res.username || "اللاعب"}${accRegion ? ` • السيرفر: ${getServerLabel(accRegion, selectedGameId)}` : ""}`,
             });
           }
         } else {
@@ -515,24 +526,287 @@ function GamePackagesPage() {
           hasPlayerId={Boolean(player.id?.trim())}
         />
 
-        {/* Packages Section (ONLY for this game) */}
-        <section id="packages-section" className="space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        {/* Step 1: Account Details & Region Verification BEFORE Packages */}
+        <section
+          id="player-input-card"
+          className="rounded-2xl border border-primary/30 bg-card/95 p-4 sm:p-6 shadow-xl space-y-4 animate-meto-card"
+        >
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-border pb-3.5">
             <div className="flex items-center gap-2.5">
-              <div className="h-8 w-8 flex items-center justify-center rounded-xl bg-cyan-500/20 text-cyan-400 font-extrabold text-sm border border-cyan-500/30">
+              <div className="h-9 w-9 flex items-center justify-center rounded-xl bg-primary/15 text-primary font-black text-sm border border-primary/30 shrink-0">
                 1
               </div>
               <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="text-sm sm:text-lg font-black text-foreground">
+                    تفاصيل الحساب والتحقق — {activeGame.bannerTitle}
+                  </h2>
+                  {availableRegions.length > 1 && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-cyan-500/15 border border-cyan-500/30 px-2.5 py-0.5 text-[10px] font-extrabold text-cyan-600 dark:text-cyan-300">
+                      <Globe className="h-3 w-3" /> كشف السيرفر تلقائياً
+                    </span>
+                  )}
+                </div>
+                <p className="text-[11px] sm:text-xs text-muted-foreground mt-0.5">
+                  {availableRegions.length > 1
+                    ? "أدخل بيانات حسابك أولاً لعرض اسم اللاعب ومنطقة السيرفر وفلترة الباقات المتوافقة قبل الشراء."
+                    : "أدخل معرف حسابك للتحقق من اسم اللاعب والتأكد منه قبل اختيار الباقة."}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setGuideOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-500/30 bg-cyan-500/10 hover:bg-cyan-500/15 px-3 py-1.5 text-xs font-bold text-cyan-600 dark:text-cyan-300 self-start sm:self-auto transition-colors"
+            >
+              <HelpCircle className="h-4 w-4" /> {activeGame.guideTitle}
+            </button>
+          </div>
+
+          {recentAccounts.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5 text-xs">
+              <span className="text-[11px] text-muted-foreground font-semibold flex items-center gap-1 shrink-0">
+                <Clock className="w-3.5 h-3.5 text-cyan-500" /> حسابات سابقة:
+              </span>
+              {recentAccounts.slice(0, 4).map((acc) => (
+                <button
+                  key={`${acc.id}-${acc.zoneId || ""}`}
+                  type="button"
+                  onClick={() => {
+                    const next = { ...player, id: acc.id, zoneId: acc.zoneId || "" };
+                    if (acc.name) next.name = acc.name;
+                    if (acc.region) next.region = acc.region;
+                    setPlayer(next);
+                    if (acc.name) setDetectedPlayer(acc.name);
+                    if (acc.region) {
+                      setRegion(acc.region);
+                      setSelectedPkgRegion(acc.region);
+                      setRegionLocked(true);
+                      setNeedsManualRegion(false);
+                    }
+                  }}
+                  className="inline-flex items-center gap-1 rounded-lg border border-border bg-muted/60 hover:bg-muted hover:border-primary/50 px-2.5 py-1 text-[11px] text-foreground transition-all font-mono active:scale-95"
+                  title="تعبئة بيانات الحساب تلقائياً"
+                >
+                  {acc.name ? <span className="font-sans font-bold text-foreground">{acc.name}</span> : null}
+                  <span className="text-primary">
+                    ({acc.id}
+                    {acc.zoneId ? `:${acc.zoneId}` : ""})
+                  </span>
+                  {acc.region && (
+                    <span className="rounded bg-card border border-border px-1 text-[9px] uppercase text-muted-foreground">
+                      {acc.region}
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
+          )}
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void detectRegion(false);
+            }}
+            className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end"
+          >
+            <div className={`${activeGame.needsZone ? "sm:col-span-5" : "sm:col-span-8"} space-y-1.5`}>
+              <label className="text-xs font-bold text-foreground">{activeGame.idLabel} *</label>
+              <input
+                value={player.id}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  if (activeGame.needsZone) {
+                    const m = val.match(/^\s*(\d{4,15})\s*[\(\-\s:\/]+\s*(\d{2,8})\s*\)?\s*$/);
+                    if (m?.[1] && m[2]) {
+                      setPlayer({ ...player, id: m[1], zoneId: m[2] });
+                      return;
+                    }
+                  }
+                  setPlayer({ ...player, id: val });
+                }}
+                placeholder={activeGame.idPlaceholder}
+                className="w-full rounded-xl border border-input bg-background px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/15 outline-none font-mono transition-all"
+              />
+            </div>
+
+            {activeGame.needsZone && (
+              <div className="sm:col-span-3 space-y-1.5">
+                <label className="text-xs font-bold text-foreground">{activeGame.zoneLabel} *</label>
+                <input
+                  value={player.zoneId || ""}
+                  onChange={(e) => setPlayer({ ...player, zoneId: e.target.value })}
+                  placeholder={activeGame.zonePlaceholder}
+                  className="w-full rounded-xl border border-input bg-background px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/15 outline-none font-mono transition-all"
+                />
+              </div>
+            )}
+
+            <div className="sm:col-span-4">
+              <Button
+                type="submit"
+                disabled={detectingRegion || !player.id.trim() || (activeGame.needsZone && !player.zoneId?.trim())}
+                className="meto-shine w-full h-[46px] rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-extrabold text-xs sm:text-sm gap-2 shadow-md shadow-primary/20 active:scale-[0.98]"
+              >
+                {detectingRegion ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>جاري فحص الحساب...</span>
+                  </>
+                ) : (
+                  <>
+                    <UserCheck className="w-4 h-4" />
+                    <span>تحقق واعرض تفاصيل الحساب</span>
+                  </>
+                )}
+              </Button>
+            </div>
+          </form>
+
+          {/* Live Account Details Card */}
+          <div className="space-y-2.5">
+            {detectingRegion && (
+              <div className="rounded-xl border border-cyan-500/30 bg-cyan-500/10 px-4 py-3 flex items-center gap-2.5 text-xs font-semibold text-cyan-700 dark:text-cyan-300">
+                <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                <span>جاري الاتصال بسيرفر اللعبة لجلب اسم اللاعب وتفاصيل المنطقة...</span>
+              </div>
+            )}
+
+            {detectedPlayer && !detectingRegion && (
+              <div className="rounded-2xl border border-emerald-500/40 bg-gradient-to-l from-emerald-500/10 via-emerald-500/5 to-card p-3.5 sm:p-4 space-y-3 animate-meto-card">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5">
+                    <div className="h-10 w-10 rounded-xl bg-emerald-500 text-white font-black text-base flex items-center justify-center shadow-md shadow-emerald-500/25 shrink-0">
+                      {detectedPlayer.charAt(0).toUpperCase()}
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-xs font-extrabold text-emerald-700 dark:text-emerald-300">
+                          {isFallbackValidation ? "تم التحقق من صيغة المعرف" : "تم العثور على الحساب بنجاح"}
+                        </span>
+                        <BadgeCheck className="h-4 w-4 text-emerald-500" />
+                      </div>
+                      <div className="text-sm sm:text-base font-black text-foreground">{detectedPlayer}</div>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => document.getElementById("packages-section")?.scrollIntoView({ behavior: "smooth" })}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 text-[11px] sm:text-xs font-extrabold text-white transition-colors shadow-sm"
+                  >
+                    <span>اختر الباقة الآن</span>
+                    <ArrowDown className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-emerald-500/20">
+                  <div className="rounded-xl bg-card/85 border border-border px-3 py-2">
+                    <div className="text-[10px] text-muted-foreground font-semibold">اسم اللاعب</div>
+                    <div className="text-xs sm:text-sm font-black text-foreground truncate">{detectedPlayer}</div>
+                  </div>
+                  <div className="rounded-xl bg-card/85 border border-border px-3 py-2">
+                    <div className="text-[10px] text-muted-foreground font-semibold">معرف الحساب</div>
+                    <div className="text-xs sm:text-sm font-bold font-mono text-foreground truncate" dir="ltr">
+                      {player.id}
+                      {activeGame.needsZone && player.zoneId ? ` (${player.zoneId})` : ""}
+                    </div>
+                  </div>
+                  <div className="rounded-xl bg-card/85 border border-border px-3 py-2">
+                    <div className="text-[10px] text-muted-foreground font-semibold">السيرفر / المنطقة</div>
+                    <div className="text-xs sm:text-sm font-black text-primary flex items-center gap-1 truncate">
+                      <MapPin className="h-3.5 w-3.5 shrink-0" />
+                      <span className="truncate">
+                        {getServerLabel(region || effectivePkgRegion, selectedGameId)}
+                      </span>
+                    </div>
+                    {rawDetectedRegion &&
+                      rawDetectedRegion.toLowerCase() !== (region || "").toLowerCase() && (
+                        <div className="text-[10px] text-muted-foreground font-mono truncate">
+                          ({rawDetectedRegion})
+                        </div>
+                      )}
+                  </div>
+                  <div className="rounded-xl bg-card/85 border border-border px-3 py-2">
+                    <div className="text-[10px] text-muted-foreground font-semibold">حالة الباقات</div>
+                    <div className="text-xs font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+                      <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+                      <span className="truncate">جاهز للشحن الفوري</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {!detectedPlayer && !detectingRegion && availableRegions.length > 1 && !regionError && (
+              <div className="rounded-xl border border-border bg-muted/40 px-3.5 py-2.5 flex items-center gap-2 text-[11px] sm:text-xs text-muted-foreground">
+                <Sparkles className="h-4 w-4 text-primary shrink-0" />
+                <span>
+                  هذه اللعبة تحتوي على <b className="text-foreground">{availableRegions.length} سيرفرات/مناطق</b> — أدخل
+                  معرف حسابك واضغط <b className="text-foreground">«تحقق»</b> لتظهر تفاصيل حسابك وتُعرض لك الباقات
+                  المتوافقة مع سيرفرك مباشرة.
+                </span>
+              </div>
+            )}
+
+            {needsManualRegion && !regionLocked && (
+              <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3.5 space-y-2">
+                <label className="text-xs font-semibold text-amber-700 dark:text-amber-200 flex items-center gap-1.5">
+                  <MapPin className="w-4 h-4 text-amber-500 shrink-0" />
+                  <span>منطقة الحساب (Region) — لم تَرِد تلقائياً، اخترها من السيرفرات أو اكتبها هنا:</span>
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    value={region}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setRegion(val);
+                      setPlayer({ ...player, region: val });
+                      setRegionError(null);
+                    }}
+                    placeholder="أدخل المنطقة (مثال: Global أو MENA أو ID أو TR)"
+                    className="w-full rounded-xl border border-input bg-background px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => detectRegion(false)}
+                    disabled={detectingRegion || !player.id || (activeGame.needsZone && !player.zoneId)}
+                    className="shrink-0 inline-flex items-center justify-center gap-1.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 disabled:opacity-50 px-3.5 py-2.5 text-xs font-bold text-white transition-colors"
+                  >
+                    {detectingRegion ? <Loader2 className="w-4 h-4 animate-spin" /> : <MapPin className="w-4 h-4" />}
+                    <span>تأكيد</span>
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {regionError && (
+              <div className="rounded-xl border border-rose-500/35 bg-rose-500/10 px-3.5 py-2.5 text-xs font-semibold text-rose-600 dark:text-rose-300">
+                {regionError}
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* Step 2: Packages Section (ONLY for this game) */}
+        <section id="packages-section" className="space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <div className="h-9 w-9 flex items-center justify-center rounded-xl bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 font-black text-sm border border-cyan-500/30">
+                2
+              </div>
+              <div>
                 <h2 className="text-base sm:text-xl font-bold text-foreground">
-                  باقات {activeGame.name}{" "}
+                  اختر باقة {activeGame.name}{" "}
                   <span className="text-xs text-rose-400 font-mono">({filteredPackages.length})</span>
                 </h2>
                 <p className="text-[11px] text-slate-400">
-                  {loadingPkgs
-                    ? "جاري تحديث قائمة الباقات..."
-                    : settings.packages_synced_at
-                      ? `آخر تحديث: ${new Date(settings.packages_synced_at).toLocaleString("ar-EG")}`
-                      : "يتم التحديث المباشر تلقائياً"}
+                  {detectedPlayer && region
+                    ? `معروض حالياً باقات سيرفر ${getServerLabel(effectivePkgRegion, selectedGameId)} لحساب ${detectedPlayer}`
+                    : loadingPkgs
+                      ? "جاري تحديث قائمة الباقات..."
+                      : settings.packages_synced_at
+                        ? `آخر تحديث: ${new Date(settings.packages_synced_at).toLocaleString("ar-EG")}`
+                        : "يتم التحديث المباشر تلقائياً"}
                 </p>
               </div>
             </div>
@@ -600,6 +874,7 @@ function GamePackagesPage() {
               <span className="text-[11px] text-muted-foreground shrink-0 pl-1">السيرفر / المنطقة:</span>
               {availableRegions.map(([reg, cnt]) => {
                 const active = effectivePkgRegion === reg;
+                const isAccountReg = Boolean(detectedPlayer && region && region.toLowerCase() === reg.toLowerCase());
                 return (
                   <button
                     key={reg}
@@ -607,9 +882,12 @@ function GamePackagesPage() {
                     className={`flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold uppercase transition-all ${
                       active
                         ? "bg-primary text-primary-foreground border border-primary shadow-sm"
-                        : "border border-border bg-card text-muted-foreground hover:text-foreground hover:border-primary/40"
+                        : isAccountReg
+                          ? "border border-emerald-500/50 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                          : "border border-border bg-card text-muted-foreground hover:text-foreground hover:border-primary/40"
                     }`}
                   >
+                    {isAccountReg && <BadgeCheck className="h-3.5 w-3.5 shrink-0" />}
                     <span>{getServerLabel(reg, selectedGameId)}</span>
                     <span className="text-[10px] opacity-75 font-mono">({cnt})</span>
                   </button>
@@ -791,149 +1069,6 @@ function GamePackagesPage() {
             </div>
           )}
         </section>
-
-        {/* Player Info Verification Card for this Game */}
-        <ScrollReveal delayMs={60} variant="fade-scale">
-          <section
-            id="player-input-card"
-            className="rounded-2xl border border-rose-500/25 bg-card/90 p-4 sm:p-6 shadow-xl space-y-3"
-          >
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800/80 pb-3">
-              <div className="flex items-center gap-2.5">
-                <div className="h-8 w-8 flex items-center justify-center rounded-xl bg-rose-500/20 text-rose-400 font-extrabold text-sm border border-rose-500/30 shrink-0">
-                  2
-                </div>
-                <div>
-                  <h2 className="text-sm sm:text-lg font-bold text-foreground">بيانات اللاعب لـ {activeGame.name}</h2>
-                  <p className="text-[11px] text-slate-400">أدخل معرف الحساب للتحقق الفوري وإتمام الشحن.</p>
-                </div>
-              </div>
-              <button
-                onClick={() => setGuideOpen(true)}
-                className="inline-flex items-center gap-1.5 text-xs text-cyan-400 hover:text-cyan-300 self-start sm:self-auto"
-              >
-                <HelpCircle className="h-4 w-4" /> {activeGame.guideTitle}
-              </button>
-            </div>
-
-            {recentAccounts.length > 0 && (
-              <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                <span className="text-[11px] text-slate-400 font-semibold flex items-center gap-1 shrink-0">
-                  <Clock className="w-3.5 h-3.5 text-cyan-400" /> حسابات سابقة:
-                </span>
-                {recentAccounts.slice(0, 4).map((acc) => (
-                  <button
-                    key={`${acc.id}-${acc.zoneId || ""}`}
-                    type="button"
-                    onClick={() => {
-                      const next = { ...player, id: acc.id, zoneId: acc.zoneId || "" };
-                      if (acc.name) next.name = acc.name;
-                      if (acc.region) next.region = acc.region;
-                      setPlayer(next);
-                      if (acc.name) setDetectedPlayer(acc.name);
-                      if (acc.region) {
-                        setRegion(acc.region);
-                        setSelectedPkgRegion(acc.region);
-                        setRegionLocked(true);
-                        setNeedsManualRegion(false);
-                      }
-                    }}
-                    className="inline-flex items-center gap-1 rounded-lg border border-slate-700/80 bg-slate-800/80 hover:bg-slate-700 hover:border-cyan-500/50 px-2.5 py-1 text-[11px] text-slate-300 transition-all font-mono active:scale-95 shadow-sm"
-                    title="تعبئة بيانات الحساب تلقائياً"
-                  >
-                    {acc.name ? <span className="font-sans font-bold text-foreground">{acc.name}</span> : null}
-                    <span className="text-cyan-300">
-                      ({acc.id}
-                      {acc.zoneId ? `:${acc.zoneId}` : ""})
-                    </span>
-                  </button>
-                ))}
-              </div>
-            )}
-
-            <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
-              <div className={`${activeGame.needsZone ? "sm:col-span-7" : "sm:col-span-12"} space-y-1.5`}>
-                <label className="text-xs font-semibold text-slate-300">{activeGame.idLabel} *</label>
-                <input
-                  value={player.id}
-                  onChange={(e) => setPlayer({ ...player, id: e.target.value })}
-                  placeholder={activeGame.idPlaceholder}
-                  className="w-full rounded-xl border border-slate-700 bg-slate-900/90 px-4 py-3 text-sm text-foreground placeholder-slate-500 focus:border-rose-400 outline-none font-mono"
-                />
-              </div>
-              {activeGame.needsZone && (
-                <div className="sm:col-span-5 space-y-1.5">
-                  <label className="text-xs font-semibold text-slate-300">{activeGame.zoneLabel}</label>
-                  <input
-                    value={player.zoneId || ""}
-                    onChange={(e) => setPlayer({ ...player, zoneId: e.target.value })}
-                    placeholder={activeGame.zonePlaceholder}
-                    className="w-full rounded-xl border border-slate-700 bg-slate-900/90 px-4 py-3 text-sm text-foreground placeholder-slate-500 focus:border-rose-400 outline-none font-mono"
-                  />
-                </div>
-              )}
-            </div>
-
-            <div className="space-y-2.5">
-              {detectingRegion && (
-                <div className="flex items-center gap-2 text-xs text-cyan-400">
-                  <Loader2 className="w-4 h-4 animate-spin shrink-0" />
-                  <span>جاري التحقق التلقائي من بيانات الحساب...</span>
-                </div>
-              )}
-
-              {detectedPlayer && (
-                <div className="rounded-xl border border-emerald-500/35 bg-emerald-950/20 px-4 py-2.5 text-xs sm:text-sm text-emerald-300 flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
-                    <span>
-                      تم التحقق من الحساب: <b className="text-foreground">{detectedPlayer}</b>
-                    </span>
-                  </div>
-                  {region && (
-                    <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-900/50 border border-emerald-500/30 px-2.5 py-0.5 text-xs font-semibold text-emerald-200">
-                      <MapPin className="w-3.5 h-3.5 text-emerald-400" />
-                      <span>{region}</span>
-                    </span>
-                  )}
-                </div>
-              )}
-
-              {needsManualRegion && !regionLocked && (
-                <div className="rounded-xl border border-amber-500/40 bg-amber-950/20 p-3.5 space-y-2">
-                  <label className="text-xs font-semibold text-amber-200 flex items-center gap-1.5">
-                    <MapPin className="w-4 h-4 text-amber-400 shrink-0" />
-                    <span>منطقة الحساب (Region) — لم تَرِد في معلومات الحساب، يرجى تحديدها:</span>
-                  </label>
-                  <div className="flex gap-2">
-                    <input
-                      value={region}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        setRegion(val);
-                        setPlayer({ ...player, region: val });
-                        setRegionError(null);
-                      }}
-                      placeholder="أدخل المنطقة (مثال: Global أو MENA أو ID أو TR)"
-                      className="w-full rounded-xl border border-slate-700 bg-slate-900/90 px-4 py-2.5 text-sm text-foreground placeholder-slate-500 focus:border-rose-400 outline-none"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => detectRegion(false)}
-                      disabled={detectingRegion || !player.id || (activeGame.needsZone && !player.zoneId)}
-                      className="shrink-0 inline-flex items-center justify-center gap-1.5 rounded-xl border border-cyan-600/50 bg-cyan-700/80 hover:bg-cyan-600 disabled:opacity-50 px-3.5 py-2.5 text-xs font-semibold text-white transition-colors"
-                    >
-                      {detectingRegion ? <Loader2 className="w-4 h-4 animate-spin" /> : <MapPin className="w-4 h-4" />}
-                      <span>تأكيد</span>
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {regionError && <p className="text-xs text-rose-400">{regionError}</p>}
-            </div>
-          </section>
-        </ScrollReveal>
 
         <ScrollReveal delayMs={80}>
           <GameTipsSection gameId={selectedGameId} />

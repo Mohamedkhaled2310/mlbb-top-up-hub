@@ -49,19 +49,26 @@ export function GameStepProgress({
   hasPlayerId: boolean;
 }) {
   const steps = [
-    { num: 1, label: "اختر الباقة", done: hasCartItems, active: !hasCartItems },
+    {
+      num: 1,
+      label: "تفاصيل الحساب والتحقق",
+      done: hasPlayerVerified,
+      active: !hasPlayerVerified,
+      partial: hasPlayerId && !hasPlayerVerified,
+    },
     {
       num: 2,
-      label: "بيانات اللاعب والتحقق",
-      done: hasPlayerVerified,
-      active: hasCartItems && !hasPlayerVerified,
-      partial: hasPlayerId && !hasPlayerVerified,
+      label: "اختر الباقة المناسبة",
+      done: hasCartItems,
+      active: hasPlayerVerified && !hasCartItems,
+      partial: false,
     },
     {
       num: 3,
       label: "تأكيد وإتمام الشحن",
       done: false,
       active: hasCartItems && hasPlayerVerified,
+      partial: false,
     },
   ];
 
