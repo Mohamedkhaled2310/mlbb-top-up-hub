@@ -229,15 +229,21 @@ export class FazerServicesService {
     const payload = {
       ok: res.ok,
       egp_rate: egpRate,
-      items: res.items.map((it: any) => ({
-        game_id: String(it.game_id || it.id || ""),
-        name: String(it.name || it.title || it.game_id || ""),
-        region: it.region ? String(it.region) : "GLOBAL",
-        platform: it.platform ? String(it.platform) : "pc",
-        region_restriction: Boolean(it.region_restriction),
-        appid: it.appid != null ? Number(it.appid) : null,
-        imageurl: resolveFazerImageUrl(it.imageurl),
-      })),
+      items: res.items.map((it: any) => {
+        const appid = it.appid != null && Number.isInteger(Number(it.appid)) && Number(it.appid) > 0 ? Number(it.appid) : null;
+        const steamHeader = appid
+          ? `https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${appid}/header.jpg`
+          : null;
+        return {
+          game_id: String(it.game_id || it.id || ""),
+          name: String(it.name || it.title || it.game_id || ""),
+          region: it.region ? String(it.region) : "GLOBAL",
+          platform: it.platform ? String(it.platform) : "pc",
+          region_restriction: Boolean(it.region_restriction),
+          appid,
+          imageurl: resolveFazerImageUrl(it.imageurl) || steamHeader,
+        };
+      }),
       ...(res.error ? { error: res.error } : {}),
     };
     if (res.ok) setCached(cacheKey, payload, 5 * 60 * 1000);
@@ -284,6 +290,14 @@ export class FazerServicesService {
       };
     });
 
+    const appid =
+      res.data?.appid != null && Number.isInteger(Number(res.data.appid)) && Number(res.data.appid) > 0
+        ? Number(res.data.appid)
+        : null;
+    const steamHeader = appid
+      ? `https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${appid}/header.jpg`
+      : null;
+
     const payload = {
       ok: true,
       egp_rate: egpRate,
@@ -293,8 +307,8 @@ export class FazerServicesService {
       platform: res.data?.platform ? String(res.data.platform) : "pc",
       region_restriction: Boolean(res.data?.region_restriction),
       region_restriction_details: regionRestriction,
-      appid: res.data?.appid != null ? Number(res.data.appid) : null,
-      imageurl: resolveFazerImageUrl(res.data?.imageurl),
+      appid,
+      imageurl: resolveFazerImageUrl(res.data?.imageurl) || steamHeader,
       offers,
     };
     setCached(cacheKey, payload, 2 * 60 * 1000);

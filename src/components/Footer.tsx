@@ -17,17 +17,15 @@ export function Footer({ className = "" }: FooterProps) {
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8">
           {/* Brand Column */}
           <div className="space-y-3 col-span-2 lg:col-span-1">
-            <div className="flex items-center gap-2.5">
-              <div className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-rose-500 via-red-600 to-cyan-500 p-0.5 shadow-lg shadow-rose-950/40 shrink-0">
-                <img
-                  src={metoLogo}
-                  alt="METO STORE"
-                  className="h-full w-full rounded-[10px] object-cover bg-white"
-                />
-              </div>
+            <div className="flex items-center gap-3">
+              <img
+                src={metoLogo}
+                alt="METO STORE"
+                className="h-11 w-11 rounded-xl object-contain bg-white ring-1 ring-border shadow-sm shrink-0"
+              />
               <div>
-                <h2 className="font-extrabold text-foreground text-base sm:text-lg tracking-wide">METO STORE</h2>
-                <p className="text-[11px] text-amber-300/90 font-semibold">نشاطاتنا تميزنا ثقة ♡</p>
+                <h2 className="font-black text-foreground text-base sm:text-lg tracking-wide">METO STORE</h2>
+                <p className="text-[11px] text-muted-foreground font-semibold">شحن فوري وآمن • نشاطاتنا تميزنا ثقة</p>
               </div>
             </div>
             <p className="text-xs leading-relaxed text-slate-400">

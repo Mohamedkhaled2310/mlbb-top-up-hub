@@ -744,6 +744,7 @@ function GameKeysServicePanel({ getPriceDisplay, onOrder, submitting }: PanelPro
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
+  const [visibleLimit, setVisibleLimit] = useState(60);
   const [selected, setSelected] = useState<any | null>(null);
   const [details, setDetails] = useState<any | null>(null);
   const [loadingDetails, setLoadingDetails] = useState(false);
@@ -772,13 +773,13 @@ function GameKeysServicePanel({ getPriceDisplay, onOrder, submitting }: PanelPro
     }
   };
 
-  const filtered = useMemo(() => {
+  const filteredAll = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return games.slice(0, 80);
-    return games
-      .filter((g) => g.name.toLowerCase().includes(q) || g.platform.toLowerCase().includes(q))
-      .slice(0, 80);
+    if (!q) return games;
+    return games.filter((g) => g.name.toLowerCase().includes(q) || g.platform.toLowerCase().includes(q));
   }, [games, search]);
+
+  const filtered = useMemo(() => filteredAll.slice(0, visibleLimit), [filteredAll, visibleLimit]);
 
   if (loading) {
     return (
@@ -831,10 +832,11 @@ function GameKeysServicePanel({ getPriceDisplay, onOrder, submitting }: PanelPro
                       <img
                         src={details.imageurl || gameKeysArt}
                         alt={o.name}
+                        referrerPolicy="no-referrer"
                         onError={(e) => {
                           if (e.currentTarget.src !== gameKeysArt) e.currentTarget.src = gameKeysArt;
                         }}
-                        className="h-12 w-16 rounded-xl object-cover ring-1 ring-border shadow-sm shrink-0"
+                        className="h-12 w-20 rounded-xl object-cover ring-1 ring-border shadow-sm shrink-0"
                       />
                       <div className="min-w-0">
                         <div className="font-bold text-sm truncate">{o.name}</div>
@@ -892,27 +894,42 @@ function GameKeysServicePanel({ getPriceDisplay, onOrder, submitting }: PanelPro
             key={g.game_id}
             type="button"
             onClick={() => openGame(g)}
-            className="group rounded-2xl border border-border bg-card p-3 text-right hover:-translate-y-1 hover:border-primary/45 transition-all flex flex-col gap-2"
+            className="group rounded-2xl border border-border bg-card overflow-hidden text-right hover:-translate-y-1 hover:border-primary/45 transition-all flex flex-col"
           >
-            <div className="aspect-[16/9] w-full overflow-hidden rounded-xl bg-muted">
+            <div className="aspect-[460/215] w-full overflow-hidden bg-muted">
               <img
                 src={g.imageurl || gameKeysArt}
                 alt={g.name}
                 loading="lazy"
+                referrerPolicy="no-referrer"
                 onError={(e) => {
                   if (e.currentTarget.src !== gameKeysArt) e.currentTarget.src = gameKeysArt;
                 }}
                 className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
               />
             </div>
-            <div className="font-bold text-xs sm:text-sm line-clamp-2">{g.name}</div>
-            <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase text-muted-foreground">
-              <span className="rounded bg-muted px-1.5 py-0.5">{g.platform}</span>
-              <span className="rounded bg-primary/10 text-primary px-1.5 py-0.5">{g.region}</span>
+            <div className="p-3 space-y-1.5 flex-1 flex flex-col justify-between">
+              <div className="font-bold text-xs sm:text-sm line-clamp-2">{g.name}</div>
+              <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase text-muted-foreground">
+                <span className="rounded bg-muted px-1.5 py-0.5">{g.platform}</span>
+                <span className="rounded bg-primary/10 text-primary px-1.5 py-0.5">{g.region}</span>
+              </div>
             </div>
           </button>
         ))}
       </div>
+      {filteredAll.length > filtered.length && (
+        <div className="flex justify-center pt-2">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setVisibleLimit((prev) => prev + 60)}
+            className="font-bold text-xs"
+          >
+            عرض المزيد ({filteredAll.length - filtered.length} لعبة متبقية)
+          </Button>
+        </div>
+      )}
     </div>
   );
 }
