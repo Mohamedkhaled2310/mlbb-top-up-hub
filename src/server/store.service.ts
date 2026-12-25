@@ -263,6 +263,35 @@ let inFlightSync: Promise<any> | null = null;
 
 const NOISY_MLBB_TIERS = new Set<string>();
 
+async function fetchAllPackagesPaginated(
+  sb: any,
+  opts: { activeOnly?: boolean; gameId?: string | undefined; columns?: string } = {},
+): Promise<any[]> {
+  const pageSize = 1000;
+  const maxPages = 15;
+  const all: any[] = [];
+  const cols = opts.columns || "*";
+
+  for (let page = 0; page < maxPages; page++) {
+    const from = page * pageSize;
+    const to = from + pageSize - 1;
+    let q = sb.from("fazer_packages").select(cols);
+    if (opts.activeOnly) q = q.eq("active", true);
+    if (opts.gameId) q = q.eq("game_id", opts.gameId);
+    q = q.order("offer_id", { ascending: true });
+    if (typeof q.range === "function") {
+      q = q.range(from, to);
+    } else if (typeof q.limit === "function") {
+      q = q.limit(pageSize);
+    }
+    const { data, error } = await q;
+    if (error || !Array.isArray(data) || data.length === 0) break;
+    all.push(...data);
+    if (data.length < pageSize) break;
+  }
+  return all;
+}
+
 async function syncFazerInternal() {
   if (inFlightSync) return inFlightSync;
   inFlightSync = (async () => {
@@ -280,10 +309,10 @@ async function syncFazerInternal() {
     let upserted = 0;
     let upsertError: string | null = null;
     if (catalog.ok && catalog.products.length) {
-      // Preserve any custom costs previously set by admin
-      const { data: existingRows } = await sb.from("fazer_packages").select("offer_id, cost_usd, raw");
+      // Preserve any custom costs previously set by admin (paginated so >1000 rows are never missed)
+      const existingRows = await fetchAllPackagesPaginated(sb, { columns: "offer_id, cost_usd, raw" });
       const customOverrides = new Map<string, { cost_usd: number; raw: any }>();
-      for (const ex of existingRows || []) {
+      for (const ex of existingRows) {
         if (ex?.raw?.cost_edited_by_admin && typeof ex.cost_usd === "number" && ex.offer_id !== "mobile_legends_global:78_8_diamonds") {
           customOverrides.set(ex.offer_id, { cost_usd: ex.cost_usd, raw: ex.raw });
         }
@@ -309,23 +338,35 @@ async function syncFazerInternal() {
           updated_at: nowIso,
         };
       });
-      const { error } = await sb.from("fazer_packages").upsert(rows, { onConflict: "offer_id" });
-      if (!error) {
-        upserted = rows.length;
+
+      // Upsert in chunks of 500 to avoid PostgREST payload size/timeout limits on large catalogs
+      let chunkError: any = null;
+      for (let i = 0; i < rows.length; i += 500) {
+        const chunk = rows.slice(i, i + 500);
+        const { error } = await sb.from("fazer_packages").upsert(chunk, { onConflict: "offer_id" });
+        if (error) {
+          chunkError = error;
+          break;
+        }
+        upserted += chunk.length;
+      }
+
+      if (!chunkError) {
         updates["packages_synced_at"] = nowIso;
         // Deactivate legacy or removed offer_ids so stale un-prefixed entries don't duplicate
         if (rows.length >= 20) {
           const syncedSet = new Set(rows.map((r) => r.offer_id));
-          const { data: existingRows } = await sb.from("fazer_packages").select("offer_id").eq("active", true);
-          const staleIds = (existingRows || [])
+          const activeRows = await fetchAllPackagesPaginated(sb, { activeOnly: true, columns: "offer_id" });
+          const staleIds = activeRows
             .map((r: any) => String(r.offer_id || ""))
-            .filter((id: string) => id && !syncedSet.has(id));
-          if (staleIds.length) {
-            await sb.from("fazer_packages").update({ active: false, updated_at: nowIso }).in("offer_id", staleIds);
+            .filter((id: string) => id && !syncedSet.has(id) && !id.startsWith("mlbb_composite_"));
+          for (let i = 0; i < staleIds.length; i += 200) {
+            const batch = staleIds.slice(i, i + 200);
+            await sb.from("fazer_packages").update({ active: false, updated_at: nowIso }).in("offer_id", batch);
           }
         }
       } else {
-        upsertError = error.message;
+        upsertError = chunkError.message;
       }
     }
 
@@ -408,37 +449,22 @@ export async function getStoreData(gameId?: string, forceRefresh = false) {
   let settingsRow = initialSettingsRow;
   let egpRate = Number(settingsRow?.egp_rate || DEFAULT_EGP_RATE);
 
-  let q = sb
-    .from("fazer_packages")
-    .select("*")
-    .eq("active", true)
-    .order("diamonds", { ascending: true })
-    .order("updated_at", { ascending: false })
-    .limit(1000);
-  if (gameId) q = q.eq("game_id", gameId);
-  let { data: pkgs } = await q;
+  let pkgs = await fetchAllPackagesPaginated(sb, { activeOnly: true, gameId });
 
   // Check if packages are empty OR missing games OR stale (auto-sync packages & balance)
   const lastSyncMs = settingsRow?.packages_synced_at ? Date.parse(settingsRow.packages_synced_at) : 0;
   // Live Fazer sync is considered stale when older than 45 seconds or when forceRefresh is requested
   const syncStale = Boolean(forceRefresh || !lastSyncMs || Date.now() - lastSyncMs > 45 * 1000);
-  const hasMlbb = (pkgs || []).some((p: any) => p.game_id === "mlbb");
-  const missingCompositeMlbb = hasMlbb && !(pkgs || []).some((p: any) => p.raw?.is_composite);
-  const missingMonthlyPack = hasMlbb && !(pkgs || []).some((p: any) => p.offer_id === "mobile_legends_global:monthly_elite_pack");
-  const missingWeeklyPass = hasMlbb && !(pkgs || []).some((p: any) => p.offer_id === "mobile_legends_global:weekly_pass");
+  const hasMlbb = pkgs.some((p: any) => p.game_id === "mlbb");
+  const missingCompositeMlbb = hasMlbb && !pkgs.some((p: any) => p.raw?.is_composite);
+  const missingMonthlyPack = hasMlbb && !pkgs.some((p: any) => p.offer_id === "mobile_legends_global:monthly_elite_pack");
+  const missingWeeklyPass = hasMlbb && !pkgs.some((p: any) => p.offer_id === "mobile_legends_global:weekly_pass");
 
   if (!process.env["VITEST"] && (missingCompositeMlbb || missingMonthlyPack || missingWeeklyPass || forceRefresh)) {
     try {
       await curateMlbbPackages(sb);
-      let qRefresh = sb
-        .from("fazer_packages")
-        .select("*")
-        .eq("active", true)
-        .order("diamonds", { ascending: true })
-        .order("updated_at", { ascending: false })
-        .limit(1000);
-      if (gameId) qRefresh = qRefresh.eq("game_id", gameId);
-      pkgs = (await qRefresh).data || pkgs;
+      const refreshed = await fetchAllPackagesPaginated(sb, { activeOnly: true, gameId });
+      if (refreshed.length) pkgs = refreshed;
     } catch {
       // Ignore curate error
     }
@@ -450,15 +476,8 @@ export async function getStoreData(gameId?: string, forceRefresh = false) {
       const s2 = await sb.from("store_settings").select("*").eq("id", 1).maybeSingle();
       settingsRow = s2.data || settingsRow;
       egpRate = Number(settingsRow?.egp_rate || DEFAULT_EGP_RATE);
-      let q2 = sb
-        .from("fazer_packages")
-        .select("*")
-        .eq("active", true)
-        .order("diamonds", { ascending: true })
-        .order("updated_at", { ascending: false })
-        .limit(1000);
-      if (gameId) q2 = q2.eq("game_id", gameId);
-      pkgs = (await q2).data || pkgs;
+      const synced = await fetchAllPackagesPaginated(sb, { activeOnly: true, gameId });
+      if (synced.length) pkgs = synced;
       STORE_DATA_CACHE = null;
     } catch (syncErr) {
       console.error("Auto Fazer sync error:", syncErr);
@@ -473,11 +492,14 @@ export async function getStoreData(gameId?: string, forceRefresh = false) {
     FazerCardsService.checkAccount().then(persistFazerAccountBalance).catch(() => {});
   }
 
+  const SUPPORTED_TOPUP_GAMES = new Set(["mlbb", "pubg", "freefire", "hok"]);
   const NOISY_MLBB_TIERS = new Set<string>();
 
   const packages = (pkgs || [])
     .filter((p: any) => {
-      if (p.game_id === "mlbb") {
+      const g = String(p.game_id || "mlbb").toLowerCase();
+      if (!SUPPORTED_TOPUP_GAMES.has(g)) return false;
+      if (g === "mlbb") {
         const id = String(p.offer_id || "");
         const rawId = (id.includes(":") ? id.split(":")[1] : id) || "";
         if (rawId && NOISY_MLBB_TIERS.has(rawId.toLowerCase())) return false;
@@ -2340,13 +2362,13 @@ export async function adminGetMerchantDetails(token: string, merchantId: string)
       .order("created_at", { ascending: false })
       .limit(30),
     sbAdmin.from("store_settings").select("*").eq("id", 1).maybeSingle(),
-    sbAdmin
-      .from("fazer_packages")
-      .select("*")
-      .eq("active", true)
-      .order("game_id", { ascending: true })
-      .order("diamonds", { ascending: true })
-      .limit(1000),
+    fetchAllPackagesPaginated(sbAdmin, { activeOnly: true }).then((data) => ({
+      data: data.sort((a: any, b: any) => {
+        const g = String(a.game_id || "").localeCompare(String(b.game_id || ""));
+        if (g !== 0) return g;
+        return Number(a.diamonds || 0) - Number(b.diamonds || 0);
+      }),
+    })),
   ]);
 
   const egpRate = Number(settingsRes.data?.egp_rate || DEFAULT_EGP_RATE);

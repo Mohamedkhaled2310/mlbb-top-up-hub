@@ -68,7 +68,7 @@ export function GamesSection({
                   aria-hidden
                   loading="lazy"
                   decoding="async"
-                  className="absolute inset-y-0 left-0 h-full w-[68%] object-cover object-top transition-transform duration-500 group-hover:scale-[1.06]"
+                  className="absolute inset-y-0 left-0 h-full w-[68%] object-cover object-[center_20%] transition-transform duration-500 group-hover:scale-[1.06]"
                   style={{
                     WebkitMaskImage: "linear-gradient(to right, #000 55%, transparent 100%)",
                     maskImage: "linear-gradient(to right, #000 55%, transparent 100%)",

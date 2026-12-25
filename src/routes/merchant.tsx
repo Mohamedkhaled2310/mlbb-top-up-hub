@@ -3,13 +3,20 @@ import { createFileRoute } from "@tanstack/react-router";
 import {
   AlertTriangle,
   ArrowDownLeft,
+  ArrowRight,
   ArrowUpRight,
+  Calendar,
   CheckCircle2,
+  ChevronLeft,
   Clock,
   ExternalLink,
   FileText,
   Gamepad2,
+  Gem,
   Globe,
+  Layers,
+  LayoutGrid,
+  List,
   LogIn,
   LogOut,
   Package,
@@ -19,20 +26,25 @@ import {
   Share2,
   ShieldCheck,
   ShoppingCart,
+  Sparkles,
   Wallet,
   X,
   XCircle,
+  Zap,
 } from "lucide-react";
 import { Navbar } from "../components/Navbar";
 import { Footer } from "../components/Footer";
 import CheckoutModal from "../components/CheckoutModal";
+import { GamesSection } from "../components/GamesSection";
+import { ServicesHubSection } from "../components/ServicesHubSection";
 import { GamePackageIcon } from "../components/GamePackageIcon";
 import { ScrollReveal } from "../components/ScrollReveal";
 import { StarlightGiftsSection } from "../components/StarlightGiftsSection";
 import { MerchantBottomNav } from "../components/MerchantBottomNav";
 import { getFreshAuthToken, loadStoredAuth, supabase, useStore } from "../lib/store/useStore";
 import { calcConvertedPrice, calcMerchantUnitPriceEgp, convertEgpToCurrency, formatDecimals3, round3 } from "../lib/pricing";
-import { filterPackagesForServer, getGameServers, getServerLabel } from "../lib/regions";
+import { filterPackagesForServer, getExplicitServerRegion, getGameServers, getServerLabel } from "../lib/regions";
+import { buildAllGames, resolveGameItem } from "../lib/games";
 import { MERCHANT_COUNTRIES, getCountryCurrencyInfo, getCurrencyRate } from "../lib/currency";
 import {
   getMerchantDashboardApi,
@@ -46,7 +58,7 @@ import { CopyButton } from "../components/CopyButton";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { toast } from "../hooks/use-toast";
-import type { TopUpPackage } from "../types/store";
+import type { PackageCategory, TopUpPackage } from "../types/store";
 
 export const Route = createFileRoute("/merchant")({ component: MerchantPage });
 
@@ -101,8 +113,10 @@ function MerchantPage() {
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [dash, setDash] = useState<any>(null);
-  const [selectedGameId, setSelectedGameId] = useState("mlbb");
+  const [activeGameId, setActiveGameId] = useState<string | null>(null);
   const [selectedPkgRegion, setSelectedPkgRegion] = useState("global");
+  const [selectedCategory, setSelectedCategory] = useState<PackageCategory | "all">("all");
+  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [pkgSearch, setPkgSearch] = useState("");
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState<any | null>(null);
@@ -418,6 +432,26 @@ function MerchantPage() {
     }
   };
 
+  const allGames = useMemo(() => buildAllGames(store.packages), [store.packages]);
+  const selectedGameId = activeGameId || "mlbb";
+  const activeGame = useMemo(
+    () => (activeGameId ? resolveGameItem(activeGameId, store.packages) : undefined),
+    [activeGameId, store.packages],
+  );
+
+  const openMerchantGame = useCallback(
+    (gameId: string) => {
+      setActiveGameId(gameId);
+      setSelectedCategory("all");
+      setPkgSearch("");
+      const defReg = gameId === "freefire" ? "mena" : "global";
+      setSelectedPkgRegion(defReg);
+      store.setPlayer({ ...store.player, region: defReg });
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    },
+    [store],
+  );
+
   const gameCounts = useMemo(() => {
     const c: Record<string, number> = { mlbb: 0, pubg: 0, freefire: 0, hok: 0 };
     for (const p of store.packages) {
@@ -436,18 +470,66 @@ function MerchantPage() {
     [store.packages, selectedGameId],
   );
 
-  const gameServersList = useMemo(() => getGameServers(selectedGameId), [selectedGameId]);
+  const availableRegions = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const p of gamePackages) {
+      const explicit = getExplicitServerRegion(p);
+      const r =
+        explicit || (Array.isArray(p.regions) && p.regions[0]) || (selectedGameId === "freefire" ? "mena" : "global");
+      counts.set(r, (counts.get(r) || 0) + 1);
+    }
+    const order = [
+      "global",
+      "mena",
+      "eu",
+      "my",
+      "id",
+      "br",
+      "tr",
+      "ph",
+      "sg",
+      "ru",
+      "us",
+      "bd",
+      "cis",
+      "latam",
+      "th",
+      "tw",
+      "vn",
+    ];
+    return Array.from(counts.entries()).sort((a, b) => {
+      const ia = order.indexOf(a[0]);
+      const ib = order.indexOf(b[0]);
+      return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+    });
+  }, [gamePackages, selectedGameId]);
 
   const effectivePkgRegion = useMemo(() => {
-    if (gameServersList.some((s) => s.code.toLowerCase() === selectedPkgRegion.toLowerCase())) {
-      return selectedPkgRegion.toLowerCase();
-    }
-    return gameServersList[0]?.code || "global";
-  }, [gameServersList, selectedPkgRegion]);
+    if (!availableRegions.length) return "all";
+    if (availableRegions.some(([r]) => r === selectedPkgRegion)) return selectedPkgRegion;
+    return availableRegions[0]![0];
+  }, [availableRegions, selectedPkgRegion]);
+
+  const merchantCategories = useMemo(
+    () => [
+      { id: "all", label: "الكل", icon: Layers },
+      {
+        id: "diamonds",
+        label: selectedGameId === "pubg" ? "شدات UC" : selectedGameId === "hok" ? "توكنز" : "جواهر/عملات",
+        icon: Gem,
+      },
+      { id: "weekly_pass", label: "بطاقات/اشتراكات", icon: Calendar },
+      { id: "double_diamonds", label: "مضاعفة x2", icon: Sparkles },
+      { id: "bundles", label: "حزم", icon: Package },
+    ],
+    [selectedGameId],
+  );
 
   const pkgs = useMemo(() => {
-    return filterPackagesForServer(gamePackages, effectivePkgRegion, pkgSearch);
-  }, [gamePackages, effectivePkgRegion, pkgSearch]);
+    const serverFiltered = filterPackagesForServer(gamePackages, effectivePkgRegion, pkgSearch);
+    if (selectedCategory === "all") return serverFiltered;
+    return serverFiltered.filter((p) => p.category === selectedCategory);
+  }, [gamePackages, effectivePkgRegion, pkgSearch, selectedCategory]);
 
   // All merchants operate in 100% Native USD
   const isUsdMerchant = true;
@@ -558,6 +640,346 @@ function MerchantPage() {
               يتم إنشاء وتفعيل حسابات التجار وتعبئة الأرصدة مباشرة عبر إدارة المنصة.
             </p>
           </div>
+        ) : activeGame ? (
+          /* Dedicated single-game packages view inside Merchant Portal (matches Customer Storefront style + wholesale USD prices) */
+          <div id="merchant-packages" className="space-y-5 scroll-mt-20">
+            {/* Top Bar: Back to Merchant Hub + Wallet Balance */}
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveGameId(null);
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
+                className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-3.5 py-2 text-xs sm:text-sm font-bold text-foreground hover:border-primary/50 hover:text-primary transition-all shadow-sm active:scale-[0.98]"
+              >
+                <ArrowRight className="h-4 w-4" />
+                <span>العودة للألعاب ولوحة التاجر</span>
+              </button>
+
+              <div className="flex items-center gap-3">
+                <span className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-3 py-1.5 text-xs font-mono font-extrabold text-emerald-600 dark:text-emerald-300">
+                  <Wallet className="h-3.5 w-3.5" />
+                  <span dir="ltr">${formatDecimals3(rawBalanceUsd)} USD</span>
+                </span>
+                <nav aria-label="مسار التنقل" className="hidden sm:flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <button type="button" onClick={() => setActiveGameId(null)} className="hover:text-foreground transition-colors">
+                    بوابة التاجر
+                  </button>
+                  <ChevronLeft className="h-3.5 w-3.5" />
+                  <span className="font-bold text-foreground">{activeGame.bannerTitle}</span>
+                </nav>
+              </div>
+            </div>
+
+            {/* Dedicated Game Banner (centered character portrait showcase) */}
+            <section
+              className="relative overflow-hidden rounded-3xl text-white shadow-xl animate-meto-enter"
+              style={{ background: activeGame.bannerGradient }}
+            >
+              <div aria-hidden className="absolute inset-0 meto-hero-swirl opacity-80" />
+              <div aria-hidden className="absolute inset-0 bg-gradient-to-l from-black/35 via-black/15 to-black/25" />
+
+              <div className="relative z-10 flex flex-col sm:flex-row items-center justify-between gap-5 sm:gap-8 px-5 py-6 sm:px-8 sm:py-7">
+                <div className="flex-1 text-center sm:text-right space-y-2.5 max-w-2xl order-2 sm:order-1">
+                  <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-white/20 backdrop-blur-md border border-white/30 px-2.5 py-0.5 text-[10px] sm:text-xs font-bold text-white">
+                      <Zap className="h-3 w-3 fill-current" />
+                      أسعار الجملة للتاجر (USD)
+                    </span>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-black/25 backdrop-blur-md border border-white/20 px-2.5 py-0.5 text-[10px] sm:text-xs font-semibold text-white/95">
+                      {activeGame.publisher}
+                    </span>
+                    {gamePackages.length > 0 && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-white/15 backdrop-blur-md border border-white/25 px-2.5 py-0.5 text-[10px] sm:text-xs font-bold text-white font-mono">
+                        {gamePackages.length} باقة متاحة
+                      </span>
+                    )}
+                  </div>
+                  <h2 className="text-2xl sm:text-4xl font-black tracking-tight drop-shadow-sm">{activeGame.name}</h2>
+                  <p className="text-xs sm:text-sm text-white/90 leading-relaxed max-w-xl mx-auto sm:mx-0">
+                    {activeGame.description}
+                  </p>
+                </div>
+
+                <div className="relative shrink-0 order-1 sm:order-2">
+                  <div aria-hidden className="absolute -inset-2 rounded-3xl bg-white/20 blur-xl opacity-60 pointer-events-none" />
+                  <div className="relative w-32 h-40 sm:w-40 sm:h-48 md:w-44 md:h-52 overflow-hidden rounded-2xl border-2 border-white/40 bg-black/20 shadow-2xl shadow-black/40">
+                    <img
+                      src={activeGame.coverImage}
+                      alt={activeGame.name}
+                      className="h-full w-full object-cover object-[center_20%]"
+                    />
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* Packages Controls: Title + Search + Grid/List Toggle */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 className="text-base sm:text-xl font-bold text-foreground">
+                  باقات {activeGame.name}{" "}
+                  <span className="text-xs text-rose-400 font-mono">({pkgs.length})</span>
+                </h3>
+                <p className="text-[11px] text-muted-foreground">
+                  سعر الجملة بالدولار الصافي (USD) مع الخصم الفوري من محفظتك
+                </p>
+              </div>
+              <div className="flex items-center gap-2 w-full sm:w-auto">
+                <div className="relative flex-1 sm:w-60">
+                  <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
+                  <input
+                    value={pkgSearch}
+                    onChange={(e) => setPkgSearch(e.target.value)}
+                    placeholder="ابحث عن باقة..."
+                    className="w-full rounded-xl border border-slate-800 bg-slate-900/90 pr-8 pl-8 py-2 text-xs text-foreground focus:border-rose-400 outline-none"
+                  />
+                  {pkgSearch && (
+                    <button
+                      onClick={() => setPkgSearch("")}
+                      aria-label="مسح البحث"
+                      className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+                <div className="flex items-center rounded-xl border border-slate-800 bg-slate-900/90 p-1 shrink-0">
+                  <button
+                    onClick={() => setViewMode("grid")}
+                    aria-label="عرض شبكة"
+                    className={`p-1.5 rounded-lg ${viewMode === "grid" ? "bg-rose-500/25 text-rose-300" : "text-slate-400"}`}
+                  >
+                    <LayoutGrid className="h-4 w-4" />
+                  </button>
+                  <button
+                    onClick={() => setViewMode("list")}
+                    aria-label="عرض قائمة"
+                    className={`p-1.5 rounded-lg ${viewMode === "list" ? "bg-rose-500/25 text-rose-300" : "text-slate-400"}`}
+                  >
+                    <List className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Category Filter Pills */}
+            <div className="meto-scroll-fade flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+              {merchantCategories.map((cat) => {
+                const Icon = cat.icon;
+                const active = selectedCategory === cat.id;
+                return (
+                  <button
+                    key={cat.id}
+                    onClick={() => setSelectedCategory(cat.id)}
+                    className={`flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all ${
+                      active
+                        ? "bg-rose-500/20 text-rose-300 border border-rose-500/50"
+                        : "border border-slate-800 bg-slate-900/70 text-slate-400 hover:text-slate-200"
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5" />
+                    <span>{cat.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Server / Region Filter Pills */}
+            {availableRegions.length > 0 && (
+              <div className="meto-scroll-fade flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+                <span className="text-[11px] text-muted-foreground shrink-0 pl-1">السيرفر / المنطقة:</span>
+                {availableRegions.map(([reg, cnt]) => {
+                  const active = effectivePkgRegion === reg;
+                  return (
+                    <button
+                      key={reg}
+                      onClick={() => {
+                        setSelectedPkgRegion(reg);
+                        store.setPlayer({ ...store.player, region: reg });
+                      }}
+                      className={`flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold uppercase transition-all ${
+                        active
+                          ? "bg-primary text-primary-foreground border border-primary shadow-sm"
+                          : "border border-border bg-card text-muted-foreground hover:text-foreground hover:border-primary/40"
+                      }`}
+                    >
+                      <span>{getServerLabel(reg, selectedGameId)}</span>
+                      <span className="text-[10px] opacity-75 font-mono">({cnt})</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Packages Grid / List with 3D Icons + Wholesale USD & EGP Pricing */}
+            {viewMode === "list" ? (
+              <div className="space-y-2">
+                {pkgs.map((p, idx) => {
+                  const prices = getMerchantPrices(p);
+                  const pkgRawReg = (Array.isArray(p.regions) && p.regions[0]) || "";
+                  const pkgRegion = pkgRawReg && pkgRawReg !== "global" ? pkgRawReg : effectivePkgRegion;
+                  return (
+                    <div
+                      key={p.id}
+                      style={{ animationDelay: `${Math.min(idx, 10) * 25}ms` }}
+                      className="animate-meto-card flex items-center justify-between gap-2 p-3 rounded-2xl border border-border bg-card hover:border-primary/40 hover:-translate-y-0.5 hover:shadow-[var(--shadow-card)] transition-all duration-200"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <GamePackageIcon
+                          category={p.category}
+                          diamonds={p.diamonds}
+                          bonusDiamonds={p.bonusDiamonds ?? 0}
+                          gameId={p.gameId || selectedGameId}
+                          currencyName={p.currencyName || activeGame.currency}
+                          size="sm"
+                        />
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="font-bold text-foreground text-xs sm:text-sm truncate">{p.name}</span>
+                            {Boolean(p.raw?.["is_composite"]) && (
+                              <span className="rounded-md bg-violet-500/15 text-violet-600 dark:text-violet-300 px-1.5 py-0.5 text-[9px] font-bold">
+                                مجمعة
+                              </span>
+                            )}
+                            {prices.isCustom && (
+                              <span className="rounded-md bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 px-1.5 py-0.5 text-[9px] font-bold">
+                                سعر خاص
+                              </span>
+                            )}
+                            <span className="rounded bg-muted text-muted-foreground border border-border px-1.5 py-0.5 text-[9px] font-mono uppercase font-bold">
+                              {pkgRegion}
+                            </span>
+                          </div>
+                          <div className="text-[11px] text-muted-foreground">
+                            {p.bonusDiamonds
+                              ? `${p.diamonds} + ${p.bonusDiamonds} إضافي`
+                              : p.diamonds
+                                ? `${p.diamonds} ${p.currencyName || activeGame.currency}`
+                                : "باقة رسمية"}
+                          </div>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2.5 shrink-0">
+                        <div className="text-left font-mono">
+                          <div className="text-xs sm:text-sm font-black text-primary" dir="ltr">
+                            ${formatDecimals3(prices.priceUsd)} <span className="text-[10px] font-sans">USD</span>
+                          </div>
+                          <div className="text-[10px] text-muted-foreground">({formatDecimals3(prices.priceEgp)} ج.م)</div>
+                        </div>
+                        <Button
+                          size="sm"
+                          onClick={() => {
+                            store.setPlayer({ ...store.player, region: effectivePkgRegion });
+                            store.addToCart(p);
+                            toast({ title: "أُضيف للسلة", description: p.name });
+                          }}
+                          className="h-8 w-8 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground active:scale-95"
+                        >
+                          <Plus className="w-4 h-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5 sm:gap-3">
+                {pkgs.map((p, idx) => {
+                  const prices = getMerchantPrices(p);
+                  const pkgRawReg = (Array.isArray(p.regions) && p.regions[0]) || "";
+                  const pkgRegion = pkgRawReg && pkgRawReg !== "global" ? pkgRawReg : effectivePkgRegion;
+                  return (
+                    <div
+                      key={p.id}
+                      style={{ animationDelay: `${Math.min(idx, 11) * 25}ms` }}
+                      className="animate-meto-card group relative flex flex-col rounded-2xl border border-border bg-card p-2.5 sm:p-3 transition-all duration-200 hover:-translate-y-1 hover:border-primary/40 hover:shadow-[var(--shadow-card)] active:scale-[0.985]"
+                    >
+                      <div className="relative flex items-center justify-center rounded-xl bg-muted/70 py-3 sm:py-4">
+                        <GamePackageIcon
+                          category={p.category}
+                          diamonds={p.diamonds}
+                          bonusDiamonds={p.bonusDiamonds ?? 0}
+                          gameId={p.gameId || selectedGameId}
+                          currencyName={p.currencyName || activeGame.currency}
+                          size="lg"
+                          className="transition-transform duration-300 group-hover:scale-110"
+                        />
+                        <span className="absolute top-1.5 left-1.5 rounded-md bg-card/90 border border-border px-1.5 py-0.5 text-[9px] font-mono uppercase font-bold text-muted-foreground">
+                          {pkgRegion}
+                        </span>
+                        <div className="absolute top-1.5 right-1.5 flex flex-col items-end gap-1">
+                          {p.category === "weekly_pass" && (
+                            <span className="rounded-md bg-amber-500/15 text-amber-700 dark:text-amber-300 px-1.5 py-0.5 text-[9px] font-bold">
+                              بطاقة
+                            </span>
+                          )}
+                          {p.category === "double_diamonds" && (
+                            <span className="rounded-md bg-rose-500/15 text-rose-700 dark:text-rose-300 px-1.5 py-0.5 text-[9px] font-bold">
+                              2x
+                            </span>
+                          )}
+                          {Boolean(p.raw?.["is_composite"]) && (
+                            <span className="rounded-md bg-violet-500/15 text-violet-700 dark:text-violet-300 px-1.5 py-0.5 text-[9px] font-bold">
+                              مجمعة
+                            </span>
+                          )}
+                          {prices.isCustom && (
+                            <span className="rounded-md bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 px-1.5 py-0.5 text-[9px] font-bold">
+                              سعر خاص
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="mt-2.5 flex-1 text-center">
+                        <h4 className="font-bold text-foreground text-xs sm:text-sm line-clamp-2 min-h-[2.25rem] leading-snug">
+                          {p.name}
+                        </h4>
+                        <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-0.5">
+                          {p.bonusDiamonds
+                            ? `${p.diamonds} + ${p.bonusDiamonds} إضافي`
+                            : p.diamonds
+                              ? `${p.diamonds} ${p.currencyName || activeGame.currency}`
+                              : "باقة رسمية"}
+                        </p>
+                      </div>
+
+                      <div className="mt-2.5 flex items-end justify-between gap-2">
+                        <div className="font-mono leading-tight">
+                          <div className="font-black text-sm sm:text-base text-primary" dir="ltr">
+                            ${formatDecimals3(prices.priceUsd)}
+                            <span className="ms-0.5 text-[9px] text-muted-foreground font-sans font-semibold">USD</span>
+                          </div>
+                          <div className="text-[10px] text-muted-foreground">({formatDecimals3(prices.priceEgp)} ج.م)</div>
+                        </div>
+                        <Button
+                          size="sm"
+                          onClick={() => {
+                            store.setPlayer({ ...store.player, region: effectivePkgRegion });
+                            store.addToCart(p);
+                            toast({ title: "أُضيف للسلة", description: p.name });
+                          }}
+                          aria-label={`إضافة ${p.name}`}
+                          className="h-8 w-8 sm:w-auto sm:px-3 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground active:scale-95 gap-1 shrink-0"
+                        >
+                          <Plus className="w-4 h-4" />
+                          <span className="hidden sm:inline text-xs font-bold">أضف</span>
+                        </Button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {pkgs.length === 0 && (
+              <div className="rounded-2xl border border-border bg-card p-8 text-center text-xs sm:text-sm text-muted-foreground">
+                لا توجد باقات متاحة حالياً للعبة {activeGame.name}.
+              </div>
+            )}
+          </div>
         ) : (
           <>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-card px-4 py-3">
@@ -637,177 +1059,18 @@ function MerchantPage() {
               </div>
             </ScrollReveal>
 
-            <ScrollReveal delayMs={70}>
-              <div id="merchant-packages" className="rounded-2xl border border-slate-800 bg-card p-4 space-y-4 scroll-mt-20">
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-                  <h2 className="font-bold flex items-center gap-2 text-sm sm:text-base">
-                    <Package className="w-4 h-4 text-rose-400" /> باقات الشحن بأسعار التاجر
-                  </h2>
-                  <div className="relative w-full md:w-64">
-                    <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
-                    <input
-                      value={pkgSearch}
-                      onChange={(e) => setPkgSearch(e.target.value)}
-                      placeholder="ابحث بالاسم أو الكود..."
-                      className="w-full rounded-xl border border-slate-700 bg-slate-900/90 pr-8 pl-3 py-2 text-xs text-foreground focus:border-rose-400 outline-none"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  {MERCHANT_GAMES.map((g) => {
-                    const active = selectedGameId === g.id;
-                    const servers = getGameServers(g.id);
-                    const serverSummary = servers.slice(0, 3).map((s) => s.code.toUpperCase()).join(" / ") + (servers.length > 3 ? "..." : "");
-                    return (
-                      <button
-                        key={g.id}
-                        onClick={() => {
-                          setSelectedGameId(g.id);
-                          const defReg = servers[0]?.code || "global";
-                          setSelectedPkgRegion(defReg);
-                          store.setPlayer({ ...store.player, region: defReg });
-                        }}
-                        className={`flex flex-col justify-between gap-2 rounded-xl border p-2.5 sm:p-3 text-xs font-bold transition-all ${active
-                          ? "border-rose-500 bg-rose-500/20 text-rose-200 shadow-sm"
-                          : "border-slate-800 bg-slate-900/60 text-slate-400 hover:text-slate-200"
-                          }`}
-                      >
-                        <div className="flex items-center justify-between w-full">
-                          <span className="flex items-center gap-1.5 truncate">
-                            <Gamepad2 className="w-3.5 h-3.5 shrink-0 text-rose-400" />
-                            <span className="truncate">{g.label}</span>
-                          </span>
-                          <span className="font-mono text-[11px] rounded bg-slate-950/70 px-1.5 py-0.5 text-cyan-300">
-                            {gameCounts[g.id] ?? 0}
-                          </span>
-                        </div>
-                        <div className="flex items-center justify-between w-full pt-1 border-t border-slate-800/60 text-[10px]">
-                          <span className="text-slate-400 font-normal">السيرفرات:</span>
-                          <span className="font-mono font-bold text-amber-300 uppercase">{serverSummary}</span>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <div className="flex flex-col gap-2 rounded-xl border border-rose-500/25 bg-rose-950/20 p-3">
-                  <div className="flex items-center justify-between flex-wrap gap-2">
-                    <div className="flex items-center gap-1.5 text-xs text-rose-200 font-semibold">
-                      <Globe className="w-3.5 h-3.5 text-rose-400 shrink-0" />
-                      <span>اختر سيرفر / منطقة الشحن (Server Region):</span>
-                    </div>
-                    <span className="text-[11px] font-mono text-cyan-300 uppercase font-bold">
-                      السيرفر النشط: {getServerLabel(effectivePkgRegion, selectedGameId)}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
-                    {gameServersList.map((srv) => {
-                      const active = effectivePkgRegion === srv.code.toLowerCase();
-                      const pkgCount = gamePackages.filter((p) => {
-                        const regs = Array.isArray(p.regions) && p.regions.length
-                          ? p.regions.map((r) => String(r).toLowerCase())
-                          : ["global"];
-                        return regs.includes(srv.code.toLowerCase()) || regs.includes("global");
-                      }).length;
-                      return (
-                        <button
-                          key={srv.code}
-                          onClick={() => {
-                            setSelectedPkgRegion(srv.code);
-                            store.setPlayer({ ...store.player, region: srv.code });
-                          }}
-                          className={`flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all ${
-                            active
-                              ? "bg-rose-600 text-white shadow-md shadow-rose-500/30 border border-rose-400"
-                              : "border border-slate-800 bg-slate-900/80 text-slate-300 hover:bg-slate-800 hover:text-white"
-                          }`}
-                        >
-                          <span>{srv.labelAr}</span>
-                          <span className={`text-[10px] font-mono px-1 rounded ${active ? "bg-rose-800 text-rose-100" : "bg-slate-950 text-slate-400"}`}>
-                            ({pkgCount})
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-                  {pkgs.map((p, idx) => {
-                    const prices = getMerchantPrices(p);
-                    const pkgRawReg = (Array.isArray(p.regions) && p.regions[0]) || "";
-                    const pkgRegion = pkgRawReg && pkgRawReg !== "global" ? pkgRawReg : effectivePkgRegion;
-                    return (
-                      <div
-                        key={p.id}
-                        style={{ animationDelay: `${Math.min(idx, 11) * 25}ms` }}
-                        className="animate-meto-card flex items-center justify-between gap-2.5 rounded-xl border border-slate-800 bg-slate-900/40 hover:border-rose-500/45 hover:-translate-y-0.5 hover:shadow-md hover:shadow-rose-500/10 p-3 transition-all duration-200"
-                      >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <GamePackageIcon
-                            category={p.category}
-                            diamonds={p.diamonds}
-                            bonusDiamonds={p.bonusDiamonds ?? 0}
-                            gameId={p.gameId || selectedGameId}
-                            currencyName={p.currencyName ?? undefined}
-                            size="sm"
-                          />
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
-                              <span className="text-xs sm:text-sm font-semibold text-foreground truncate">{p.name}</span>
-                              <span className="rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 px-1.5 py-0.2 text-[9px] font-semibold shrink-0">
-                                {getServerLabel(pkgRegion, p.gameId || selectedGameId)}
-                              </span>
-                              {Boolean(p.raw?.["is_composite"]) && (
-                                <span className="rounded bg-rose-500/20 text-rose-300 border border-rose-500/30 px-1 py-0.2 text-[9px] font-bold shrink-0">
-                                  مجمعة
-                                </span>
-                              )}
-                            </div>
-                            <div className="text-[11px] text-slate-400 font-mono mt-0.5 flex items-center gap-2">
-                              <span>سيرفر: <strong className="text-slate-300">{getServerLabel(pkgRegion, p.gameId || selectedGameId)}</strong></span>
-                              {p.diamonds > 0 && (
-                                <>
-                                  <span className="text-slate-600">•</span>
-                                  <span className="text-slate-300 font-bold">{p.diamonds} ماسة</span>
-                                </>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-2 shrink-0">
-                          <div className="text-left font-mono">
-                            <div className="text-[10px] text-slate-400">سعر الجملة:</div>
-                            <div className="text-xs sm:text-sm font-extrabold text-rose-300 flex items-center justify-end gap-1">
-                              <span>${formatDecimals3(prices.priceUsd)}</span>
-                              <span className="text-[10px] text-rose-400 font-sans">USD</span>
-                            </div>
-                            <div className="text-[10px] text-slate-400">
-                              ({formatDecimals3(prices.priceEgp)} ج.م)
-                            </div>
-                          </div>
-                          <Button
-                            size="sm"
-                            className="h-8 w-8 p-0 bg-rose-600 hover:bg-rose-500 text-white"
-                            onClick={() => {
-                              store.setPlayer({ ...store.player, region: effectivePkgRegion });
-                              store.addToCart(p);
-                            }}
-                          >
-                            <Plus className="w-4 h-4" />
-                          </Button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                  {pkgs.length === 0 && (
-                    <div className="col-span-full py-6 text-center text-xs text-slate-400">
-                      لا توجد باقات متاحة حالياً لهذه اللعبة. قم بتحديث الباقات من لوحة الإدارة.
-                    </div>
-                  )}
-                </div>
+            <ScrollReveal delayMs={60}>
+              <div id="merchant-packages" className="scroll-mt-20">
+                <GamesSection
+                  games={allGames}
+                  onSelectGame={openMerchantGame}
+                  packageCounts={gameCounts}
+                />
               </div>
+            </ScrollReveal>
+
+            <ScrollReveal delayMs={70}>
+              <ServicesHubSection />
             </ScrollReveal>
 
             <ScrollReveal delayMs={75}>
@@ -950,7 +1213,7 @@ function MerchantPage() {
         )}
       </main>
 
-      {authed && <MerchantBottomNav />}
+      {authed && <MerchantBottomNav onNavigate={() => setActiveGameId(null)} />}
 
       {authed && store.cart.length > 0 && (
         <div className="fixed bottom-[76px] md:bottom-4 inset-x-3 sm:inset-x-6 z-40 mx-auto max-w-3xl">

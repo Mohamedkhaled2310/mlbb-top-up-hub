@@ -13,7 +13,7 @@ const SECTIONS = [
  * Mobile-only bottom navigation for the merchant portal (B2B app feel).
  * Each tab scrolls to its section; the active tab follows the scroll position.
  */
-export function MerchantBottomNav() {
+export function MerchantBottomNav({ onNavigate }: { onNavigate?: (sectionId: string) => void } = {}) {
   const [active, setActive] = useState<string>(SECTIONS[0].id);
 
   useEffect(() => {
@@ -32,7 +32,10 @@ export function MerchantBottomNav() {
 
   const goTo = (id: string) => {
     setActive(id);
-    document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    onNavigate?.(id);
+    setTimeout(() => {
+      document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 40);
   };
 
   return (

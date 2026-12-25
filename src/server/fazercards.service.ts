@@ -894,20 +894,21 @@ export class FazerCardsService {
   private static classifyCategoryToSupportedGame(
     categoryId: string,
     name: string,
-  ): string | null {
+  ): "mlbb" | "pubg" | "freefire" | "hok" | null {
     const id = categoryId.toLowerCase().trim();
     const label = `${categoryId} ${name}`.toLowerCase();
     if (!id) return null;
 
-    // Preserve existing MLBB & PUBG duplicate/noisy exclusions untouched
+    // Exclude spin-off / unrelated / noisy bulk duplicate catalogs
     if (
+      id.includes("adventure") ||
+      id.includes("new_state") ||
+      id.includes("magic_chess") ||
       id === "mobile_legends_exclusive" ||
       id === "mobile_legends_special" ||
       id === "pubg_mobile_fast" ||
       id === "pubg_mobile_manual" ||
-      id === "pubg_mobile_reserve" ||
-      (id.startsWith("mobile_legends") && id.includes("adventure")) ||
-      (id.startsWith("pubg") && id.includes("new_state"))
+      id === "pubg_mobile_reserve"
     ) {
       return null;
     }
@@ -939,18 +940,7 @@ export class FazerCardsService {
     if (id === "honor_of_kings" || id.startsWith("honor_of_kings") || label.includes("honor of kings")) {
       return "hok";
     }
-
-    // Dynamically accept ALL other top-up games from FazerCards API!
-    // Strip known trailing region suffixes so regional variants group cleanly under one gameId.
-    let slug = id.replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
-    const suffixes = Object.keys(REGION_FROM_CATEGORY_SUFFIX).sort((a, b) => b.length - a.length);
-    for (const suffix of suffixes) {
-      if (slug.endsWith(`_${suffix}`) && slug.length > suffix.length + 2) {
-        slug = slug.slice(0, -(suffix.length + 1));
-        break;
-      }
-    }
-    return slug || null;
+    return null;
   }
 
   private static inferRegionFromCategory(categoryId?: string): string[] | null {

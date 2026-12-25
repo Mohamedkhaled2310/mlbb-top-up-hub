@@ -443,45 +443,55 @@ function GamePackagesPage() {
           </nav>
         </div>
 
-        {/* Dedicated Game Banner */}
+        {/* Dedicated Game Banner — centered portrait showcase + clean info */}
         <section
           className="relative overflow-hidden rounded-3xl text-white shadow-xl animate-meto-enter"
           style={{ background: activeGame.bannerGradient }}
         >
-          <div aria-hidden className="absolute inset-0 meto-hero-swirl opacity-85" />
-          <img
-            src={activeGame.coverImage}
-            alt=""
-            aria-hidden
-            className="absolute inset-y-0 left-0 h-full w-[58%] sm:w-[44%] md:w-[38%] object-cover object-top opacity-45 sm:opacity-85"
-            style={{
-              WebkitMaskImage: "linear-gradient(to right, #000 50%, transparent 100%)",
-              maskImage: "linear-gradient(to right, #000 50%, transparent 100%)",
-            }}
-          />
+          <div aria-hidden className="absolute inset-0 meto-hero-swirl opacity-80" />
           <div
             aria-hidden
-            className="absolute inset-0 bg-gradient-to-l from-black/55 via-black/25 to-transparent"
+            className="absolute inset-0 bg-gradient-to-l from-black/35 via-black/15 to-black/25"
           />
 
-          <div className="relative z-10 px-5 py-6 sm:px-8 sm:py-8 max-w-2xl text-right space-y-2.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1 rounded-full bg-white/20 backdrop-blur-md border border-white/30 px-2.5 py-0.5 text-[10px] sm:text-xs font-bold text-white">
-                <Zap className="h-3 w-3 fill-current" />
-                {activeGame.statusText}
-              </span>
-              <span className="inline-flex items-center gap-1 rounded-full bg-black/25 backdrop-blur-md border border-white/20 px-2.5 py-0.5 text-[10px] sm:text-xs font-semibold text-white/95">
-                {activeGame.publisher}
-              </span>
-              {gamePackages.length > 0 && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-white/15 backdrop-blur-md border border-white/25 px-2.5 py-0.5 text-[10px] sm:text-xs font-bold text-white font-mono">
-                  {gamePackages.length} باقة متاحة
+          <div className="relative z-10 flex flex-col sm:flex-row items-center justify-between gap-5 sm:gap-8 px-5 py-6 sm:px-8 sm:py-7">
+            {/* Game details */}
+            <div className="flex-1 text-center sm:text-right space-y-2.5 max-w-2xl order-2 sm:order-1">
+              <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                <span className="inline-flex items-center gap-1 rounded-full bg-white/20 backdrop-blur-md border border-white/30 px-2.5 py-0.5 text-[10px] sm:text-xs font-bold text-white">
+                  <Zap className="h-3 w-3 fill-current" />
+                  {activeGame.statusText}
                 </span>
-              )}
+                <span className="inline-flex items-center gap-1 rounded-full bg-black/25 backdrop-blur-md border border-white/20 px-2.5 py-0.5 text-[10px] sm:text-xs font-semibold text-white/95">
+                  {activeGame.publisher}
+                </span>
+                {gamePackages.length > 0 && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-white/15 backdrop-blur-md border border-white/25 px-2.5 py-0.5 text-[10px] sm:text-xs font-bold text-white font-mono">
+                    {gamePackages.length} باقة متاحة
+                  </span>
+                )}
+              </div>
+
+              <h1 className="text-2xl sm:text-4xl font-black tracking-tight drop-shadow-sm">{activeGame.name}</h1>
+              <p className="text-xs sm:text-sm text-white/90 leading-relaxed max-w-xl mx-auto sm:mx-0">
+                {activeGame.description}
+              </p>
             </div>
 
-            <h1 className="text-2xl sm:text-4xl font-black tracking-tight drop-shadow-sm">{activeGame.name}</h1>
-            <p className="text-xs sm:text-sm text-white/85 leading-relaxed max-w-xl">{activeGame.description}</p>
+            {/* Centered, clearly visible character portrait card */}
+            <div className="relative shrink-0 order-1 sm:order-2">
+              <div
+                aria-hidden
+                className="absolute -inset-2 rounded-3xl bg-white/20 blur-xl opacity-60 pointer-events-none"
+              />
+              <div className="relative w-32 h-40 sm:w-40 sm:h-48 md:w-44 md:h-52 overflow-hidden rounded-2xl border-2 border-white/40 bg-black/20 shadow-2xl shadow-black/40">
+                <img
+                  src={activeGame.coverImage}
+                  alt={activeGame.name}
+                  className="h-full w-full object-cover object-[center_20%]"
+                />
+              </div>
+            </div>
           </div>
         </section>
 
