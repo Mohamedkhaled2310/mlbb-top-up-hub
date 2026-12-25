@@ -48,6 +48,8 @@ import {
 } from "../../lib/api-client";
 import serviceGiftcardImg from "../../assets/icons/service-giftcard.webp";
 import genericGemsImg from "../../assets/icons/generic-gems.webp";
+import mlbbWeeklyPassImg from "../../assets/icons/mlbb-weekly-pass.webp";
+import hokTokensImg from "../../assets/icons/hok-tokens.webp";
 
 export const Route = createFileRoute("/services/$serviceId")({
   head: ({ params }) => {
@@ -198,25 +200,25 @@ function ServiceDetailPage() {
 
         {/* Service Hero Banner */}
         <section
-          className="relative overflow-hidden rounded-3xl text-white shadow-xl animate-meto-enter px-5 py-6 sm:px-8 sm:py-8"
+          className="relative overflow-hidden rounded-3xl text-white shadow-xl animate-meto-enter px-5 py-6 sm:px-8 sm:py-7"
           style={{ background: service.gradient }}
         >
           <div aria-hidden className="absolute inset-0 meto-hero-swirl opacity-80" />
-          <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-start gap-4 max-w-2xl">
-              <div className="h-14 w-14 shrink-0 rounded-2xl bg-white/15 backdrop-blur-md border border-white/25 flex items-center justify-center shadow-lg">
-                <ServiceIcon className="h-7 w-7 text-white" />
+          <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+            <div className="flex items-center gap-4 max-w-2xl">
+              <div className="h-20 w-20 sm:h-24 sm:w-24 shrink-0 overflow-hidden rounded-2xl border-2 border-white/35 bg-black/25 shadow-2xl shadow-black/35">
+                <img src={service.coverImage} alt={service.title} className="h-full w-full object-cover" />
               </div>
               <div className="space-y-1.5">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-white/20 backdrop-blur-md border border-white/30 px-2.5 py-0.5 text-[11px] font-bold text-white">
-                  <Sparkles className="h-3 w-3" />
+                  <ServiceIcon className="h-3 w-3" />
                   {service.badge}
                 </span>
                 <h1 className="text-xl sm:text-3xl font-black tracking-tight">{service.title}</h1>
                 <p className="text-xs sm:text-sm text-white/85 leading-relaxed">{service.subtitle}</p>
               </div>
             </div>
-            <div className="inline-flex items-center gap-2 rounded-xl bg-black/25 border border-white/20 px-3.5 py-2 text-xs font-bold self-start sm:self-center">
+            <div className="inline-flex items-center gap-2 rounded-xl bg-black/25 border border-white/20 px-3.5 py-2 text-xs font-bold self-start sm:self-center shrink-0">
               <ShieldCheck className="h-4 w-4 text-emerald-300" />
               <span>{isMerchant ? "شراء فوري من محفظة التاجر" : "طلب سريع عبر واتساب"}</span>
             </div>
@@ -437,6 +439,11 @@ function TelegramServicePanel({ getPriceDisplay, onOrder, submitting }: PanelPro
                           : "border-border bg-muted/40 hover:border-sky-500/40"
                       }`}
                     >
+                      <img
+                        src={hokTokensImg}
+                        alt=""
+                        className="h-10 w-10 mx-auto mb-1.5 rounded-xl object-cover ring-1 ring-white/15 shadow-sm"
+                      />
                       <div className="font-mono font-black text-sm text-foreground flex items-center justify-center gap-1">
                         <Star className="h-3.5 w-3.5 text-amber-400 fill-amber-400" />
                         {preset.quantity}
@@ -508,9 +515,19 @@ function TelegramServicePanel({ getPriceDisplay, onOrder, submitting }: PanelPro
                         : "border-border bg-muted/40 hover:border-purple-500/40"
                     }`}
                   >
-                    <div className="flex items-center justify-between">
-                      <span className="font-black text-base text-foreground">اشتراك {pl.months} أشهر</span>
-                      <Crown className="h-5 w-5 text-purple-400" />
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-3">
+                        <img
+                          src={mlbbWeeklyPassImg}
+                          alt=""
+                          className="h-12 w-12 rounded-xl object-cover ring-1 ring-white/15 shadow-md shrink-0"
+                        />
+                        <div>
+                          <span className="font-black text-base text-foreground block">اشتراك {pl.months} أشهر</span>
+                          <span className="text-[11px] text-muted-foreground">Telegram Premium الرسمي</span>
+                        </div>
+                      </div>
+                      <Crown className="h-5 w-5 text-purple-400 shrink-0" />
                     </div>
                     <div className="mt-2 font-mono font-black text-lg text-primary">
                       {p.primary} <span className="text-xs font-sans text-muted-foreground">{p.unit}</span>
@@ -630,6 +647,9 @@ function GiftCardsServicePanel({ getPriceDisplay, onOrder, submitting }: PanelPr
                     <img
                       src={selectedCat.imageurl || serviceGiftcardImg}
                       alt={o.name}
+                      onError={(e) => {
+                        if (e.currentTarget.src !== serviceGiftcardImg) e.currentTarget.src = serviceGiftcardImg;
+                      }}
                       className="h-20 w-20 mx-auto rounded-xl object-cover ring-1 ring-border shadow-md"
                     />
                     <h3 className="font-bold text-xs sm:text-sm line-clamp-2">{o.name}</h3>
@@ -695,6 +715,9 @@ function GiftCardsServicePanel({ getPriceDisplay, onOrder, submitting }: PanelPr
                 src={cat.imageurl || serviceGiftcardImg}
                 alt={cat.name}
                 loading="lazy"
+                onError={(e) => {
+                  if (e.currentTarget.src !== serviceGiftcardImg) e.currentTarget.src = serviceGiftcardImg;
+                }}
                 className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
               />
             </div>
@@ -795,12 +818,22 @@ function GameKeysServicePanel({ getPriceDisplay, onOrder, submitting }: PanelPro
                 return (
                   <div
                     key={o.key_id}
-                    className="rounded-2xl border border-border bg-card p-4 flex items-center justify-between gap-3"
+                    className="rounded-2xl border border-border bg-card p-3.5 flex items-center justify-between gap-3"
                   >
-                    <div className="min-w-0">
-                      <div className="font-bold text-sm truncate">{o.name}</div>
-                      <div className="text-[11px] text-muted-foreground mt-0.5 uppercase font-mono">
-                        {details.platform} • {details.region}
+                    <div className="flex items-center gap-3 min-w-0">
+                      <img
+                        src={details.imageurl || genericGemsImg}
+                        alt={o.name}
+                        onError={(e) => {
+                          if (e.currentTarget.src !== genericGemsImg) e.currentTarget.src = genericGemsImg;
+                        }}
+                        className="h-12 w-12 rounded-xl object-cover ring-1 ring-border shadow-sm shrink-0"
+                      />
+                      <div className="min-w-0">
+                        <div className="font-bold text-sm truncate">{o.name}</div>
+                        <div className="text-[11px] text-muted-foreground mt-0.5 uppercase font-mono">
+                          {details.platform} • {details.region}
+                        </div>
                       </div>
                     </div>
                     <div className="flex items-center gap-2.5 shrink-0">
@@ -859,6 +892,9 @@ function GameKeysServicePanel({ getPriceDisplay, onOrder, submitting }: PanelPro
                 src={g.imageurl || genericGemsImg}
                 alt={g.name}
                 loading="lazy"
+                onError={(e) => {
+                  if (e.currentTarget.src !== genericGemsImg) e.currentTarget.src = genericGemsImg;
+                }}
                 className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
               />
             </div>
@@ -1079,14 +1115,23 @@ function SteamGiftsServicePanel({ getPriceDisplay, onOrder, submitting }: PanelP
   if (selectedGame) {
     return (
       <div className="space-y-4">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center justify-between gap-3 flex-wrap">
           <button
             onClick={() => setSelectedGame(null)}
             className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-1.5 text-xs font-bold hover:border-primary/50"
           >
             <ArrowRight className="h-3.5 w-3.5" /> العودة لكل الألعاب
           </button>
-          <span className="font-black text-sm sm:text-base">{selectedGame.name}</span>
+          <div className="flex items-center gap-2.5">
+            {selectedGame.imageurl && (
+              <img
+                src={selectedGame.imageurl}
+                alt={selectedGame.name}
+                className="h-10 w-20 rounded-lg object-cover ring-1 ring-border shadow-sm"
+              />
+            )}
+            <span className="font-black text-sm sm:text-base">{selectedGame.name}</span>
+          </div>
         </div>
 
         <div className="rounded-2xl border border-border bg-card p-4 space-y-2">
@@ -1296,12 +1341,22 @@ function ManualServicesPanel({ getPriceDisplay, onOrder, submitting }: PanelProp
               return (
                 <div
                   key={it.id}
-                  className="rounded-2xl border border-border bg-card p-4 flex items-center justify-between gap-3"
+                  className="rounded-2xl border border-border bg-card p-3.5 flex items-center justify-between gap-3"
                 >
-                  <div className="min-w-0">
-                    <div className="font-bold text-sm truncate">{it.name}</div>
-                    <div className="font-mono font-black text-sm text-primary mt-1">
-                      {p.primary} <span className="text-[10px] font-sans">{p.unit}</span>
+                  <div className="flex items-center gap-3 min-w-0">
+                    <img
+                      src={offersData.imageurl || selected.imageurl || genericGemsImg}
+                      alt={it.name}
+                      onError={(e) => {
+                        if (e.currentTarget.src !== genericGemsImg) e.currentTarget.src = genericGemsImg;
+                      }}
+                      className="h-12 w-12 rounded-xl object-cover ring-1 ring-border shadow-sm shrink-0"
+                    />
+                    <div className="min-w-0">
+                      <div className="font-bold text-sm truncate">{it.name}</div>
+                      <div className="font-mono font-black text-sm text-primary mt-1">
+                        {p.primary} <span className="text-[10px] font-sans">{p.unit}</span>
+                      </div>
                     </div>
                   </div>
                   <Button
@@ -1345,6 +1400,9 @@ function ManualServicesPanel({ getPriceDisplay, onOrder, submitting }: PanelProp
               src={svc.imageurl || genericGemsImg}
               alt={svc.name}
               loading="lazy"
+              onError={(e) => {
+                if (e.currentTarget.src !== genericGemsImg) e.currentTarget.src = genericGemsImg;
+              }}
               className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
             />
           </div>

@@ -5,6 +5,24 @@ function getFazerBaseUrl(): string {
   return (process.env["FAZER_API_BASE_URL"] || "https://api.fzr.cards/api/v2").replace(/\/+$/, "");
 }
 
+function getFazerOrigin(): string {
+  try {
+    return new URL(getFazerBaseUrl()).origin;
+  } catch {
+    return "https://api.fzr.cards";
+  }
+}
+
+function resolveFazerImageUrl(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const val = raw.trim();
+  if (!val) return null;
+  if (/^https?:\/\//i.test(val)) return val;
+  if (val.startsWith("//")) return `https:${val}`;
+  if (val.startsWith("/")) return `${getFazerOrigin()}${val}`;
+  return `${getFazerOrigin()}/api/v2/media/game-key-covers/${val}`;
+}
+
 function getApiKey(): string {
   return (process.env["FAZER_API_KEY"] || "").trim();
 }
@@ -140,7 +158,7 @@ export class FazerServicesService {
         category_id: String(it.category_id || it.id || ""),
         name: String(it.name || it.title || it.category_id || ""),
         note: it.note ? String(it.note) : null,
-        imageurl: it.imageurl || null,
+        imageurl: resolveFazerImageUrl(it.imageurl),
       })),
       ...(res.error ? { error: res.error } : {}),
     };
@@ -189,7 +207,7 @@ export class FazerServicesService {
       category_id: String(res.data?.category_id || cleanId),
       name: String(res.data?.name || cleanId),
       note: res.data?.note ? String(res.data.note) : null,
-      imageurl: res.data?.imageurl || null,
+      imageurl: resolveFazerImageUrl(res.data?.imageurl),
       offers,
     };
     setCached(cacheKey, payload, 2 * 60 * 1000);
@@ -218,7 +236,7 @@ export class FazerServicesService {
         platform: it.platform ? String(it.platform) : "pc",
         region_restriction: Boolean(it.region_restriction),
         appid: it.appid != null ? Number(it.appid) : null,
-        imageurl: it.imageurl || null,
+        imageurl: resolveFazerImageUrl(it.imageurl),
       })),
       ...(res.error ? { error: res.error } : {}),
     };
@@ -276,7 +294,7 @@ export class FazerServicesService {
       region_restriction: Boolean(res.data?.region_restriction),
       region_restriction_details: regionRestriction,
       appid: res.data?.appid != null ? Number(res.data.appid) : null,
-      imageurl: res.data?.imageurl || null,
+      imageurl: resolveFazerImageUrl(res.data?.imageurl),
       offers,
     };
     setCached(cacheKey, payload, 2 * 60 * 1000);
@@ -470,7 +488,7 @@ export class FazerServicesService {
       name: String(it.name || it.id || ""),
       kind: String(it.kind || "manual_replenishment"),
       chat: Boolean(it.chat),
-      imageurl: it.imageurl || null,
+      imageurl: resolveFazerImageUrl(it.imageurl),
     }));
     const payload = {
       ok: res.ok,
@@ -512,7 +530,7 @@ export class FazerServicesService {
       manual_service_id: cleanId,
       category: res.data?.category || { id: cleanId, name: cleanId, kind: "manual_replenishment", chat: false },
       fields: Array.isArray(res.data?.fields) ? res.data.fields : null,
-      imageurl: res.data?.imageurl || null,
+      imageurl: resolveFazerImageUrl(res.data?.imageurl),
       items,
     };
     setCached(cacheKey, payload, 2 * 60 * 1000);
