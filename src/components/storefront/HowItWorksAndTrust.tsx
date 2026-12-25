@@ -135,38 +135,44 @@ export function HowItWorksSection() {
 
 export function MerchantCtaBanner() {
   return (
-    <section className="meto-shine meto-shine-auto relative overflow-hidden rounded-3xl border border-emerald-500/30 bg-gradient-to-l from-slate-900 via-emerald-950 to-slate-950 p-5 sm:p-8 text-white shadow-xl">
+    <section
+      className="meto-shine meto-shine-auto relative overflow-hidden rounded-3xl border border-emerald-500/35 p-5 sm:p-8 text-white shadow-xl"
+      style={{
+        background:
+          "radial-gradient(110% 140% at 100% 0%, rgba(16, 185, 129, 0.32) 0%, transparent 55%), radial-gradient(90% 120% at 0% 100%, rgba(6, 182, 212, 0.24) 0%, transparent 60%), linear-gradient(125deg, #064e3b 0%, #022c22 48%, #0f172a 100%)",
+      }}
+    >
       <div
         aria-hidden
-        className="pointer-events-none absolute -top-20 -left-20 h-60 w-60 rounded-full bg-emerald-500/20 blur-3xl animate-meto-orb"
+        className="pointer-events-none absolute -top-20 -left-20 h-60 w-60 rounded-full bg-[#10b981]/25 blur-3xl animate-meto-orb"
       />
       <div
         aria-hidden
-        className="pointer-events-none absolute -bottom-24 -right-16 h-64 w-64 rounded-full bg-cyan-500/20 blur-3xl animate-meto-orb"
+        className="pointer-events-none absolute -bottom-24 -right-16 h-64 w-64 rounded-full bg-[#06b6d4]/20 blur-3xl animate-meto-orb"
         style={{ animationDelay: "3s" }}
       />
 
       <div className="relative z-10 flex flex-col lg:flex-row items-center justify-between gap-6">
         <div className="space-y-3 text-center lg:text-right max-w-2xl">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-500/15 px-3 py-1 text-[11px] font-extrabold text-emerald-300">
-            <Crown className="h-3.5 w-3.5" /> برنامج التجار والموزعين المعتمدين
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3 py-1 text-[11px] font-extrabold text-[#a7f3d0] backdrop-blur-sm">
+            <Crown className="h-3.5 w-3.5 text-[#6ee7b7]" /> برنامج التجار والموزعين المعتمدين
           </div>
           <h2 className="text-xl sm:text-3xl font-black tracking-tight text-white">
-            عندك متجر أو صفحة شحن ألعاب؟ <span className="text-emerald-300">اشتغل بأسعار الجملة!</span>
+            عندك متجر أو صفحة شحن ألعاب؟ <span className="text-[#6ee7b7]">اشتغل بأسعار الجملة!</span>
           </h2>
-          <p className="text-xs sm:text-sm text-white/80 leading-relaxed">
+          <p className="text-xs sm:text-sm text-white/85 leading-relaxed">
             افتح حساب تاجر في <span dir="ltr" className="font-bold text-white">METO STORE</span> واستفد من تنفيذ آلي فوري
             على مدار الساعة، أسعار جملة تنافسية، محفظة ذكية، ودعم لجميع الألعاب والبطاقات الرقمية.
           </p>
-          <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2 pt-1 text-[11px] text-emerald-200">
-            <span className="inline-flex items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1">
-              <TrendingUp className="h-3.5 w-3.5 text-emerald-400" /> هوامش ربح ممتازة
+          <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2 pt-1 text-[11px] text-white/95">
+            <span className="inline-flex items-center gap-1 rounded-lg bg-white/15 border border-white/15 px-2.5 py-1">
+              <TrendingUp className="h-3.5 w-3.5 text-[#6ee7b7]" /> هوامش ربح ممتازة
             </span>
-            <span className="inline-flex items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1">
-              <Zap className="h-3.5 w-3.5 text-amber-300" /> تنفيذ آلي 24/7
+            <span className="inline-flex items-center gap-1 rounded-lg bg-white/15 border border-white/15 px-2.5 py-1">
+              <Zap className="h-3.5 w-3.5 text-[#fcd34d]" /> تنفيذ آلي 24/7
             </span>
-            <span className="inline-flex items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1">
-              <ShieldCheck className="h-3.5 w-3.5 text-cyan-300" /> استرداد تلقائي للطلبات الفاشلة
+            <span className="inline-flex items-center gap-1 rounded-lg bg-white/15 border border-white/15 px-2.5 py-1">
+              <ShieldCheck className="h-3.5 w-3.5 text-[#67e8f9]" /> استرداد تلقائي للطلبات الفاشلة
             </span>
           </div>
         </div>
@@ -174,7 +180,7 @@ export function MerchantCtaBanner() {
         <div className="flex flex-col sm:flex-row lg:flex-col gap-2.5 shrink-0 w-full sm:w-auto">
           <Link
             to="/merchant"
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 px-5 py-3 text-xs sm:text-sm font-black text-slate-950 shadow-lg shadow-emerald-500/25 transition-all hover:-translate-y-0.5"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#34d399] hover:bg-[#6ee7b7] px-5 py-3 text-xs sm:text-sm font-black text-[#022c22] shadow-lg shadow-black/25 transition-all hover:-translate-y-0.5"
           >
             <span>دخول بوابة التاجر</span>
             <ArrowLeft className="h-4 w-4" />
@@ -183,9 +189,9 @@ export function MerchantCtaBanner() {
             href="https://wa.me/201070459339?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D9%8B%D8%8C%20%D8%A3%D8%B1%D9%8A%D8%AF%20%D8%AA%D9%81%D8%B9%D9%8A%D9%84%20%D8%AD%D8%B3%D8%A7%D8%A8%20%D8%AA%D8%A7%D8%AC%D8%B1%20%D9%81%D9%8A%20METO%20STORE"
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/25 bg-white/10 hover:bg-white/20 px-5 py-3 text-xs sm:text-sm font-bold text-white backdrop-blur transition-colors"
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/30 bg-white/15 hover:bg-white/25 px-5 py-3 text-xs sm:text-sm font-bold text-white backdrop-blur transition-colors"
           >
-            <MessageCircle className="h-4 w-4 text-emerald-300" />
+            <MessageCircle className="h-4 w-4 text-[#6ee7b7]" />
             <span>اطلب حساب تاجر</span>
           </a>
         </div>
