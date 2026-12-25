@@ -995,6 +995,29 @@ function GamePackagesPage() {
                       </div>
                     )}
                     <div className="p-2.5 sm:p-3 flex flex-col flex-1">
+                      {/* Clean badge bar above the icon — never overlaps the icon on mobile */}
+                      <div className="flex items-center justify-between gap-1 mb-1.5 min-h-[18px]">
+                        <div className="flex items-center gap-1 min-w-0">
+                          {p.category === "weekly_pass" && (
+                            <span className="rounded-md bg-amber-500/15 text-amber-700 dark:text-amber-300 px-1.5 py-0.5 text-[9px] font-bold shrink-0">
+                              بطاقة
+                            </span>
+                          )}
+                          {p.category === "double_diamonds" && (
+                            <span className="rounded-md bg-rose-500/15 text-rose-700 dark:text-rose-300 px-1.5 py-0.5 text-[9px] font-bold shrink-0">
+                              2x
+                            </span>
+                          )}
+                          {Boolean(p.raw?.["is_composite"]) && (
+                            <span className="rounded-md bg-violet-500/15 text-violet-700 dark:text-violet-300 px-1.5 py-0.5 text-[9px] font-bold shrink-0">
+                              مجمعة
+                            </span>
+                          )}
+                        </div>
+                        <span className="rounded-md bg-muted border border-border px-1.5 py-0.5 text-[9px] font-mono uppercase font-bold text-muted-foreground shrink-0">
+                          {pkgRegion}
+                        </span>
+                      </div>
                       <div className="relative flex items-center justify-center rounded-xl bg-muted/70 py-3 sm:py-4">
                         <GamePackageIcon
                           category={p.category}
@@ -1005,26 +1028,6 @@ function GamePackagesPage() {
                           size="lg"
                           className="transition-transform duration-300 group-hover:scale-110"
                         />
-                        <span className="absolute top-1.5 left-1.5 rounded-md bg-card/90 border border-border px-1.5 py-0.5 text-[9px] font-mono uppercase font-bold text-muted-foreground">
-                          {pkgRegion}
-                        </span>
-                        <div className="absolute top-1.5 right-1.5 flex flex-col items-end gap-1">
-                          {p.category === "weekly_pass" && (
-                            <span className="rounded-md bg-amber-500/15 text-amber-700 dark:text-amber-300 px-1.5 py-0.5 text-[9px] font-bold">
-                              بطاقة
-                            </span>
-                          )}
-                          {p.category === "double_diamonds" && (
-                            <span className="rounded-md bg-rose-500/15 text-rose-700 dark:text-rose-300 px-1.5 py-0.5 text-[9px] font-bold">
-                              2x
-                            </span>
-                          )}
-                          {Boolean(p.raw?.["is_composite"]) && (
-                            <span className="rounded-md bg-violet-500/15 text-violet-700 dark:text-violet-300 px-1.5 py-0.5 text-[9px] font-bold">
-                              مجمعة
-                            </span>
-                          )}
-                        </div>
                       </div>
                       <div className="mt-2.5 flex-1 text-center">
                         <h3 className="font-bold text-foreground text-xs sm:text-sm line-clamp-2 min-h-[2.25rem] leading-snug">

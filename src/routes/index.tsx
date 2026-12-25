@@ -19,7 +19,7 @@ import { ScrollReveal } from "../components/ScrollReveal";
 import { OfflineIndicator } from "../components/OfflineIndicator";
 import { PromoTicker } from "../components/storefront/PromoTicker";
 import { QuickSearchSpotlight } from "../components/storefront/QuickSearchSpotlight";
-import { StoreStatsBar, PaymentMethodsStrip } from "../components/storefront/StoreStatsAndPayments";
+import { StoreStatsBar } from "../components/storefront/StoreStatsAndPayments";
 import { HotDealsSection } from "../components/storefront/HotDealsSection";
 import {
   HowItWorksSection,
@@ -327,10 +327,6 @@ function CustomerStorePage() {
 
         <ScrollReveal delayMs={60}>
           <HowItWorksSection />
-        </ScrollReveal>
-
-        <ScrollReveal delayMs={60}>
-          <PaymentMethodsStrip />
         </ScrollReveal>
 
         <ScrollReveal delayMs={60}>

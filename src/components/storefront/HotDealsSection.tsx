@@ -123,14 +123,16 @@ export function HotDealsSection({ packages, getDisplayPrice, onAdd }: HotDealsSe
                     size="lg"
                     className="relative z-10 transition-transform duration-300 group-hover:scale-110"
                   />
-                  {game && (
-                    <span className="absolute bottom-1.5 left-1.5 rounded-md bg-card/90 border border-border px-1.5 py-0.5 text-[9px] font-extrabold text-muted-foreground max-w-[90%] truncate">
-                      {game.bannerTitle}
-                    </span>
-                  )}
                 </Link>
 
-                <div className="mt-2.5 flex-1 text-center space-y-0.5">
+                <div className="mt-2 flex-1 text-center space-y-1">
+                  {game && (
+                    <div className="flex justify-center">
+                      <span className="inline-block rounded-full bg-muted border border-border/80 px-2 py-0.5 text-[9px] sm:text-[10px] font-extrabold text-muted-foreground max-w-full truncate">
+                        {game.bannerTitle}
+                      </span>
+                    </div>
+                  )}
                   <h3 className="text-xs sm:text-[13px] font-bold text-foreground line-clamp-2 min-h-[2.2rem] leading-snug">
                     {pkg.name}
                   </h3>
