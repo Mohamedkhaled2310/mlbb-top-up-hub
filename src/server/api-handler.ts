@@ -1,4 +1,5 @@
 import { FazerCardsService } from "./fazercards.service";
+import { FazerServicesService } from "./fazer-services.service";
 import { checkRateLimit, getClientIp, rateLimitResponse } from "./rate-limit";
 import {
   adminCancelAndRefundOrder,
@@ -568,6 +569,85 @@ export async function handleApiRoute(request: Request): Promise<Response | null>
         const status = msg === "unauthorized" ? 401 : msg === "forbidden" ? 403 : 400;
         return json({ error: msg }, status);
       }
+    }
+  }
+
+  // Additional FazerCards API v2 Services (Gift Cards, Game Keys, Steam Top-Up, Steam Gifts, Telegram, Manual Services)
+  if (path === "/api/services/giftcards" && request.method === "GET") {
+    return json(await FazerServicesService.listGiftCardCategories());
+  }
+  if (path === "/api/services/giftcards/cards" && request.method === "GET") {
+    const categoryId = url.searchParams.get("category_id") || "";
+    return json(await FazerServicesService.listGiftCards(categoryId));
+  }
+  if (path === "/api/services/gamekeys" && request.method === "GET") {
+    return json(await FazerServicesService.listGameKeyCategories());
+  }
+  if (path === "/api/services/gamekeys/keys" && request.method === "GET") {
+    const gameId = url.searchParams.get("game_id") || "";
+    return json(await FazerServicesService.listGameKeys(gameId));
+  }
+  if (path === "/api/services/steam-topup/rates" && request.method === "GET") {
+    return json(await FazerServicesService.getSteamTopupRates());
+  }
+  if (path === "/api/services/steam-topup/check-login" && request.method === "POST") {
+    const body = (await request.json().catch(() => ({}))) as { steamLogin?: string };
+    return json(await FazerServicesService.checkSteamLogin(body.steamLogin || ""));
+  }
+  if (path === "/api/services/steam-gifts/games" && request.method === "GET") {
+    const q = url.searchParams.get("q") || "";
+    const limit = parseInt(url.searchParams.get("limit") || "60", 10);
+    return json(await FazerServicesService.listSteamGiftGames(q, limit));
+  }
+  if (path === "/api/services/steam-gifts/offers" && request.method === "GET") {
+    const appid = url.searchParams.get("appid") || "";
+    return json(await FazerServicesService.getSteamGiftGameOffers(appid));
+  }
+  if (path === "/api/services/telegram/quotes" && request.method === "GET") {
+    return json(await FazerServicesService.getTelegramQuotes());
+  }
+  if (path === "/api/services/manual-services" && request.method === "GET") {
+    return json(await FazerServicesService.listManualServices());
+  }
+  if (path === "/api/services/manual-services/offers" && request.method === "GET") {
+    const id = url.searchParams.get("id") || url.searchParams.get("manual_service_id") || "";
+    return json(await FazerServicesService.listManualServiceOffers(id));
+  }
+  if (path === "/api/services/manual-services/chat" && request.method === "GET") {
+    try {
+      const token = getAuthToken(request);
+      if (!token) return json({ ok: false, error: "unauthorized" }, 401);
+      const orderId = url.searchParams.get("order_id") || "";
+      return json(await FazerServicesService.getManualServiceChat(token, orderId));
+    } catch (e: any) {
+      return json({ ok: false, error: e?.message || "unauthorized" }, 401);
+    }
+  }
+  if (path === "/api/services/manual-services/chat" && request.method === "POST") {
+    try {
+      const token = getAuthToken(request);
+      if (!token) return json({ ok: false, error: "unauthorized" }, 401);
+      const body = (await request.json().catch(() => ({}))) as { order_id?: string; body?: string };
+      return json(await FazerServicesService.sendManualServiceChat(token, body.order_id || "", body.body || ""));
+    } catch (e: any) {
+      return json({ ok: false, error: e?.message || "unauthorized" }, 401);
+    }
+  }
+  if (path === "/api/services/order" && request.method === "POST") {
+    if (!process.env["VITEST"]) {
+      const ip = getClientIp(request);
+      const rl = checkRateLimit(`svc-order:${ip}`, 15, 60_000);
+      if (!rl.allowed) {
+        return rateLimitResponse(rl.retryAfterSeconds, "تم استقبال عدة طلبات متتالية، يرجى الانتظار لحظات.");
+      }
+    }
+    try {
+      const token = getAuthToken(request);
+      const body = await request.json();
+      const result = await FazerServicesService.submitServiceOrder(body, token);
+      return json(result, result.success ? 200 : 400);
+    } catch (e: any) {
+      return json({ success: false, error: e?.message || "Service order failed" }, 500);
     }
   }
 

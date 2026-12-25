@@ -412,3 +412,78 @@ export const adminCreateTransferApi = (token: string, body: Record<string, unkno
   authedPost("/api/admin/finance/transfers/create", token, body);
 export const adminDeleteTransferApi = (token: string, id: string) =>
   authedPost("/api/admin/finance/transfers/delete", token, { id });
+
+// ---------- FazerCards API v2 Additional Services ----------
+export async function getGiftCardCategoriesApi(): Promise<any> {
+  const res = await fetch("/api/services/giftcards", { cache: "no-store" });
+  return await res.json();
+}
+export async function getGiftCardsByCategoryApi(categoryId: string): Promise<any> {
+  const res = await fetch(`/api/services/giftcards/cards?category_id=${encodeURIComponent(categoryId)}`, {
+    cache: "no-store",
+  });
+  return await res.json();
+}
+export async function getGameKeyCategoriesApi(): Promise<any> {
+  const res = await fetch("/api/services/gamekeys", { cache: "no-store" });
+  return await res.json();
+}
+export async function getGameKeysByGameApi(gameId: string): Promise<any> {
+  const res = await fetch(`/api/services/gamekeys/keys?game_id=${encodeURIComponent(gameId)}`, {
+    cache: "no-store",
+  });
+  return await res.json();
+}
+export async function getSteamTopupRatesApi(): Promise<any> {
+  const res = await fetch("/api/services/steam-topup/rates", { cache: "no-store" });
+  return await res.json();
+}
+export async function checkSteamLoginApi(steamLogin: string): Promise<any> {
+  const res = await fetch("/api/services/steam-topup/check-login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ steamLogin }),
+  });
+  return await res.json();
+}
+export async function listSteamGiftGamesApi(q = "", limit = 60): Promise<any> {
+  const sp = new URLSearchParams();
+  if (q.trim()) sp.set("q", q.trim());
+  sp.set("limit", String(limit));
+  const res = await fetch(`/api/services/steam-gifts/games?${sp.toString()}`, { cache: "no-store" });
+  return await res.json();
+}
+export async function getSteamGiftOffersApi(appid: number): Promise<any> {
+  const res = await fetch(`/api/services/steam-gifts/offers?appid=${encodeURIComponent(String(appid))}`, {
+    cache: "no-store",
+  });
+  return await res.json();
+}
+export async function getTelegramQuotesApi(): Promise<any> {
+  const res = await fetch("/api/services/telegram/quotes", { cache: "no-store" });
+  return await res.json();
+}
+export async function listManualServicesApi(): Promise<any> {
+  const res = await fetch("/api/services/manual-services", { cache: "no-store" });
+  return await res.json();
+}
+export async function getManualServiceOffersApi(id: string): Promise<any> {
+  const res = await fetch(`/api/services/manual-services/offers?id=${encodeURIComponent(id)}`, {
+    cache: "no-store",
+  });
+  return await res.json();
+}
+export async function submitServiceOrderApi(
+  serviceType: string,
+  payload: Record<string, unknown>,
+  token?: string | null,
+): Promise<any> {
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (token) headers["Authorization"] = `Bearer ${token}`;
+  const res = await fetch("/api/services/order", {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ serviceType, payload }),
+  });
+  return await res.json();
+}

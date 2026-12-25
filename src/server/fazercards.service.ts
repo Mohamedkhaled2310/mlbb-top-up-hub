@@ -107,7 +107,7 @@ export interface FazerCatalogProduct {
 const PLAYER_VALIDATION_CACHE = new Map<string, { result: any; expiresAt: number }>();
 
 export class FazerCardsService {
-  private static categoryTargetsCache: { targets: Array<{ categoryId: string; gameHint: "mlbb" | "pubg" | "freefire" | "hok" }>; expiresAt: number } | null = null;
+  private static categoryTargetsCache: { targets: Array<{ categoryId: string; gameHint: string; categoryName?: string; imageurl?: string | null; note?: string | null }>; expiresAt: number } | null = null;
 
   private static getApiKey(): string {
     return (process.env["FAZER_API_KEY"] || "").trim();
@@ -357,7 +357,33 @@ export class FazerCardsService {
 
     const validateConfig = VALIDATE_GAME_CONFIG[normalizedGame];
     if (!validateConfig) {
-      // Games without Fazer validate-id endpoint (e.g., Honor of Kings) rely on strict ID format validation.
+      // Dynamic games (or Honor of Kings): try explicit Fazer category validate-id if available, else format check
+      if (_explicitCategoryId && _explicitCategoryId.trim() && normalizedGame !== "hok") {
+        try {
+          const response = await this.fetchWithTimeout(`${getFazerBaseUrl()}/topups/validate-id`, {
+            method: "POST",
+            body: JSON.stringify({
+              category_id: _explicitCategoryId.trim(),
+              fields: trimmedZone ? { player_id: trimmedId, zone_id: trimmedZone } : { player_id: trimmedId },
+            }),
+            timeoutMs: 1800,
+          });
+          const data = (await response.json().catch(() => null)) as Record<string, any> | null;
+          if (response.ok && data && data["valid"] !== false && data["ok"] !== false && data["success"] !== false) {
+            const username =
+              data["player_name"] || data["username"] || data["nickname"] || data["name"] || `ID #${trimmedId}`;
+            return {
+              valid: true,
+              userId: trimmedId,
+              zoneId: effectiveZone,
+              username: String(username),
+              accountRegion: selectedRegion || "global",
+            };
+          }
+        } catch {
+          // Graceful fallback below
+        }
+      }
       return {
         valid: true,
         userId: trimmedId,
@@ -729,21 +755,30 @@ export class FazerCardsService {
 
     const baseUrl = getFazerBaseUrl();
     const collected: FazerCatalogProduct[] = [];
-    const discoveredTargets = new Map<string, { categoryId: string; gameHint: "mlbb" | "pubg" | "freefire" | "hok" }>();
+    const discoveredTargets = new Map<
+      string,
+      { categoryId: string; gameHint: string; categoryName?: string; imageurl?: string | null; note?: string | null }
+    >();
 
     // Pre-populate with all known canonical targets so sync is lightning-fast and never blocked
     for (const t of KNOWN_GAME_TARGETS) {
       discoveredTargets.set(`${t.gameHint}::${t.categoryId}`, t);
     }
 
-    // Step 1: Discover any additional categories from /topups with in-memory caching (30 min)
+    // Step 1: Discover ALL top-up categories from /topups (cursor-paginated, include_ui=1) with 30-min cache.
+    // Preserves MLBB / PUBG / FF / HOK canonical curation & exclusions while enabling ALL other games dynamically!
     if (!this.categoryTargetsCache || this.categoryTargetsCache.expiresAt < Date.now()) {
       try {
-        const res = await this.fetchWithTimeout(`${baseUrl}/topups?limit=500`, {
-          method: "GET",
-          timeoutMs: 3500,
-        });
-        if (res.ok) {
+        let cursor: string | null = null;
+        for (let page = 0; page < 8; page++) {
+          const url = cursor
+            ? `${baseUrl}/topups?limit=500&include_ui=1&cursor=${encodeURIComponent(cursor)}`
+            : `${baseUrl}/topups?limit=500&include_ui=1`;
+          const res = await this.fetchWithTimeout(url, {
+            method: "GET",
+            timeoutMs: 4500,
+          });
+          if (!res.ok) break;
           const data = (await res.json().catch(() => null)) as Record<string, any> | null;
           const cats = this.extractItems(data) || [];
           for (const cat of cats) {
@@ -751,14 +786,23 @@ export class FazerCardsService {
             const catName = String(cat?.["name"] || cat?.["title"] || "").trim();
             const matchedGame = this.classifyCategoryToSupportedGame(catId, catName);
             if (catId && matchedGame) {
-              discoveredTargets.set(`${matchedGame}::${catId}`, { categoryId: catId, gameHint: matchedGame });
+              discoveredTargets.set(`${matchedGame}::${catId}`, {
+                categoryId: catId,
+                gameHint: matchedGame,
+                ...(catName ? { categoryName: catName } : {}),
+                imageurl: typeof cat?.["imageurl"] === "string" ? cat["imageurl"] : null,
+                note: typeof cat?.["note"] === "string" ? cat["note"] : null,
+              });
             }
           }
-          this.categoryTargetsCache = {
-            targets: Array.from(discoveredTargets.values()),
-            expiresAt: Date.now() + 30 * 60 * 1000,
-          };
+          const nextCursor = data?.["meta"]?.["next_cursor"] || data?.["next_cursor"] || null;
+          if (!nextCursor || cats.length === 0) break;
+          cursor = String(nextCursor);
         }
+        this.categoryTargetsCache = {
+          targets: Array.from(discoveredTargets.values()),
+          expiresAt: Date.now() + 30 * 60 * 1000,
+        };
       } catch {
         // Fall back immediately to pre-populated canonical targets without waiting
       }
@@ -768,7 +812,7 @@ export class FazerCardsService {
       }
     }
 
-    // Ensure every supported game has its primary category
+    // Ensure every core game has its primary category
     for (const [game, cat] of Object.entries(GAME_CATEGORY_IDS) as Array<["mlbb" | "pubg" | "freefire" | "hok", string]>) {
       const hasGame = Array.from(discoveredTargets.values()).some((t) => t.gameHint === game);
       if (!hasGame) {
@@ -783,14 +827,19 @@ export class FazerCardsService {
       const batch = targets.slice(i, i + BATCH_SIZE);
       const results = await Promise.allSettled(
         batch.map(async (t) => {
-          const url = `${baseUrl}/topups/offers?category_id=${encodeURIComponent(t.categoryId)}`;
+          const url = `${baseUrl}/topups/offers?category_id=${encodeURIComponent(t.categoryId)}&include_ui=1`;
           const res = await this.fetchWithTimeout(url, { method: "GET", timeoutMs: 5000 });
           if (!res.ok) return [] as FazerCatalogProduct[];
-          const data = await res.json().catch(() => null);
+          const data = (await res.json().catch(() => null)) as Record<string, any> | null;
           const items = this.extractItems(data);
           if (!items || !items.length) return [] as FazerCatalogProduct[];
+          const catMeta = {
+            categoryName: t.categoryName || (typeof data?.["name"] === "string" ? data["name"] : undefined),
+            imageurl: t.imageurl || (typeof data?.["imageurl"] === "string" ? data["imageurl"] : null),
+            note: t.note || (typeof data?.["note"] === "string" ? data["note"] : null),
+          };
           return items
-            .map((item) => this.normalizeProduct(item, t.gameHint, t.categoryId))
+            .map((item) => this.normalizeProduct(item, t.gameHint, t.categoryId, catMeta))
             .filter((x): x is FazerCatalogProduct => x !== null);
         }),
       );
@@ -845,20 +894,20 @@ export class FazerCardsService {
   private static classifyCategoryToSupportedGame(
     categoryId: string,
     name: string,
-  ): "mlbb" | "pubg" | "freefire" | "hok" | null {
-    const id = categoryId.toLowerCase();
+  ): string | null {
+    const id = categoryId.toLowerCase().trim();
     const label = `${categoryId} ${name}`.toLowerCase();
+    if (!id) return null;
 
-    // Exclude spin-off / unrelated / noisy bulk duplicate catalogs
+    // Preserve existing MLBB & PUBG duplicate/noisy exclusions untouched
     if (
-      id.includes("adventure") ||
-      id.includes("new_state") ||
-      id.includes("magic_chess") ||
       id === "mobile_legends_exclusive" ||
       id === "mobile_legends_special" ||
       id === "pubg_mobile_fast" ||
       id === "pubg_mobile_manual" ||
-      id === "pubg_mobile_reserve"
+      id === "pubg_mobile_reserve" ||
+      (id.startsWith("mobile_legends") && id.includes("adventure")) ||
+      (id.startsWith("pubg") && id.includes("new_state"))
     ) {
       return null;
     }
@@ -890,7 +939,18 @@ export class FazerCardsService {
     if (id === "honor_of_kings" || id.startsWith("honor_of_kings") || label.includes("honor of kings")) {
       return "hok";
     }
-    return null;
+
+    // Dynamically accept ALL other top-up games from FazerCards API!
+    // Strip known trailing region suffixes so regional variants group cleanly under one gameId.
+    let slug = id.replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+    const suffixes = Object.keys(REGION_FROM_CATEGORY_SUFFIX).sort((a, b) => b.length - a.length);
+    for (const suffix of suffixes) {
+      if (slug.endsWith(`_${suffix}`) && slug.length > suffix.length + 2) {
+        slug = slug.slice(0, -(suffix.length + 1));
+        break;
+      }
+    }
+    return slug || null;
   }
 
   private static inferRegionFromCategory(categoryId?: string): string[] | null {
@@ -988,6 +1048,7 @@ export class FazerCardsService {
     it: Record<string, any> | null | undefined,
     gameHint?: string,
     categoryId?: string,
+    catMeta?: { categoryName?: string | undefined; imageurl?: string | null | undefined; note?: string | null | undefined },
   ): FazerCatalogProduct | null {
     if (!it || typeof it !== "object") return null;
     const rawOfferId = it["offer_id"] || it["id"] || it["product_id"] || it["sku"] || it["code"] || it["offerId"];
@@ -1059,6 +1120,9 @@ export class FazerCardsService {
         fazer_category_id: resolvedCategoryId,
         fazer_offer_id: cleanRawOfferId,
         offer_id: storedOfferId,
+        ...(catMeta?.categoryName ? { game_display_name: catMeta.categoryName } : {}),
+        ...(catMeta?.imageurl ? { game_image_url: catMeta.imageurl } : {}),
+        ...(catMeta?.note ? { game_note: catMeta.note } : {}),
       }),
     };
   }

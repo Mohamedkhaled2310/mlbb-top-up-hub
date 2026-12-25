@@ -1,106 +1,36 @@
 import React from "react";
-import mlbbArt from "../assets/art/mlbb-hero.webp";
-import pubgArt from "../assets/art/pubg-hero.webp";
-import freefireArt from "../assets/art/freefire-hero.webp";
-import hokArt from "../assets/art/hok-hero.webp";
 import { Zap, ArrowLeft, Check } from "lucide-react";
+import { STORE_GAMES, type GameItem } from "../lib/games";
 
-export interface GameItem {
-  id: string;
-  /** Full display name (Arabic + Latin) used in lists and tests */
-  name: string;
-  /** Short Latin title painted on the banner */
-  bannerTitle: string;
-  subtitle: string;
-  publisher: string;
-  statusText: string;
-  currencyName: string;
-  coverImage: string;
-  /** Banner gradient, fixed in both themes so the art always sits on its brand colour */
-  bannerGradient: string;
-  /** Ring colour used when the game is selected */
-  ringColor: string;
-  description: string;
-}
+export type { GameItem };
 
 interface GamesSectionProps {
-  selectedGameId?: string;
+  selectedGameId?: string | null;
   onSelectGame?: (gameId: string) => void;
   packageCounts?: Record<string, number>;
+  getGameHref?: (gameId: string) => string;
+  games?: GameItem[];
 }
 
-const STORE_GAMES: GameItem[] = [
-  {
-    id: "mlbb",
-    name: "Mobile Legends: Bang Bang",
-    bannerTitle: "Mobile Legends",
-    subtitle: "جواهر وبطاقات ويكلي وعروض دبل",
-    publisher: "Moonton",
-    statusText: "شحن فوري بالمعرف",
-    currencyName: "Diamonds & Passes",
-    coverImage: mlbbArt,
-    bannerGradient: "linear-gradient(120deg, #f97316 0%, #ea580c 45%, #9a3412 100%)",
-    ringColor: "#f97316",
-    description: "المتجر الرسمي المعتمد لشحن جواهر MLBB وبطاقات الويكلي وعروض الدبل x2 المزدوجة مباشرة إلى حسابك خلال ثوانٍ.",
-  },
-  {
-    id: "pubg",
-    name: "PUBG Mobile (ببجي موبايل)",
-    bannerTitle: "PUBG Mobile",
-    subtitle: "شحن شدات UC الرسمية والرويال باس",
-    publisher: "Tencent Games",
-    statusText: "شحن فوري بالمعرف",
-    currencyName: "Unknown Cash (UC)",
-    coverImage: pubgArt,
-    bannerGradient: "linear-gradient(120deg, #3b82f6 0%, #1d4ed8 45%, #172554 100%)",
-    ringColor: "#3b82f6",
-    description: "شحن شدات ببجي موبايل (UC) الرسمية العالمية والكورية بأفضل أسعار السوق للتجار والزبائن بالـ Character ID.",
-  },
-  {
-    id: "freefire",
-    name: "Free Fire (فري فاير)",
-    bannerTitle: "Free Fire",
-    subtitle: "شحن جواهر فري فاير والعضويات",
-    publisher: "Garena",
-    statusText: "شحن فوري بالـ ID",
-    currencyName: "Garena Diamonds",
-    coverImage: freefireArt,
-    bannerGradient: "linear-gradient(120deg, #8b5cf6 0%, #6d28d9 45%, #2e1065 100%)",
-    ringColor: "#8b5cf6",
-    description: "شحن جواهر فري فاير بالـ Player ID فوري لحسابات الشرق الأوسط وسيرفرات أفريقيا بتخفيضات وعضويات حصرية.",
-  },
-  {
-    id: "hok",
-    name: "Honor of Kings (أونر أوف كينجز)",
-    bannerTitle: "Honor of Kings",
-    subtitle: "توكنز وباقات الشحن وتذاكر الأبطال",
-    publisher: "Level Infinite",
-    statusText: "شحن فوري بالمعرف",
-    currencyName: "Tokens",
-    coverImage: hokArt,
-    bannerGradient: "linear-gradient(120deg, #e11d48 0%, #be123c 45%, #4c0519 100%)",
-    ringColor: "#e11d48",
-    description: "باقات شحن توكنز Honor of Kings الرسمية وبطاقات التحدي الأسبوعية بالمعرف مباشرة.",
-  },
-];
-
-export function GamesSection({ selectedGameId = "mlbb", onSelectGame, packageCounts }: GamesSectionProps) {
+export function GamesSection({
+  selectedGameId = null,
+  onSelectGame,
+  packageCounts,
+  getGameHref,
+  games = STORE_GAMES,
+}: GamesSectionProps) {
   const handleGameClick = (gameId: string) => {
     onSelectGame?.(gameId);
-    setTimeout(() => {
-      const elem = document.getElementById("packages-section") || document.getElementById("player-input-card");
-      elem?.scrollIntoView({ behavior: "smooth", block: "start" });
-    }, 50);
   };
 
   return (
-    <section className="space-y-4" aria-labelledby="games-heading">
+    <section id="games-section" className="space-y-4 scroll-mt-20" aria-labelledby="games-heading">
       <div className="flex items-end justify-between gap-3">
         <div>
           <h2 id="games-heading" className="text-lg sm:text-2xl font-black text-foreground tracking-tight">
             شحن الألعاب
           </h2>
-          <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">اختر لعبتك واشحن بأفضل الأسعار وتسليم فوري</p>
+          <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">اختر لعبتك لعرض الباقات واشحن بأفضل الأسعار وتسليم فوري</p>
         </div>
         <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[10px] sm:text-xs font-semibold text-emerald-600 dark:text-emerald-400 shrink-0">
           <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
@@ -109,31 +39,26 @@ export function GamesSection({ selectedGameId = "mlbb", onSelectGame, packageCou
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        {STORE_GAMES.map((game, idx) => {
-          const isSelected = selectedGameId === game.id;
+        {games.map((game, idx) => {
+          const isSelected = Boolean(selectedGameId && selectedGameId === game.id);
           const pkgCount = packageCounts?.[game.id];
+          const href = getGameHref?.(game.id);
 
-          return (
-            <div
-              key={game.id}
-              role="button"
-              tabIndex={0}
-              aria-pressed={isSelected}
-              onClick={() => handleGameClick(game.id)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  handleGameClick(game.id);
+          const cardStyle: React.CSSProperties = {
+            animationDelay: `${idx * 70}ms`,
+            ...(isSelected
+              ? {
+                  boxShadow: `0 0 0 2px var(--background), 0 0 0 4px ${game.ringColor}, 0 18px 40px -18px ${game.ringColor}`,
                 }
-              }}
-              style={{
-                animationDelay: `${idx * 70}ms`,
-                ...(isSelected ? { boxShadow: `0 0 0 2px var(--background), 0 0 0 4px ${game.ringColor}, 0 18px 40px -18px ${game.ringColor}` } : {}),
-              }}
-              className={`animate-meto-card group relative flex flex-col overflow-hidden rounded-2xl bg-card border border-border cursor-pointer transition-all duration-300 outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.985] ${
-                isSelected ? "-translate-y-1" : "hover:-translate-y-1 hover:shadow-[var(--shadow-card)]"
-              }`}
-            >
+              : {}),
+          };
+
+          const cardClassName = `animate-meto-card group relative flex flex-col overflow-hidden rounded-2xl bg-card border border-border cursor-pointer transition-all duration-300 outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.985] text-right ${
+            isSelected ? "-translate-y-1" : "hover:-translate-y-1 hover:shadow-[var(--shadow-card)]"
+          }`;
+
+          const cardBody = (
+            <>
               {/* Banner: brand gradient + character art */}
               <div className="relative aspect-[16/11] w-full overflow-hidden" style={{ background: game.bannerGradient }}>
                 <div aria-hidden className="absolute inset-0 meto-hero-swirl opacity-80" />
@@ -163,7 +88,9 @@ export function GamesSection({ selectedGameId = "mlbb", onSelectGame, packageCou
                 )}
 
                 <div className="absolute bottom-2 right-2.5 left-2.5 sm:bottom-3 sm:right-3 text-right" dir="ltr">
-                  <span className="block text-[8px] sm:text-[10px] font-semibold uppercase tracking-widest text-white/75">{game.publisher}</span>
+                  <span className="block text-[8px] sm:text-[10px] font-semibold uppercase tracking-widest text-white/75">
+                    {game.publisher}
+                  </span>
                   <span className="block -skew-x-6 font-black italic text-white text-[15px] sm:text-xl leading-tight drop-shadow-[0_2px_6px_rgba(0,0,0,0.45)]">
                     {game.bannerTitle}
                   </span>
@@ -192,6 +119,45 @@ export function GamesSection({ selectedGameId = "mlbb", onSelectGame, packageCou
                   </span>
                 </div>
               </div>
+            </>
+          );
+
+          if (href) {
+            return (
+              <a
+                key={game.id}
+                href={href}
+                onClick={(e) => {
+                  if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
+                    e.preventDefault();
+                    handleGameClick(game.id);
+                  }
+                }}
+                style={cardStyle}
+                className={cardClassName}
+              >
+                {cardBody}
+              </a>
+            );
+          }
+
+          return (
+            <div
+              key={game.id}
+              role="button"
+              tabIndex={0}
+              aria-pressed={isSelected}
+              onClick={() => handleGameClick(game.id)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  handleGameClick(game.id);
+                }
+              }}
+              style={cardStyle}
+              className={cardClassName}
+            >
+              {cardBody}
             </div>
           );
         })}

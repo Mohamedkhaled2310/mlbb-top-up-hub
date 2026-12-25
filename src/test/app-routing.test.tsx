@@ -26,4 +26,22 @@ describe("App routing", () => {
     expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
     expect(matches.at(-1)?.routeId).toBe("/admin");
   });
+
+  it("matches a dedicated game packages page for /games/$gameId", () => {
+    for (const gameId of ["mlbb", "pubg", "freefire", "hok"]) {
+      const matches = router.matchRoutes(`/games/${gameId}`);
+      expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
+      expect(matches.at(-1)?.routeId).toBe("/games/$gameId");
+      expect((matches.at(-1)?.params as Record<string, string>)?.["gameId"]).toBe(gameId);
+    }
+  });
+
+  it("matches dedicated service pages for /services/$serviceId", () => {
+    for (const serviceId of ["telegram", "gift-cards", "game-keys", "steam-topup", "steam-gifts", "manual"]) {
+      const matches = router.matchRoutes(`/services/${serviceId}`);
+      expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
+      expect(matches.at(-1)?.routeId).toBe("/services/$serviceId");
+      expect((matches.at(-1)?.params as Record<string, string>)?.["serviceId"]).toBe(serviceId);
+    }
+  });
 });

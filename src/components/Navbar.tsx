@@ -48,7 +48,10 @@ export function Navbar() {
                   <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider px-2">أقسام المتجر</p>
                   {navLinks.map((item) => {
                     const Icon = item.icon;
-                    const isActive = currentPath === item.to;
+                    const isActive =
+                      item.to === "/"
+                        ? currentPath === "/" || currentPath.startsWith("/games/") || currentPath.startsWith("/services/")
+                        : currentPath === item.to;
                     return (
                       <Link
                         key={item.to}
@@ -88,7 +91,10 @@ export function Navbar() {
             <nav className="hidden md:flex items-center gap-1 rounded-2xl bg-muted p-1">
               {navLinks.map((item) => {
                 const Icon = item.icon;
-                const isActive = currentPath === item.to;
+                const isActive =
+                  item.to === "/"
+                    ? currentPath === "/" || currentPath.startsWith("/games/") || currentPath.startsWith("/services/")
+                    : currentPath === item.to;
                 return (
                   <Link
                     key={item.to}
