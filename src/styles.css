@@ -549,7 +549,150 @@ html:not(.dark) .text-slate-900 {
 }
 @media (prefers-reduced-motion: reduce) {
   .meto-success-pop,
-  .meto-success-dot {
+  .meto-success-dot,
+  .animate-meto-marquee,
+  .animate-meto-orb,
+  .animate-meto-pulse-ring,
+  .animate-meto-cart-bump,
+  .meto-shine::after {
     animation: none !important;
   }
+}
+
+/* ---------- Rich Storefront Motion & Visual Polish ---------- */
+@keyframes meto-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(50%, 0, 0);
+  }
+}
+
+@keyframes meto-shine-sweep {
+  0% {
+    transform: translateX(-140%) skewX(-22deg);
+  }
+  100% {
+    transform: translateX(260%) skewX(-22deg);
+  }
+}
+
+@keyframes meto-orb-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(18px, -14px, 0) scale(1.06);
+  }
+}
+
+@keyframes meto-pulse-ring {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.7;
+  }
+  70% {
+    transform: scale(1.38);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.38);
+    opacity: 0;
+  }
+}
+
+@keyframes meto-cart-bump {
+  0% {
+    transform: scale(1);
+  }
+  30% {
+    transform: scale(1.06);
+  }
+  65% {
+    transform: scale(0.985);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.animate-meto-marquee {
+  display: flex;
+  width: max-content;
+  animation: meto-marquee 34s linear infinite;
+}
+
+.meto-marquee-wrap:hover .animate-meto-marquee {
+  animation-play-state: paused;
+}
+
+.animate-meto-orb {
+  animation: meto-orb-drift 10s ease-in-out infinite;
+}
+
+.animate-meto-pulse-ring {
+  animation: meto-pulse-ring 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.animate-meto-cart-bump {
+  animation: meto-cart-bump 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Sweeping glass highlight on CTA buttons & feature cards */
+.meto-shine {
+  position: relative;
+  overflow: hidden;
+}
+
+.meto-shine::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, oklch(1 0 0 / 26%), transparent);
+  transform: translateX(-140%) skewX(-22deg);
+  pointer-events: none;
+}
+
+.meto-shine:hover::after,
+.meto-shine-auto::after {
+  animation: meto-shine-sweep 1.25s ease-in-out;
+}
+
+.meto-shine-auto::after {
+  animation: meto-shine-sweep 4.5s ease-in-out infinite;
+}
+
+/* Subtle gaming blueprint grid background */
+.meto-grid-bg {
+  background-image:
+    linear-gradient(to right, oklch(0.586 0.222 17.6 / 4%) 1px, transparent 1px),
+    linear-gradient(to bottom, oklch(0.586 0.222 17.6 / 4%) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+.dark .meto-grid-bg {
+  background-image:
+    linear-gradient(to right, oklch(1 0 0 / 3.5%) 1px, transparent 1px),
+    linear-gradient(to bottom, oklch(1 0 0 / 3.5%) 1px, transparent 1px);
+}
+
+/* Interactive card glow ring on hover */
+.meto-glow-card {
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, border-color 0.28s ease;
+}
+
+.meto-glow-card:hover {
+  box-shadow: 0 18px 40px -20px oklch(0.586 0.222 17.6 / 35%), var(--shadow-card);
+}
+
+/* Hide native scrollbar cleanly for horizontal strips */
+.scrollbar-none {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
 }

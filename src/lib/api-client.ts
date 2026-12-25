@@ -320,6 +320,14 @@ export async function adminSyncFazerApi(token?: string, secret?: string): Promis
   return await res.json();
 }
 
+export async function adminExploreFazerTopupsApi(token: string): Promise<any> {
+  const res = await fetch("/api/admin/fazer-topups", {
+    headers: { Authorization: `Bearer ${token}` },
+    cache: "no-store",
+  });
+  return await res.json();
+}
+
 export async function getMyProfileApi(token: string): Promise<any> {
   const res = await fetch("/api/me", {
     headers: { Authorization: `Bearer ${token}` },

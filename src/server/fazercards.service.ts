@@ -738,6 +738,124 @@ export class FazerCardsService {
   }
 
   /**
+   * Lists ALL top-up game categories available in the FazerCards API key along with
+   * whether each game is currently curated in our store and whether it supports Player ID validation.
+   */
+  static async discoverAllTopupCategories(): Promise<{
+    ok: boolean;
+    total: number;
+    categories: Array<{
+      category_id: string;
+      name: string;
+      note: string | null;
+      imageurl: string | null;
+      supported_in_store: string | null;
+      supports_validate_id: boolean;
+    }>;
+    message?: string;
+  }> {
+    const apiKey = this.getApiKey();
+    if (!apiKey) {
+      return { ok: false, total: 0, categories: [], message: "FAZER_API_KEY غير مُضاف في متغيرات البيئة" };
+    }
+    const baseUrl = getFazerBaseUrl();
+    const origin = (() => {
+      try {
+        return new URL(baseUrl).origin;
+      } catch {
+        return "https://api.fzr.cards";
+      }
+    })();
+
+    const resolveImg = (raw: unknown): string | null => {
+      if (typeof raw !== "string") return null;
+      const v = raw.trim();
+      if (!v) return null;
+      if (/^https?:\/\//i.test(v)) return v;
+      if (v.startsWith("//")) return `https:${v}`;
+      if (v.startsWith("/")) return `${origin}${v}`;
+      return v;
+    };
+
+    try {
+      // Fetch supported validate-id list in parallel with paginated topups
+      const validatePromise = this.fetchWithTimeout(`${baseUrl}/topups/validate-id`, {
+        method: "GET",
+        timeoutMs: 4500,
+      })
+        .then(async (r) => (r.ok ? ((await r.json().catch(() => null)) as Record<string, any> | null) : null))
+        .catch(() => null);
+
+      const allCats: Array<{
+        category_id: string;
+        name: string;
+        note: string | null;
+        imageurl: string | null;
+        supported_in_store: string | null;
+        supports_validate_id: boolean;
+      }> = [];
+      const seen = new Set<string>();
+      let cursor: string | null = null;
+
+      for (let page = 0; page < 10; page++) {
+        const url = cursor
+          ? `${baseUrl}/topups?limit=500&include_ui=1&cursor=${encodeURIComponent(cursor)}`
+          : `${baseUrl}/topups?limit=500&include_ui=1`;
+        const res = await this.fetchWithTimeout(url, { method: "GET", timeoutMs: 6000 });
+        if (!res.ok) {
+          if (page === 0) {
+            return { ok: false, total: 0, categories: [], message: `FazerCards API error (${res.status})` };
+          }
+          break;
+        }
+        const data = (await res.json().catch(() => null)) as Record<string, any> | null;
+        const cats = this.extractItems(data) || [];
+        for (const cat of cats) {
+          const catId = String(cat?.["category_id"] || cat?.["id"] || cat?.["slug"] || "").trim();
+          if (!catId || seen.has(catId)) continue;
+          seen.add(catId);
+          const catName = String(cat?.["name"] || cat?.["title"] || catId).trim();
+          allCats.push({
+            category_id: catId,
+            name: catName,
+            note: typeof cat?.["note"] === "string" && cat["note"].trim() ? cat["note"].trim() : null,
+            imageurl: resolveImg(cat?.["imageurl"]),
+            supported_in_store: this.classifyCategoryToSupportedGame(catId, catName),
+            supports_validate_id: false,
+          });
+        }
+        const nextCursor = data?.["meta"]?.["next_cursor"] || data?.["next_cursor"] || null;
+        if (!nextCursor || cats.length === 0) break;
+        cursor = String(nextCursor);
+      }
+
+      const validateData = await validatePromise;
+      const validateItems = this.extractItems(validateData) || [];
+      const validatePrefixes = new Set(
+        validateItems
+          .map((v: any) => String(v?.["category_id"] || v?.["id"] || "").toLowerCase().trim())
+          .filter(Boolean),
+      );
+      for (const c of allCats) {
+        const low = c.category_id.toLowerCase();
+        c.supports_validate_id =
+          validatePrefixes.has(low) ||
+          Array.from(validatePrefixes).some((p) => low === p || low.startsWith(`${p}_`));
+      }
+
+      allCats.sort((a, b) => a.name.localeCompare(b.name));
+      return { ok: true, total: allCats.length, categories: allCats };
+    } catch (err: unknown) {
+      return {
+        ok: false,
+        total: 0,
+        categories: [],
+        message: err instanceof Error ? err.message : "تعذر جلب قائمة ألعاب FazerCards",
+      };
+    }
+  }
+
+  /**
    * 1) Discover active topup categories dynamically from `GET /topups?limit=500` via `meta.next_cursor`
    * 2) Keep clean canonical categories for MLBB, PUBG Mobile, Free Fire, and Honor of Kings
    * 3) Fetch offers per category concurrently with regional tagging and collision-free composite `offer_id`

@@ -17,11 +17,22 @@ import { GamesSection } from "../components/GamesSection";
 import { ServicesHubSection } from "../components/ServicesHubSection";
 import { ScrollReveal } from "../components/ScrollReveal";
 import { OfflineIndicator } from "../components/OfflineIndicator";
+import { PromoTicker } from "../components/storefront/PromoTicker";
+import { QuickSearchSpotlight } from "../components/storefront/QuickSearchSpotlight";
+import { StoreStatsBar, PaymentMethodsStrip } from "../components/storefront/StoreStatsAndPayments";
+import { HotDealsSection } from "../components/storefront/HotDealsSection";
+import {
+  HowItWorksSection,
+  MerchantCtaBanner,
+  ReviewsAndFaqSection,
+} from "../components/storefront/HowItWorksAndTrust";
+import { FloatingWhatsAppButton } from "../components/storefront/FloatingWhatsAppButton";
 import { buildAllGames } from "../lib/games";
 import { useStore } from "../lib/store/useStore";
 import { calcMerchantUnitPriceEgp, round3 } from "../lib/pricing";
 import type { TopUpPackage } from "../types/store";
 import { getStoreApi } from "../lib/api-client";
+import { toast } from "../hooks/use-toast";
 import metoPoster from "../assets/meto-poster.webp";
 import metoLogo from "../assets/meto-logo.webp";
 import heroMlbb from "../assets/art/mlbb-hero.webp";
@@ -60,6 +71,7 @@ function CustomerStorePage() {
     settings,
     setSettings,
     cart,
+    addToCart,
     updateCartQty,
     removeFromCart,
     clearCart,
@@ -71,6 +83,14 @@ function CustomerStorePage() {
   const [posterOpen, setPosterOpen] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0);
   const [showScrollTop, setShowScrollTop] = useState(false);
+  const [cartBump, setCartBump] = useState(false);
+
+  const handleQuickAdd = (pkg: TopUpPackage) => {
+    addToCart(pkg);
+    setCartBump(true);
+    setTimeout(() => setCartBump(false), 450);
+    toast({ title: "أُضيف للسلة ✅", description: pkg.name });
+  };
 
   // Smooth scroll listener throttled with requestAnimationFrame for 60fps performance
   useEffect(() => {
@@ -148,7 +168,7 @@ function CustomerStorePage() {
   const cartTotal = round3(cart.reduce((s, i) => s + i.qty * getDisplayPrice(i.package), 0));
 
   return (
-    <div className="min-h-screen min-h-dvh bg-background text-slate-100 flex flex-col font-sans flex-1">
+    <div className="min-h-screen min-h-dvh bg-background meto-grid-bg text-slate-100 flex flex-col font-sans flex-1">
       <OfflineIndicator />
       <div aria-hidden="true" className="fixed top-0 inset-x-0 z-50 h-0.5 bg-transparent pointer-events-none">
         <div
@@ -157,10 +177,20 @@ function CustomerStorePage() {
         />
       </div>
       <Navbar />
+      <PromoTicker />
 
-      <section className="mx-auto w-full max-w-7xl px-3 sm:px-6 lg:px-8 pt-4 sm:pt-6">
+      <section className="mx-auto w-full max-w-7xl px-3 sm:px-6 lg:px-8 pt-4 sm:pt-6 space-y-4">
         <div className="meto-hero relative overflow-hidden rounded-3xl text-white shadow-[0_24px_60px_-28px_rgba(159,18,57,0.65)] animate-meto-enter">
           <div aria-hidden className="absolute inset-0 meto-hero-swirl" />
+          <div
+            aria-hidden
+            className="pointer-events-none absolute -top-24 -right-24 h-64 w-64 rounded-full bg-amber-400/20 blur-3xl animate-meto-orb"
+          />
+          <div
+            aria-hidden
+            className="pointer-events-none absolute -bottom-24 -left-24 h-64 w-64 rounded-full bg-cyan-400/20 blur-3xl animate-meto-orb"
+            style={{ animationDelay: "3.5s" }}
+          />
           <img
             src={heroMlbb}
             alt=""
@@ -197,7 +227,7 @@ function CustomerStorePage() {
                 <button
                   type="button"
                   onClick={() => document.getElementById("games-section")?.scrollIntoView({ behavior: "smooth" })}
-                  className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs sm:text-sm font-extrabold text-rose-700 shadow-lg shadow-black/10 transition-transform hover:-translate-y-0.5"
+                  className="meto-shine inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs sm:text-sm font-extrabold text-rose-700 shadow-lg shadow-black/10 transition-transform hover:-translate-y-0.5"
                 >
                   اختر لعبتك
                   <ChevronDown className="h-4 w-4 animate-meto-scroll-cue" />
@@ -260,13 +290,24 @@ function CustomerStorePage() {
             </div>
           </div>
         </div>
+
+        <QuickSearchSpotlight
+          games={allGames}
+          packages={packages}
+          getDisplayPrice={getDisplayPrice}
+          onQuickAdd={handleQuickAdd}
+        />
       </section>
 
       <main
-        className={`mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 flex-1 w-full space-y-6 py-6 ${
-          cart.length > 0 ? "pb-24 sm:pb-28" : "pb-8 sm:pb-12"
+        className={`mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 flex-1 w-full space-y-8 sm:space-y-10 py-6 ${
+          cart.length > 0 ? "pb-24 sm:pb-28" : "pb-10 sm:pb-14"
         }`}
       >
+        <ScrollReveal>
+          <StoreStatsBar totalPackages={packages.filter((p) => p.active).length} gamesCount={allGames.length} />
+        </ScrollReveal>
+
         <ScrollReveal>
           <GamesSection
             games={allGames}
@@ -276,10 +317,32 @@ function CustomerStorePage() {
           />
         </ScrollReveal>
 
+        <ScrollReveal delayMs={40}>
+          <HotDealsSection packages={packages} getDisplayPrice={getDisplayPrice} onAdd={handleQuickAdd} />
+        </ScrollReveal>
+
         <ScrollReveal delayMs={60}>
           <ServicesHubSection />
         </ScrollReveal>
+
+        <ScrollReveal delayMs={60}>
+          <HowItWorksSection />
+        </ScrollReveal>
+
+        <ScrollReveal delayMs={60}>
+          <PaymentMethodsStrip />
+        </ScrollReveal>
+
+        <ScrollReveal delayMs={60}>
+          <MerchantCtaBanner />
+        </ScrollReveal>
+
+        <ScrollReveal delayMs={60}>
+          <ReviewsAndFaqSection />
+        </ScrollReveal>
       </main>
+
+      <FloatingWhatsAppButton liftForCart={cart.length > 0} />
 
       {showScrollTop && (
         <button
@@ -296,7 +359,11 @@ function CustomerStorePage() {
 
       {cart.length > 0 && (
         <div className="fixed bottom-3 sm:bottom-4 inset-x-3 sm:inset-x-6 z-40 mx-auto max-w-3xl">
-          <div className="rounded-2xl border border-rose-500/40 bg-card/95 backdrop-blur-xl p-3 flex items-center justify-between gap-3 shadow-2xl">
+          <div
+            className={`rounded-2xl border border-rose-500/40 bg-card/95 backdrop-blur-xl p-3 flex items-center justify-between gap-3 shadow-2xl ${
+              cartBump ? "animate-meto-cart-bump" : ""
+            }`}
+          >
             <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
               <div className="h-9 w-9 sm:h-10 sm:w-10 shrink-0 rounded-xl bg-rose-500/20 flex items-center justify-center">
                 <ShoppingCart className="w-4 h-4 sm:w-5 sm:h-5 text-rose-300" />

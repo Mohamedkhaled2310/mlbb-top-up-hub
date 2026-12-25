@@ -26,6 +26,7 @@ import {
   loginWithPasswordServer,
   persistFazerAccountBalance,
   refreshSessionServer,
+  requireAdmin,
   submitCustomerOrder,
   syncFazerPackagesAndBalance,
   syncOrderWithFazer,
@@ -149,6 +150,20 @@ export async function handleApiRoute(request: Request): Promise<Response | null>
       return json(result, result.ok ? 200 : 400);
     } catch (e: any) {
       return json({ ok: false, error: e?.message || "sync failed" }, 500);
+    }
+  }
+
+  // Admin: Explore ALL live top-up game categories available in FazerCards API
+  if (path === "/api/admin/fazer-topups" && request.method === "GET") {
+    try {
+      const token = getAuthToken(request);
+      if (!token) return json({ ok: false, error: "unauthorized" }, 401);
+      await requireAdmin(token);
+      const result = await FazerCardsService.discoverAllTopupCategories();
+      return json(result, result.ok ? 200 : 400);
+    } catch (e: any) {
+      const msg = e?.message || "failed";
+      return json({ ok: false, error: msg }, msg.includes("forbidden") ? 403 : msg.includes("unauthorized") ? 401 : 500);
     }
   }
 

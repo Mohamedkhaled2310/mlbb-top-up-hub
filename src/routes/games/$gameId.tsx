@@ -31,11 +31,18 @@ import { GamePackageIcon } from "../../components/GamePackageIcon";
 import { ScrollReveal } from "../../components/ScrollReveal";
 import { OfflineIndicator } from "../../components/OfflineIndicator";
 import { PackageCardSkeleton } from "../../components/PackageCardSkeleton";
+import { PromoTicker } from "../../components/storefront/PromoTicker";
+import { FloatingWhatsAppButton } from "../../components/storefront/FloatingWhatsAppButton";
+import {
+  GameStepProgress,
+  GameTipsSection,
+  QuickGameSwitcher,
+} from "../../components/storefront/PageSwitchersAndGuides";
 import { findCachedPlayer, getRecentAccounts, saveRecentAccount, type SavedPlayerAccount } from "../../lib/recent-players";
 import { useStore } from "../../lib/store/useStore";
 import { calcMerchantUnitPriceEgp, formatDecimals3, round3 } from "../../lib/pricing";
 import { filterPackagesForServer, getExplicitServerRegion, getServerLabel } from "../../lib/regions";
-import { getGameById, resolveGameItem } from "../../lib/games";
+import { buildAllGames, getGameById, resolveGameItem } from "../../lib/games";
 import type { PackageCategory, TopUpPackage } from "../../types/store";
 import { getStoreApi, validatePlayerApi } from "../../lib/api-client";
 import { Button } from "../../components/ui/button";
@@ -78,8 +85,10 @@ function GamePackagesPage() {
   } = useStore();
 
   const activeGame = useMemo(() => resolveGameItem(gameId, packages), [gameId, packages]);
+  const allGames = useMemo(() => buildAllGames(packages), [packages]);
 
   const selectedGameId = activeGame?.id || "mlbb";
+  const [cartBump, setCartBump] = useState(false);
   const [selectedPkgRegion, setSelectedPkgRegion] = useState(activeGame?.defaultRegion || "global");
   const [region, setRegion] = useState(player.region || "");
   const [selectedCategory, setSelectedCategory] = useState<PackageCategory | "all">("all");
@@ -370,7 +379,9 @@ function GamePackagesPage() {
 
   const onAdd = (pkg: TopUpPackage) => {
     addToCart(pkg);
-    toast({ title: "أُضيف للسلة", description: pkg.name });
+    setCartBump(true);
+    setTimeout(() => setCartBump(false), 450);
+    toast({ title: "أُضيف للسلة ✅", description: pkg.name });
   };
 
   if (!activeGame) {
@@ -410,7 +421,7 @@ function GamePackagesPage() {
   }
 
   return (
-    <div className="min-h-screen min-h-dvh bg-background text-slate-100 flex flex-col font-sans flex-1">
+    <div className="min-h-screen min-h-dvh bg-background meto-grid-bg text-slate-100 flex flex-col font-sans flex-1">
       <OfflineIndicator />
       <div aria-hidden="true" className="fixed top-0 inset-x-0 z-50 h-0.5 bg-transparent pointer-events-none">
         <div
@@ -419,6 +430,7 @@ function GamePackagesPage() {
         />
       </div>
       <Navbar />
+      <PromoTicker />
 
       <main
         className={`mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 flex-1 w-full space-y-5 sm:space-y-6 pt-4 sm:pt-6 ${
@@ -442,6 +454,8 @@ function GamePackagesPage() {
             <span className="font-bold text-foreground">{activeGame.bannerTitle}</span>
           </nav>
         </div>
+
+        <QuickGameSwitcher games={allGames} activeGameId={selectedGameId} />
 
         {/* Dedicated Game Banner — centered portrait showcase + clean info */}
         <section
@@ -494,6 +508,12 @@ function GamePackagesPage() {
             </div>
           </div>
         </section>
+
+        <GameStepProgress
+          hasCartItems={cart.length > 0}
+          hasPlayerVerified={Boolean(detectedPlayer)}
+          hasPlayerId={Boolean(player.id?.trim())}
+        />
 
         {/* Packages Section (ONLY for this game) */}
         <section id="packages-section" className="space-y-4">
@@ -671,19 +691,29 @@ function GamePackagesPage() {
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5 sm:gap-3">
               {filteredPackages.map((p, idx) => {
                 const isBest = p.id === bestValuePackageId;
+                const isPopularPass = !isBest && p.category === "weekly_pass" && idx < 3;
                 const pkgRegion =
                   (Array.isArray(p.regions) && p.regions[0]) || (p.gameId === "freefire" ? "mena" : "global");
                 return (
                   <div
                     key={p.id}
                     style={{ animationDelay: `${Math.min(idx, 11) * 30}ms` }}
-                    className={`animate-meto-card group relative flex flex-col rounded-2xl border bg-card p-2.5 sm:p-3 transition-all duration-200 hover:-translate-y-1 hover:shadow-[var(--shadow-card)] active:scale-[0.985] ${
-                      isBest ? "border-primary/50 ring-1 ring-primary/30" : "border-border hover:border-primary/40"
+                    className={`animate-meto-card meto-glow-card meto-shine group relative flex flex-col rounded-2xl border bg-card p-2.5 sm:p-3 transition-all duration-200 hover:-translate-y-1 hover:shadow-[var(--shadow-card)] active:scale-[0.985] ${
+                      isBest
+                        ? "border-primary/50 ring-1 ring-primary/30"
+                        : isPopularPass
+                          ? "border-amber-500/50 ring-1 ring-amber-500/20"
+                          : "border-border hover:border-primary/40"
                     }`}
                   >
                     {isBest && (
                       <span className="absolute -top-2 right-3 z-10 rounded-full bg-primary px-2 py-0.5 text-[9px] sm:text-[10px] font-extrabold text-primary-foreground shadow-md">
                         أفضل قيمة
+                      </span>
+                    )}
+                    {isPopularPass && (
+                      <span className="absolute -top-2 right-3 z-10 rounded-full bg-amber-500 px-2 py-0.5 text-[9px] sm:text-[10px] font-extrabold text-slate-950 shadow-md">
+                        🔥 الأكثر طلباً
                       </span>
                     )}
                     <div className="relative flex items-center justify-center rounded-xl bg-muted/70 py-3 sm:py-4">
@@ -904,7 +934,13 @@ function GamePackagesPage() {
             </div>
           </section>
         </ScrollReveal>
+
+        <ScrollReveal delayMs={80}>
+          <GameTipsSection gameId={selectedGameId} />
+        </ScrollReveal>
       </main>
+
+      <FloatingWhatsAppButton liftForCart={cart.length > 0} />
 
       {showScrollTop && (
         <button
@@ -921,7 +957,11 @@ function GamePackagesPage() {
 
       {cart.length > 0 && (
         <div className="fixed bottom-3 sm:bottom-4 inset-x-3 sm:inset-x-6 z-40 mx-auto max-w-3xl">
-          <div className="rounded-2xl border border-rose-500/40 bg-card/95 backdrop-blur-xl p-3 flex items-center justify-between gap-3 shadow-2xl">
+          <div
+            className={`rounded-2xl border border-rose-500/40 bg-card/95 backdrop-blur-xl p-3 flex items-center justify-between gap-3 shadow-2xl ${
+              cartBump ? "animate-meto-cart-bump" : ""
+            }`}
+          >
             <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
               <div className="h-9 w-9 sm:h-10 sm:w-10 shrink-0 rounded-xl bg-rose-500/20 flex items-center justify-center">
                 <ShoppingCart className="w-4 h-4 sm:w-5 sm:h-5 text-rose-300" />

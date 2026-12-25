@@ -43,6 +43,7 @@ import { ScrollReveal } from "../components/ScrollReveal";
 import { CopyButton } from "../components/CopyButton";
 import { FinancePanel } from "../components/admin/finance/FinancePanel";
 import { StarlightOrdersPanel } from "../components/admin/StarlightOrdersPanel";
+import { FazerGamesExplorerModal } from "../components/admin/FazerGamesExplorerModal";
 import { getFreshAuthToken, loadStoredAuth, supabase, useStore } from "../lib/store/useStore";
 import {
   adminCancelAndRefundOrderApi,
@@ -134,6 +135,7 @@ function AdminPage() {
   const [status, setStatus] = useState<any>(null);
   const [lastBalanceCheck, setLastBalanceCheck] = useState<string>("");
   const [syncing, setSyncing] = useState(false);
+  const [fazerExplorerOpen, setFazerExplorerOpen] = useState(false);
   const [egpRate, setEgpRate] = useState<number>(store.settings.egp_rate || 50);
   const [rateMode, setRateMode] = useState<"manual" | "binance_auto">(store.settings.egp_rate_mode || "manual");
   const [syncingBinance, setSyncingBinance] = useState(false);
@@ -1331,9 +1333,19 @@ function AdminPage() {
                     </div>
                   </div>
                 </div>
-                <Button size="sm" className="w-full bg-cyan-700 hover:bg-cyan-600 text-white font-bold" onClick={doSync} disabled={syncing}>
-                  <RefreshCw className={`w-4 h-4 ${syncing ? "animate-spin" : ""}`} /> مزامنة الباقات والرصيد الآن
-                </Button>
+                <div className="space-y-2">
+                  <Button size="sm" className="w-full bg-cyan-700 hover:bg-cyan-600 text-white font-bold" onClick={doSync} disabled={syncing}>
+                    <RefreshCw className={`w-4 h-4 ${syncing ? "animate-spin" : ""}`} /> مزامنة الباقات والرصيد الآن
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="w-full border-cyan-500/40 text-cyan-300 hover:bg-cyan-500/10 font-bold text-xs gap-1.5"
+                    onClick={() => setFazerExplorerOpen(true)}
+                  >
+                    <Sparkles className="w-3.5 h-3.5" /> استكشاف ألعاب Fazer API المتاحة
+                  </Button>
+                </div>
               </div>
 
               {/* Exchange Rate */}
@@ -4267,6 +4279,8 @@ function AdminPage() {
           )}
         </DialogContent>
       </Dialog>
+
+      <FazerGamesExplorerModal open={fazerExplorerOpen} onOpenChange={setFazerExplorerOpen} />
     </div>
   );
 }

@@ -26,6 +26,9 @@ import { Footer } from "../../components/Footer";
 import { OfflineIndicator } from "../../components/OfflineIndicator";
 import { CopyButton } from "../../components/CopyButton";
 import { DIGITAL_SERVICES } from "../../components/ServicesHubSection";
+import { PromoTicker } from "../../components/storefront/PromoTicker";
+import { FloatingWhatsAppButton } from "../../components/storefront/FloatingWhatsAppButton";
+import { QuickServiceSwitcher, ServiceGuideCards } from "../../components/storefront/PageSwitchersAndGuides";
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../../components/ui/dialog";
@@ -175,9 +178,10 @@ function ServiceDetailPage() {
   const deliveredCodes = extractCodesFromOrder(orderResult?.order);
 
   return (
-    <div className="min-h-screen min-h-dvh bg-background text-foreground flex flex-col font-sans flex-1">
+    <div className="min-h-screen min-h-dvh bg-background meto-grid-bg text-foreground flex flex-col font-sans flex-1">
       <OfflineIndicator />
       <Navbar />
+      <PromoTicker />
 
       <main className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 flex-1 w-full space-y-5 sm:space-y-6 pt-4 sm:pt-6 pb-12">
         {/* Top Navigation Bar */}
@@ -197,6 +201,8 @@ function ServiceDetailPage() {
             <span className="font-bold text-foreground">{service.title}</span>
           </nav>
         </div>
+
+        <QuickServiceSwitcher activeServiceId={service.id} />
 
         {/* Service Hero Banner — matches Game Banner layout with full expressive 3D artwork */}
         <section
@@ -251,7 +257,11 @@ function ServiceDetailPage() {
         {service.id === "manual" && (
           <ManualServicesPanel getPriceDisplay={getPriceDisplay} onOrder={executeOrder} submitting={submitting} />
         )}
+
+        <ServiceGuideCards serviceId={service.id} />
       </main>
+
+      <FloatingWhatsAppButton />
 
       <Footer />
 

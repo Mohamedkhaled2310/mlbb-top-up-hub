@@ -109,7 +109,7 @@ export function ServicesHubSection() {
             to="/services/$serviceId"
             params={{ serviceId: svc.id }}
             style={{ animationDelay: `${idx * 60}ms` }}
-            className="animate-meto-card group relative flex flex-col overflow-hidden rounded-2xl bg-card border border-border cursor-pointer transition-all duration-300 outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.985] text-right hover:-translate-y-1 hover:shadow-[var(--shadow-card)]"
+            className="animate-meto-card meto-glow-card meto-shine group relative flex flex-col overflow-hidden rounded-2xl bg-card border border-border cursor-pointer transition-all duration-300 outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.985] text-right hover:-translate-y-1.5 hover:border-primary/40 hover:shadow-[var(--shadow-card)]"
           >
             {/* Banner: exact same style as GamesSection cards */}
             <div className="relative aspect-[16/11] w-full overflow-hidden" style={{ background: svc.gradient }}>

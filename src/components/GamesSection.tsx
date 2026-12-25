@@ -53,8 +53,8 @@ export function GamesSection({
               : {}),
           };
 
-          const cardClassName = `animate-meto-card group relative flex flex-col overflow-hidden rounded-2xl bg-card border border-border cursor-pointer transition-all duration-300 outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.985] text-right ${
-            isSelected ? "-translate-y-1" : "hover:-translate-y-1 hover:shadow-[var(--shadow-card)]"
+          const cardClassName = `animate-meto-card meto-glow-card meto-shine group relative flex flex-col overflow-hidden rounded-2xl bg-card border border-border cursor-pointer transition-all duration-300 outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.985] text-right ${
+            isSelected ? "-translate-y-1" : "hover:-translate-y-1.5 hover:border-primary/40 hover:shadow-[var(--shadow-card)]"
           }`;
 
           const cardBody = (
