@@ -94,77 +94,78 @@ export function HotDealsSection({ packages, getDisplayPrice, onAdd }: HotDealsSe
             <div
               key={pkg.id}
               style={{ animationDelay: `${idx * 55}ms` }}
-              className="animate-meto-card meto-glow-card meto-shine group relative flex flex-col rounded-2xl border border-border bg-card p-3 hover:-translate-y-1 hover:border-primary/50"
+              className="animate-meto-card meto-glow-card meto-shine group relative flex flex-col overflow-hidden rounded-2xl border border-border bg-card hover:-translate-y-1 hover:border-primary/50"
             >
-              <span
-                className={`absolute -top-2 right-2.5 z-10 rounded-full px-2 py-0.5 text-[9px] font-extrabold shadow-sm ${badge.cls}`}
-              >
+              {/* Full-width top badge bar — cleanly flush on mobile & desktop */}
+              <div className={`w-full px-2.5 py-1 text-center text-[10px] font-extrabold tracking-tight ${badge.cls}`}>
                 {badge.text}
-              </span>
-
-              <Link
-                to="/games/$gameId"
-                params={{ gameId: pkg.gameId || "mlbb" }}
-                className="mt-1 relative flex items-center justify-center rounded-xl bg-muted/70 py-3.5 overflow-hidden"
-              >
-                <div
-                  aria-hidden
-                  className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
-                  style={{
-                    background: `radial-gradient(circle at center, ${game?.ringColor || "#f43f5e"}22 0%, transparent 72%)`,
-                  }}
-                />
-                <GamePackageIcon
-                  category={pkg.category}
-                  diamonds={pkg.diamonds}
-                  bonusDiamonds={pkg.bonusDiamonds ?? 0}
-                  gameId={pkg.gameId || "mlbb"}
-                  currencyName={pkg.currencyName || game?.currency || "عملة"}
-                  size="lg"
-                  className="relative z-10 transition-transform duration-300 group-hover:scale-110"
-                />
-                {game && (
-                  <span className="absolute bottom-1.5 left-1.5 rounded-md bg-card/90 border border-border px-1.5 py-0.5 text-[9px] font-extrabold text-muted-foreground">
-                    {game.bannerTitle}
-                  </span>
-                )}
-              </Link>
-
-              <div className="mt-2.5 flex-1 text-center space-y-0.5">
-                <h3 className="text-xs sm:text-[13px] font-bold text-foreground line-clamp-2 min-h-[2.2rem] leading-snug">
-                  {pkg.name}
-                </h3>
-                <p className="text-[10px] text-muted-foreground flex items-center justify-center gap-1">
-                  {pkg.bonusDiamonds ? (
-                    <>
-                      <Sparkles className="h-3 w-3 text-amber-500" />
-                      <span>
-                        {pkg.diamonds} + {pkg.bonusDiamonds} بونص
-                      </span>
-                    </>
-                  ) : (
-                    <>
-                      <Zap className="h-3 w-3 text-emerald-500" />
-                      <span>شحن فوري بالـ ID</span>
-                    </>
-                  )}
-                </p>
               </div>
 
-              <div className="mt-2.5 pt-2 border-t border-border/70 flex items-center justify-between gap-1.5">
-                <div className="font-mono font-black text-sm text-primary leading-none">
-                  {formatDecimals3(price)}
-                  <span className="ms-0.5 text-[10px] font-sans font-semibold text-muted-foreground">ج.م</span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => onAdd(pkg)}
-                  aria-label={`أضف ${pkg.name} للسلة`}
-                  className="inline-flex items-center gap-1 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground px-2.5 py-1.5 text-[11px] font-bold active:scale-95 transition-all shadow-sm"
+              <div className="p-2.5 sm:p-3 flex flex-col flex-1">
+                <Link
+                  to="/games/$gameId"
+                  params={{ gameId: pkg.gameId || "mlbb" }}
+                  className="relative flex items-center justify-center rounded-xl bg-muted/70 py-3.5 overflow-hidden"
                 >
-                  <Plus className="h-3.5 w-3.5" />
-                  <span>شحن</span>
-                </button>
+                  <div
+                    aria-hidden
+                    className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+                    style={{
+                      background: `radial-gradient(circle at center, ${game?.ringColor || "#f43f5e"}22 0%, transparent 72%)`,
+                    }}
+                  />
+                  <GamePackageIcon
+                    category={pkg.category}
+                    diamonds={pkg.diamonds}
+                    bonusDiamonds={pkg.bonusDiamonds ?? 0}
+                    gameId={pkg.gameId || "mlbb"}
+                    currencyName={pkg.currencyName || game?.currency || "عملة"}
+                    size="lg"
+                    className="relative z-10 transition-transform duration-300 group-hover:scale-110"
+                  />
+                  {game && (
+                    <span className="absolute bottom-1.5 left-1.5 rounded-md bg-card/90 border border-border px-1.5 py-0.5 text-[9px] font-extrabold text-muted-foreground max-w-[90%] truncate">
+                      {game.bannerTitle}
+                    </span>
+                  )}
+                </Link>
+
+                <div className="mt-2.5 flex-1 text-center space-y-0.5">
+                  <h3 className="text-xs sm:text-[13px] font-bold text-foreground line-clamp-2 min-h-[2.2rem] leading-snug">
+                    {pkg.name}
+                  </h3>
+                  <p className="text-[10px] text-muted-foreground flex items-center justify-center gap-1">
+                    {pkg.bonusDiamonds ? (
+                      <>
+                        <Sparkles className="h-3 w-3 text-amber-500 shrink-0" />
+                        <span className="truncate">
+                          {pkg.diamonds} + {pkg.bonusDiamonds} بونص
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <Zap className="h-3 w-3 text-emerald-500 shrink-0" />
+                        <span>شحن فوري بالـ ID</span>
+                      </>
+                    )}
+                  </p>
+                </div>
+
+                <div className="mt-2.5 pt-2 border-t border-border/70 flex items-center justify-between gap-1.5">
+                  <div className="font-mono font-black text-xs sm:text-sm text-primary leading-none">
+                    {formatDecimals3(price)}
+                    <span className="ms-0.5 text-[9px] sm:text-[10px] font-sans font-semibold text-muted-foreground">ج.م</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onAdd(pkg)}
+                    aria-label={`أضف ${pkg.name} للسلة`}
+                    className="inline-flex items-center gap-1 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground px-2 sm:px-2.5 py-1.5 text-[10px] sm:text-[11px] font-bold active:scale-95 transition-all shadow-sm shrink-0"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>شحن</span>
+                  </button>
+                </div>
               </div>
             </div>
           );

@@ -976,81 +976,83 @@ function GamePackagesPage() {
                   <div
                     key={p.id}
                     style={{ animationDelay: `${Math.min(idx, 11) * 30}ms` }}
-                    className={`animate-meto-card meto-glow-card meto-shine group relative flex flex-col rounded-2xl border bg-card p-2.5 sm:p-3 transition-all duration-200 hover:-translate-y-1 hover:shadow-[var(--shadow-card)] active:scale-[0.985] ${
+                    className={`animate-meto-card meto-glow-card meto-shine group relative flex flex-col overflow-hidden rounded-2xl border bg-card transition-all duration-200 hover:-translate-y-1 hover:shadow-[var(--shadow-card)] active:scale-[0.985] ${
                       isBest
-                        ? "border-primary/50 ring-1 ring-primary/30"
+                        ? "border-primary/60 ring-1 ring-primary/30"
                         : isPopularPass
-                          ? "border-amber-500/50 ring-1 ring-amber-500/20"
+                          ? "border-amber-500/60 ring-1 ring-amber-500/25"
                           : "border-border hover:border-primary/40"
                     }`}
                   >
                     {isBest && (
-                      <span className="absolute -top-2 right-3 z-10 rounded-full bg-primary px-2 py-0.5 text-[9px] sm:text-[10px] font-extrabold text-primary-foreground shadow-md">
-                        أفضل قيمة
-                      </span>
+                      <div className="w-full bg-primary px-2 py-1 text-center text-[10px] font-extrabold text-primary-foreground">
+                        ⭐ أفضل قيمة
+                      </div>
                     )}
                     {isPopularPass && (
-                      <span className="absolute -top-2 right-3 z-10 rounded-full bg-amber-500 px-2 py-0.5 text-[9px] sm:text-[10px] font-extrabold text-slate-950 shadow-md">
+                      <div className="w-full bg-amber-500 px-2 py-1 text-center text-[10px] font-extrabold text-slate-950">
                         🔥 الأكثر طلباً
-                      </span>
+                      </div>
                     )}
-                    <div className="relative flex items-center justify-center rounded-xl bg-muted/70 py-3 sm:py-4">
-                      <GamePackageIcon
-                        category={p.category}
-                        diamonds={p.diamonds}
-                        bonusDiamonds={p.bonusDiamonds ?? 0}
-                        gameId={p.gameId || selectedGameId}
-                        currencyName={p.currencyName || activeGame.currency}
-                        size="lg"
-                        className="transition-transform duration-300 group-hover:scale-110"
-                      />
-                      <span className="absolute top-1.5 left-1.5 rounded-md bg-card/90 border border-border px-1.5 py-0.5 text-[9px] font-mono uppercase font-bold text-muted-foreground">
-                        {pkgRegion}
-                      </span>
-                      <div className="absolute top-1.5 right-1.5 flex flex-col items-end gap-1">
-                        {p.category === "weekly_pass" && (
-                          <span className="rounded-md bg-amber-500/15 text-amber-700 dark:text-amber-300 px-1.5 py-0.5 text-[9px] font-bold">
-                            بطاقة
-                          </span>
-                        )}
-                        {p.category === "double_diamonds" && (
-                          <span className="rounded-md bg-rose-500/15 text-rose-700 dark:text-rose-300 px-1.5 py-0.5 text-[9px] font-bold">
-                            2x
-                          </span>
-                        )}
-                        {Boolean(p.raw?.["is_composite"]) && (
-                          <span className="rounded-md bg-violet-500/15 text-violet-700 dark:text-violet-300 px-1.5 py-0.5 text-[9px] font-bold">
-                            مجمعة
-                          </span>
-                        )}
+                    <div className="p-2.5 sm:p-3 flex flex-col flex-1">
+                      <div className="relative flex items-center justify-center rounded-xl bg-muted/70 py-3 sm:py-4">
+                        <GamePackageIcon
+                          category={p.category}
+                          diamonds={p.diamonds}
+                          bonusDiamonds={p.bonusDiamonds ?? 0}
+                          gameId={p.gameId || selectedGameId}
+                          currencyName={p.currencyName || activeGame.currency}
+                          size="lg"
+                          className="transition-transform duration-300 group-hover:scale-110"
+                        />
+                        <span className="absolute top-1.5 left-1.5 rounded-md bg-card/90 border border-border px-1.5 py-0.5 text-[9px] font-mono uppercase font-bold text-muted-foreground">
+                          {pkgRegion}
+                        </span>
+                        <div className="absolute top-1.5 right-1.5 flex flex-col items-end gap-1">
+                          {p.category === "weekly_pass" && (
+                            <span className="rounded-md bg-amber-500/15 text-amber-700 dark:text-amber-300 px-1.5 py-0.5 text-[9px] font-bold">
+                              بطاقة
+                            </span>
+                          )}
+                          {p.category === "double_diamonds" && (
+                            <span className="rounded-md bg-rose-500/15 text-rose-700 dark:text-rose-300 px-1.5 py-0.5 text-[9px] font-bold">
+                              2x
+                            </span>
+                          )}
+                          {Boolean(p.raw?.["is_composite"]) && (
+                            <span className="rounded-md bg-violet-500/15 text-violet-700 dark:text-violet-300 px-1.5 py-0.5 text-[9px] font-bold">
+                              مجمعة
+                            </span>
+                          )}
+                        </div>
                       </div>
-                    </div>
-                    <div className="mt-2.5 flex-1 text-center">
-                      <h3 className="font-bold text-foreground text-xs sm:text-sm line-clamp-2 min-h-[2.25rem] leading-snug">
-                        {p.name}
-                      </h3>
-                      <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-0.5">
-                        {p.bonusDiamonds
-                          ? `${p.diamonds} + ${p.bonusDiamonds} إضافي`
-                          : p.diamonds
-                            ? `${p.diamonds} ${p.currencyName || activeGame.currency}`
-                            : "باقة رسمية"}
-                      </p>
-                    </div>
-                    <div className="mt-2.5 flex items-center justify-between gap-2">
-                      <div className="font-mono font-black text-sm sm:text-base text-primary leading-none">
-                        {formatDecimals3(getDisplayPrice(p))}
-                        <span className="ms-1 text-[10px] text-muted-foreground font-sans font-semibold">ج.م</span>
+                      <div className="mt-2.5 flex-1 text-center">
+                        <h3 className="font-bold text-foreground text-xs sm:text-sm line-clamp-2 min-h-[2.25rem] leading-snug">
+                          {p.name}
+                        </h3>
+                        <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-0.5">
+                          {p.bonusDiamonds
+                            ? `${p.diamonds} + ${p.bonusDiamonds} إضافي`
+                            : p.diamonds
+                              ? `${p.diamonds} ${p.currencyName || activeGame.currency}`
+                              : "باقة رسمية"}
+                        </p>
                       </div>
-                      <Button
-                        size="sm"
-                        onClick={() => onAdd(p)}
-                        aria-label={`إضافة ${p.name}`}
-                        className="h-8 w-8 sm:w-auto sm:px-3 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground active:scale-95 gap-1"
-                      >
-                        <Plus className="w-4 h-4" />
-                        <span className="hidden sm:inline text-xs font-bold">أضف</span>
-                      </Button>
+                      <div className="mt-2.5 flex items-center justify-between gap-2">
+                        <div className="font-mono font-black text-sm sm:text-base text-primary leading-none">
+                          {formatDecimals3(getDisplayPrice(p))}
+                          <span className="ms-1 text-[10px] text-muted-foreground font-sans font-semibold">ج.م</span>
+                        </div>
+                        <Button
+                          size="sm"
+                          onClick={() => onAdd(p)}
+                          aria-label={`إضافة ${p.name}`}
+                          className="h-8 w-8 sm:w-auto sm:px-3 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground active:scale-95 gap-1"
+                        >
+                          <Plus className="w-4 h-4" />
+                          <span className="hidden sm:inline text-xs font-bold">أضف</span>
+                        </Button>
+                      </div>
                     </div>
                   </div>
                 );
