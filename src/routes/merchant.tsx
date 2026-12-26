@@ -821,8 +821,6 @@ function MerchantPage() {
               <div className="space-y-2">
                 {pkgs.map((p, idx) => {
                   const prices = getMerchantPrices(p);
-                  const pkgRawReg = (Array.isArray(p.regions) && p.regions[0]) || "";
-                  const pkgRegion = pkgRawReg && pkgRawReg !== "global" ? pkgRawReg : effectivePkgRegion;
                   return (
                     <div
                       key={p.id}
@@ -833,27 +831,19 @@ function MerchantPage() {
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5 flex-wrap">
                             <span className="font-bold text-foreground text-xs sm:text-sm truncate">{p.name}</span>
-                            {Boolean(p.raw?.["is_composite"]) && (
-                              <span className="rounded-md bg-violet-500/15 text-violet-600 dark:text-violet-300 px-1.5 py-0.5 text-[9px] font-bold">
-                                مجمعة
-                              </span>
-                            )}
                             {prices.isCustom && (
                               <span className="rounded-md bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 px-1.5 py-0.5 text-[9px] font-bold">
                                 سعر خاص
                               </span>
                             )}
-                            <span className="rounded bg-muted text-muted-foreground border border-border px-1.5 py-0.5 text-[9px] font-mono uppercase font-bold">
-                              {pkgRegion}
-                            </span>
                           </div>
-                          <div className="text-[11px] text-muted-foreground">
-                            {p.bonusDiamonds
-                              ? `${p.diamonds} + ${p.bonusDiamonds} إضافي`
-                              : p.diamonds
-                                ? `${p.diamonds} ${p.currencyName || activeGame.currency}`
-                                : "باقة رسمية"}
-                          </div>
+                          {(p.bonusDiamonds || p.diamonds) ? (
+                            <div className="text-[11px] text-muted-foreground">
+                              {p.bonusDiamonds
+                                ? `${p.diamonds} + ${p.bonusDiamonds} إضافي`
+                                : `${p.diamonds} ${p.currencyName || activeGame.currency}`}
+                            </div>
+                          ) : null}
                         </div>
                       </div>
                       <div className="flex items-center gap-2.5 shrink-0">
@@ -883,53 +873,31 @@ function MerchantPage() {
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5 sm:gap-3">
                 {pkgs.map((p, idx) => {
                   const prices = getMerchantPrices(p);
-                  const pkgRawReg = (Array.isArray(p.regions) && p.regions[0]) || "";
-                  const pkgRegion = pkgRawReg && pkgRawReg !== "global" ? pkgRawReg : effectivePkgRegion;
                   return (
                     <div
                       key={p.id}
                       style={{ animationDelay: `${Math.min(idx, 11) * 25}ms` }}
                       className="animate-meto-card group relative flex flex-col rounded-2xl border border-border bg-card p-2.5 sm:p-3 transition-all duration-200 hover:-translate-y-1 hover:border-primary/40 hover:shadow-[var(--shadow-card)] active:scale-[0.985]"
                     >
-                      <div className="flex items-center justify-between gap-1 mb-1.5 min-h-[18px]">
-                        <div className="flex items-center gap-1 flex-wrap min-w-0">
-                          {p.category === "weekly_pass" && (
-                            <span className="rounded-md bg-amber-500/15 text-amber-700 dark:text-amber-300 px-1.5 py-0.5 text-[9px] font-bold">
-                              بطاقة
-                            </span>
-                          )}
-                          {p.category === "double_diamonds" && (
-                            <span className="rounded-md bg-rose-500/15 text-rose-700 dark:text-rose-300 px-1.5 py-0.5 text-[9px] font-bold">
-                              2x
-                            </span>
-                          )}
-                          {Boolean(p.raw?.["is_composite"]) && (
-                            <span className="rounded-md bg-violet-500/15 text-violet-700 dark:text-violet-300 px-1.5 py-0.5 text-[9px] font-bold">
-                              مجمعة
-                            </span>
-                          )}
-                          {prices.isCustom && (
-                            <span className="rounded-md bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 px-1.5 py-0.5 text-[9px] font-bold">
-                              سعر خاص
-                            </span>
-                          )}
+                      {prices.isCustom && (
+                        <div className="flex justify-end mb-1">
+                          <span className="rounded-md bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 px-1.5 py-0.5 text-[9px] font-bold">
+                            سعر خاص
+                          </span>
                         </div>
-                        <span className="rounded-md bg-muted border border-border px-1.5 py-0.5 text-[9px] font-mono uppercase font-bold text-muted-foreground shrink-0">
-                          {pkgRegion}
-                        </span>
-                      </div>
+                      )}
 
-                      <div className="mt-1 flex-1 text-center">
+                      <div className="flex-1 text-center">
                         <h4 className="font-bold text-foreground text-xs sm:text-sm line-clamp-2 min-h-[2.25rem] leading-snug">
                           {p.name}
                         </h4>
-                        <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-0.5">
-                          {p.bonusDiamonds
-                            ? `${p.diamonds} + ${p.bonusDiamonds} إضافي`
-                            : p.diamonds
-                              ? `${p.diamonds} ${p.currencyName || activeGame.currency}`
-                              : "باقة رسمية"}
-                        </p>
+                        {(p.bonusDiamonds || p.diamonds) ? (
+                          <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-0.5">
+                            {p.bonusDiamonds
+                              ? `${p.diamonds} + ${p.bonusDiamonds} إضافي`
+                              : `${p.diamonds} ${p.currencyName || activeGame.currency}`}
+                          </p>
+                        ) : null}
                       </div>
 
                       <div className="mt-2.5 flex items-end justify-between gap-2">

@@ -6,22 +6,17 @@ import {
   ArrowRight,
   ArrowUp,
   BadgeCheck,
-  Calendar,
   ChevronLeft,
   Gamepad2,
-  Gem,
   Globe,
-  Layers,
   LayoutGrid,
   List,
   Loader2,
   MapPin,
-  Package,
   Plus,
   Search,
   ShieldCheck,
   ShoppingCart,
-  Sparkles,
   UserCheck,
   X,
 } from "lucide-react";
@@ -39,7 +34,7 @@ import { useStore } from "../../lib/store/useStore";
 import { calcMerchantUnitPriceEgp, formatDecimals3, round3 } from "../../lib/pricing";
 import { filterPackagesForServer, getExplicitServerRegion, getServerLabel } from "../../lib/regions";
 import { getGameById, resolveGameItem } from "../../lib/games";
-import type { PackageCategory, TopUpPackage } from "../../types/store";
+import type { TopUpPackage } from "../../types/store";
 import { getStoreApi, validatePlayerApi } from "../../lib/api-client";
 import { Button } from "../../components/ui/button";
 import { toast } from "../../hooks/use-toast";
@@ -89,7 +84,6 @@ function GamePackagesPage() {
   const [selectedPkgRegion, setSelectedPkgRegion] = useState(activeGame?.defaultRegion || "global");
   const [regionPicked, setRegionPicked] = useState(false);
   const [region, setRegion] = useState(player.region || "");
-  const [selectedCategory, setSelectedCategory] = useState<PackageCategory | "all">("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [checkoutOpen, setCheckoutOpen] = useState(false);
@@ -107,7 +101,6 @@ function GamePackagesPage() {
   // Reset filters & scroll to top whenever gameId changes
   useEffect(() => {
     window.scrollTo(0, 0);
-    setSelectedCategory("all");
     setSearchQuery("");
     setRegionPicked(false);
     setSelectedPkgRegion(activeGame?.defaultRegion || "global");
@@ -280,21 +273,6 @@ function GamePackagesPage() {
     return () => clearTimeout(t);
   }, [player.id, player.zoneId, selectedGameId, activeGame?.needsZone]);
 
-  const categories = useMemo(
-    () => [
-      { id: "all", label: "الكل", icon: Layers },
-      {
-        id: "diamonds",
-        label: selectedGameId === "pubg" ? "شدات UC" : selectedGameId === "hok" ? "توكنز" : "جواهر/عملات",
-        icon: Gem,
-      },
-      { id: "weekly_pass", label: "بطاقات/اشتراكات", icon: Calendar },
-      { id: "double_diamonds", label: "مضاعفة x2", icon: Sparkles },
-      { id: "bundles", label: "حزم", icon: Package },
-    ],
-    [selectedGameId],
-  );
-
   const gamePackages = useMemo(
     () =>
       packages.filter(
@@ -345,11 +323,10 @@ function GamePackagesPage() {
     return availableRegions[0]![0];
   }, [availableRegions, selectedPkgRegion]);
 
-  const filteredPackages = useMemo(() => {
-    const serverFiltered = filterPackagesForServer(gamePackages, effectivePkgRegion, searchQuery);
-    if (selectedCategory === "all") return serverFiltered;
-    return serverFiltered.filter((p) => p.category === selectedCategory);
-  }, [gamePackages, effectivePkgRegion, searchQuery, selectedCategory]);
+  const filteredPackages = useMemo(
+    () => filterPackagesForServer(gamePackages, effectivePkgRegion, searchQuery),
+    [gamePackages, effectivePkgRegion, searchQuery],
+  );
 
   const merchantMargin = Number(merchant?.margin_percent || 0);
   const getDisplayPrice = (pkg: TopUpPackage): number => {
@@ -469,59 +446,6 @@ function GamePackagesPage() {
           </nav>
         </div>
 
-        {/* Dedicated Game Banner — centered portrait showcase + clean info */}
-        <section
-          className="relative overflow-hidden rounded-3xl text-white shadow-xl animate-meto-enter"
-          style={{ background: activeGame.bannerGradient }}
-        >
-          <div aria-hidden className="absolute inset-0 meto-hero-swirl opacity-80" />
-          <div
-            aria-hidden
-            className="absolute inset-0 bg-gradient-to-l from-black/35 via-black/15 to-black/25"
-          />
-
-          <div className="relative z-10 flex flex-col sm:flex-row items-center justify-between gap-5 sm:gap-8 px-5 py-6 sm:px-8 sm:py-7">
-            {/* Game details */}
-            <div className="flex-1 text-center sm:text-right space-y-2.5 max-w-2xl order-2 sm:order-1">
-              <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-                <span className="inline-flex items-center gap-1 rounded-full bg-black/25 backdrop-blur-md border border-white/20 px-2.5 py-0.5 text-[10px] sm:text-xs font-semibold text-white/95">
-                  {activeGame.publisher}
-                </span>
-                {gamePackages.length > 0 && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-white/15 backdrop-blur-md border border-white/25 px-2.5 py-0.5 text-[10px] sm:text-xs font-bold text-white font-mono">
-                    {gamePackages.length} باقة متاحة
-                  </span>
-                )}
-              </div>
-
-              <h1 className="text-2xl sm:text-4xl font-black tracking-tight drop-shadow-sm">{activeGame.name}</h1>
-              <p className="text-xs sm:text-sm text-white/90 leading-relaxed max-w-xl mx-auto sm:mx-0">
-                {activeGame.description}
-              </p>
-            </div>
-
-            {/* Centered, clearly visible character portrait card */}
-            <div className="relative shrink-0 order-1 sm:order-2">
-              <div
-                aria-hidden
-                className="absolute -inset-2 rounded-3xl bg-white/20 blur-xl opacity-60 pointer-events-none"
-              />
-              <div className="relative w-32 h-40 sm:w-40 sm:h-48 md:w-44 md:h-52 overflow-hidden rounded-2xl border-2 border-white/40 bg-black/20 shadow-2xl shadow-black/40">
-                <img
-                  src={activeGame.coverImage}
-                  alt={activeGame.name}
-                  onError={(e) => {
-                    if (e.currentTarget.src !== genericGems) {
-                      e.currentTarget.src = genericGems;
-                    }
-                  }}
-                  className="h-full w-full object-cover object-[center_20%]"
-                />
-              </div>
-            </div>
-          </div>
-        </section>
-
         {availableRegions.length > 1 && !regionPicked ? (
           <section id="region-selector-section" className="space-y-4 animate-meto-card">
             <div className="flex items-end justify-between gap-3">
@@ -611,6 +535,59 @@ function GamePackagesPage() {
           </section>
         ) : (
           <>
+        {/* Dedicated Game Banner — centered portrait showcase + clean info */}
+        <section
+          className="relative overflow-hidden rounded-3xl text-white shadow-xl animate-meto-enter"
+          style={{ background: activeGame.bannerGradient }}
+        >
+          <div aria-hidden className="absolute inset-0 meto-hero-swirl opacity-80" />
+          <div
+            aria-hidden
+            className="absolute inset-0 bg-gradient-to-l from-black/35 via-black/15 to-black/25"
+          />
+
+          <div className="relative z-10 flex flex-col sm:flex-row items-center justify-between gap-5 sm:gap-8 px-5 py-6 sm:px-8 sm:py-7">
+            {/* Game details */}
+            <div className="flex-1 text-center sm:text-right space-y-2.5 max-w-2xl order-2 sm:order-1">
+              <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                <span className="inline-flex items-center gap-1 rounded-full bg-black/25 backdrop-blur-md border border-white/20 px-2.5 py-0.5 text-[10px] sm:text-xs font-semibold text-white/95">
+                  {activeGame.publisher}
+                </span>
+                {gamePackages.length > 0 && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-white/15 backdrop-blur-md border border-white/25 px-2.5 py-0.5 text-[10px] sm:text-xs font-bold text-white font-mono">
+                    {gamePackages.length} باقة متاحة
+                  </span>
+                )}
+              </div>
+
+              <h1 className="text-2xl sm:text-4xl font-black tracking-tight drop-shadow-sm">{activeGame.name}</h1>
+              <p className="text-xs sm:text-sm text-white/90 leading-relaxed max-w-xl mx-auto sm:mx-0">
+                {activeGame.description}
+              </p>
+            </div>
+
+            {/* Centered, clearly visible character portrait card */}
+            <div className="relative shrink-0 order-1 sm:order-2">
+              <div
+                aria-hidden
+                className="absolute -inset-2 rounded-3xl bg-white/20 blur-xl opacity-60 pointer-events-none"
+              />
+              <div className="relative w-32 h-40 sm:w-40 sm:h-48 md:w-44 md:h-52 overflow-hidden rounded-2xl border-2 border-white/40 bg-black/20 shadow-2xl shadow-black/40">
+                <img
+                  src={activeGame.coverImage}
+                  alt={activeGame.name}
+                  onError={(e) => {
+                    if (e.currentTarget.src !== genericGems) {
+                      e.currentTarget.src = genericGems;
+                    }
+                  }}
+                  className="h-full w-full object-cover object-[center_20%]"
+                />
+              </div>
+            </div>
+          </div>
+        </section>
+
         {/* Account Details & Region Verification */}
         <section
           id="player-input-card"
@@ -766,17 +743,6 @@ function GamePackagesPage() {
               </div>
             )}
 
-            {!detectedPlayer && !detectingRegion && availableRegions.length > 1 && !regionError && (
-              <div className="rounded-xl border border-border bg-muted/40 px-3.5 py-2.5 flex items-center gap-2 text-[11px] sm:text-xs text-muted-foreground">
-                <Sparkles className="h-4 w-4 text-primary shrink-0" />
-                <span>
-                  هذه اللعبة تحتوي على <b className="text-foreground">{availableRegions.length} سيرفرات/مناطق</b> — أدخل
-                  معرف حسابك واضغط <b className="text-foreground">«تحقق»</b> لتظهر تفاصيل حسابك وتُعرض لك الباقات
-                  المتوافقة مع سيرفرك مباشرة.
-                </span>
-              </div>
-            )}
-
             {needsManualRegion && !regionLocked && (
               <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3.5 space-y-2">
                 <label className="text-xs font-semibold text-amber-700 dark:text-amber-200 flex items-center gap-1.5">
@@ -816,29 +782,10 @@ function GamePackagesPage() {
           </div>
         </section>
 
-        {/* Step 2: Packages Section (ONLY for this game) */}
+        {/* Packages Section */}
         <section id="packages-section" className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
-              <div className="h-9 w-9 flex items-center justify-center rounded-xl bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 font-black text-sm border border-cyan-500/30">
-                2
-              </div>
-              <div>
-                <h2 className="text-base sm:text-xl font-bold text-foreground">
-                  اختر باقة {activeGame.name}{" "}
-                  <span className="text-xs text-rose-400 font-mono">({filteredPackages.length})</span>
-                </h2>
-                <p className="text-[11px] text-slate-400">
-                  {detectedPlayer && region
-                    ? `معروض حالياً باقات سيرفر ${getServerLabel(effectivePkgRegion, selectedGameId)} لحساب ${detectedPlayer}`
-                    : loadingPkgs
-                      ? "جاري تحديث قائمة الباقات..."
-                      : settings.packages_synced_at
-                        ? `آخر تحديث: ${new Date(settings.packages_synced_at).toLocaleString("ar-EG")}`
-                        : "يتم التحديث المباشر تلقائياً"}
-                </p>
-              </div>
-            </div>
+            <h2 className="text-base sm:text-xl font-bold text-foreground">اختر باقة</h2>
             <div className="flex items-center gap-2 w-full sm:w-auto">
               <div className="relative flex-1 sm:w-60">
                 <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
@@ -877,54 +824,6 @@ function GamePackagesPage() {
             </div>
           </div>
 
-          <div className="meto-scroll-fade flex items-center gap-1.5 overflow-x-auto pb-2 scrollbar-none">
-            {categories.map((cat) => {
-              const Icon = cat.icon;
-              const active = selectedCategory === cat.id;
-              return (
-                <button
-                  key={cat.id}
-                  onClick={() => setSelectedCategory(cat.id)}
-                  className={`flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all ${
-                    active
-                      ? "bg-rose-500/20 text-rose-300 border border-rose-500/50"
-                      : "border border-slate-800 bg-slate-900/70 text-slate-400 hover:text-slate-200"
-                  }`}
-                >
-                  <Icon className="h-3.5 w-3.5" />
-                  <span>{cat.label}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          {availableRegions.length > 0 && (
-            <div className="meto-scroll-fade flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
-              <span className="text-[11px] text-muted-foreground shrink-0 pl-1">السيرفر / المنطقة:</span>
-              {availableRegions.map(([reg, cnt]) => {
-                const active = effectivePkgRegion === reg;
-                const isAccountReg = Boolean(detectedPlayer && region && region.toLowerCase() === reg.toLowerCase());
-                return (
-                  <button
-                    key={reg}
-                    onClick={() => setSelectedPkgRegion(reg)}
-                    className={`flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold uppercase transition-all ${
-                      active
-                        ? "bg-primary text-primary-foreground border border-primary shadow-sm"
-                        : isAccountReg
-                          ? "border border-emerald-500/50 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-                          : "border border-border bg-card text-muted-foreground hover:text-foreground hover:border-primary/40"
-                    }`}
-                  >
-                    {isAccountReg && <BadgeCheck className="h-3.5 w-3.5 shrink-0" />}
-                    <span>{getServerLabel(reg, selectedGameId)}</span>
-                    <span className="text-[10px] opacity-75 font-mono">({cnt})</span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
           {loadingPkgs && filteredPackages.length === 0 ? (
             <PackageCardSkeleton count={8} viewMode={viewMode} />
           ) : viewMode === "list" ? (
@@ -937,34 +836,14 @@ function GamePackagesPage() {
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="font-bold text-foreground text-xs sm:text-sm truncate">{p.name}</span>
-                        {p.category === "weekly_pass" && (
-                          <span className="rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/30 px-1.5 py-0.2 text-[10px] font-bold shrink-0">
-                            بطاقة
-                          </span>
-                        )}
-                        {p.category === "double_diamonds" && (
-                          <span className="rounded-md bg-rose-500/20 text-rose-300 border border-rose-500/30 px-1.5 py-0.2 text-[10px] font-bold shrink-0">
-                            2x
-                          </span>
-                        )}
-                        {Boolean(p.raw?.["is_composite"]) && (
-                          <span className="rounded-md bg-purple-500/20 text-purple-300 border border-purple-500/30 px-1.5 py-0.2 text-[10px] font-bold shrink-0">
-                            مجمعة
-                          </span>
-                        )}
-                        <span className="rounded bg-slate-800/80 text-cyan-300 border border-slate-700/60 px-1.5 py-0.2 text-[10px] font-mono uppercase font-bold shrink-0">
-                          {(Array.isArray(p.regions) && p.regions[0]) || (p.gameId === "freefire" ? "mena" : "global")}
-                        </span>
-                      </div>
-                      <div className="text-[11px] text-slate-400">
-                        {p.bonusDiamonds
-                          ? `${p.diamonds} + ${p.bonusDiamonds} إضافي`
-                          : p.diamonds
-                            ? `${p.diamonds} ${p.currencyName || activeGame.currency}`
-                            : "باقة شحن"}
-                      </div>
+                      <div className="font-bold text-foreground text-xs sm:text-sm truncate">{p.name}</div>
+                      {(p.bonusDiamonds || p.diamonds) ? (
+                        <div className="text-[11px] text-slate-400">
+                          {p.bonusDiamonds
+                            ? `${p.diamonds} + ${p.bonusDiamonds} إضافي`
+                            : `${p.diamonds} ${p.currencyName || activeGame.currency}`}
+                        </div>
+                      ) : null}
                     </div>
                   </div>
                   <div className="flex items-center gap-2.5 shrink-0">
@@ -988,69 +867,43 @@ function GamePackagesPage() {
             </div>
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5 sm:gap-3">
-              {filteredPackages.map((p, idx) => {
-                const pkgRegion =
-                  (Array.isArray(p.regions) && p.regions[0]) || (p.gameId === "freefire" ? "mena" : "global");
-                return (
-                  <div
-                    key={p.id}
-                    style={{ animationDelay: `${Math.min(idx, 11) * 30}ms` }}
-                    className="animate-meto-card meto-glow-card meto-shine group relative flex flex-col overflow-hidden rounded-2xl border border-border bg-card transition-all duration-200 hover:-translate-y-1 hover:border-primary/40 hover:shadow-[var(--shadow-card)] active:scale-[0.985]"
-                  >
-                    <div className="p-2.5 sm:p-3 flex flex-col flex-1">
-                      <div className="flex items-center justify-between gap-1 mb-1.5 min-h-[18px]">
-                        <div className="flex items-center gap-1 min-w-0">
-                          {p.category === "weekly_pass" && (
-                            <span className="rounded-md bg-amber-500/15 text-amber-700 dark:text-amber-300 px-1.5 py-0.5 text-[9px] font-bold shrink-0">
-                              بطاقة
-                            </span>
-                          )}
-                          {p.category === "double_diamonds" && (
-                            <span className="rounded-md bg-rose-500/15 text-rose-700 dark:text-rose-300 px-1.5 py-0.5 text-[9px] font-bold shrink-0">
-                              2x
-                            </span>
-                          )}
-                          {Boolean(p.raw?.["is_composite"]) && (
-                            <span className="rounded-md bg-violet-500/15 text-violet-700 dark:text-violet-300 px-1.5 py-0.5 text-[9px] font-bold shrink-0">
-                              مجمعة
-                            </span>
-                          )}
-                        </div>
-                        <span className="rounded-md bg-muted border border-border px-1.5 py-0.5 text-[9px] font-mono uppercase font-bold text-muted-foreground shrink-0">
-                          {pkgRegion}
-                        </span>
-                      </div>
-                      <div className="mt-1 flex-1 text-center">
-                        <h3 className="font-bold text-foreground text-xs sm:text-sm line-clamp-2 min-h-[2.25rem] leading-snug">
-                          {p.name}
-                        </h3>
+              {filteredPackages.map((p, idx) => (
+                <div
+                  key={p.id}
+                  style={{ animationDelay: `${Math.min(idx, 11) * 30}ms` }}
+                  className="animate-meto-card meto-glow-card meto-shine group relative flex flex-col overflow-hidden rounded-2xl border border-border bg-card transition-all duration-200 hover:-translate-y-1 hover:border-primary/40 hover:shadow-[var(--shadow-card)] active:scale-[0.985]"
+                >
+                  <div className="p-2.5 sm:p-3 flex flex-col flex-1">
+                    <div className="flex-1 text-center">
+                      <h3 className="font-bold text-foreground text-xs sm:text-sm line-clamp-2 min-h-[2.25rem] leading-snug">
+                        {p.name}
+                      </h3>
+                      {(p.bonusDiamonds || p.diamonds) ? (
                         <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-0.5">
                           {p.bonusDiamonds
                             ? `${p.diamonds} + ${p.bonusDiamonds} إضافي`
-                            : p.diamonds
-                              ? `${p.diamonds} ${p.currencyName || activeGame.currency}`
-                              : "باقة رسمية"}
+                            : `${p.diamonds} ${p.currencyName || activeGame.currency}`}
                         </p>
+                      ) : null}
+                    </div>
+                    <div className="mt-2.5 pt-2 border-t border-border/70 flex items-center justify-between gap-2">
+                      <div className="font-mono font-black text-sm sm:text-base text-primary leading-none">
+                        {formatDecimals3(getDisplayPrice(p))}
+                        <span className="ms-1 text-[10px] text-muted-foreground font-sans font-semibold">ج.م</span>
                       </div>
-                      <div className="mt-2.5 pt-2 border-t border-border/70 flex items-center justify-between gap-2">
-                        <div className="font-mono font-black text-sm sm:text-base text-primary leading-none">
-                          {formatDecimals3(getDisplayPrice(p))}
-                          <span className="ms-1 text-[10px] text-muted-foreground font-sans font-semibold">ج.م</span>
-                        </div>
-                        <Button
-                          size="sm"
-                          onClick={() => onAdd(p)}
-                          aria-label={`إضافة ${p.name}`}
-                          className="h-8 w-8 sm:w-auto sm:px-3 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground active:scale-95 gap-1"
-                        >
-                          <Plus className="w-4 h-4" />
-                          <span className="hidden sm:inline text-xs font-bold">أضف</span>
-                        </Button>
-                      </div>
+                      <Button
+                        size="sm"
+                        onClick={() => onAdd(p)}
+                        aria-label={`إضافة ${p.name}`}
+                        className="h-8 w-8 sm:w-auto sm:px-3 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground active:scale-95 gap-1"
+                      >
+                        <Plus className="w-4 h-4" />
+                        <span className="hidden sm:inline text-xs font-bold">أضف</span>
+                      </Button>
                     </div>
                   </div>
-                );
-              })}
+                </div>
+              ))}
             </div>
           )}
 

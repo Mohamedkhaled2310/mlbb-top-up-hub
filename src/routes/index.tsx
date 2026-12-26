@@ -2,11 +2,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import {
   ArrowUp,
-  ChevronDown,
-  Clock,
-  Image as ImageIcon,
-  MessageCircle,
-  ShieldCheck,
   ShoppingCart,
   Sparkles,
 } from "lucide-react";
@@ -26,14 +21,12 @@ import { calcMerchantUnitPriceEgp, round3 } from "../lib/pricing";
 import type { TopUpPackage } from "../types/store";
 import { getStoreApi } from "../lib/api-client";
 import { toast } from "../hooks/use-toast";
-import metoPoster from "../assets/meto-poster.webp";
 import metoLogo from "../assets/meto-logo.webp";
 import heroMlbb from "../assets/art/mlbb-hero.webp";
 import heroPubg from "../assets/art/pubg-hero.webp";
 import heroFreefire from "../assets/art/freefire-hero.webp";
 import heroHok from "../assets/art/hok-hero.webp";
 
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../components/ui/dialog";
 import { Button } from "../components/ui/button";
 
 /** Fanned character cards shown on the hero banner (desktop). */
@@ -75,7 +68,6 @@ function CustomerStorePage() {
   } = useStore();
 
   const [checkoutOpen, setCheckoutOpen] = useState(false);
-  const [posterOpen, setPosterOpen] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0);
   const [showScrollTop, setShowScrollTop] = useState(false);
   const [cartBump, setCartBump] = useState(false);
@@ -218,42 +210,6 @@ function CustomerStorePage() {
               <p className="mt-2 sm:mt-3 max-w-lg text-xs sm:text-base text-white/80">
                 اختر لعبتك المفضلة لتصفح باقاتها، أدخل بيانات حسابك، واستلم شحنك خلال ثوانٍ.
               </p>
-              <div className="mt-4 sm:mt-5 flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={() => document.getElementById("games-section")?.scrollIntoView({ behavior: "smooth" })}
-                  className="meto-shine inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs sm:text-sm font-extrabold text-rose-700 shadow-lg shadow-black/10 transition-transform hover:-translate-y-0.5"
-                >
-                  اختر لعبتك
-                  <ChevronDown className="h-4 w-4 animate-meto-scroll-cue" />
-                </button>
-                <a
-                  href="https://wa.me/201070459339"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-4 py-2.5 text-xs sm:text-sm font-bold text-white backdrop-blur transition-colors hover:bg-white/20"
-                >
-                  <MessageCircle className="h-4 w-4" /> تواصل واتساب
-                </a>
-                <button
-                  type="button"
-                  onClick={() => setPosterOpen(true)}
-                  className="hidden sm:inline-flex items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-4 py-2.5 text-xs sm:text-sm font-bold text-white backdrop-blur transition-colors hover:bg-white/20"
-                >
-                  <ImageIcon className="h-4 w-4" /> بوستر الأسعار
-                </button>
-              </div>
-              <ul className="mt-5 hidden sm:flex flex-wrap gap-x-4 gap-y-1.5 text-[11px] sm:text-xs text-white/85">
-                <li className="inline-flex items-center gap-1.5">
-                  <Clock className="h-3.5 w-3.5" /> تنفيذ آلي سريع
-                </li>
-                <li className="inline-flex items-center gap-1.5">
-                  <ShieldCheck className="h-3.5 w-3.5" /> تحقق ذكي من الحساب
-                </li>
-                <li className="inline-flex items-center gap-1.5">
-                  <MessageCircle className="h-3.5 w-3.5" /> دعم مباشر
-                </li>
-              </ul>
             </div>
 
             {/* Character collage */}
@@ -383,19 +339,6 @@ function CustomerStorePage() {
         onClear={clearCart}
         onOrderSuccess={() => loadStore()}
       />
-
-      <Dialog open={posterOpen} onOpenChange={setPosterOpen}>
-        <DialogContent className="max-w-2xl bg-card border border-cyan-500/40 text-slate-100 p-4 rounded-2xl max-h-[92vh] overflow-y-auto">
-          <DialogHeader className="mb-2">
-            <DialogTitle className="text-base font-bold text-foreground flex items-center gap-2">
-              <ImageIcon className="h-4 w-4 text-cyan-400" /> بوستر الأسعار
-            </DialogTitle>
-          </DialogHeader>
-          <div className="rounded-xl overflow-hidden border border-slate-800">
-            <img src={metoPoster} alt="Poster" className="w-full h-auto object-contain" />
-          </div>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

@@ -123,33 +123,6 @@ export function Navbar() {
                 </div>
               </SheetContent>
             </Sheet>
-
-            <nav className="hidden md:flex items-center gap-1 rounded-2xl bg-muted p-1">
-              {navLinks.map((item) => {
-                const Icon = item.icon;
-                const isActive =
-                  item.to === "/"
-                    ? currentPath === "/" || currentPath.startsWith("/games/") || currentPath.startsWith("/services/")
-                    : currentPath === item.to;
-                return (
-                  <Link
-                    key={item.to}
-                    to={item.to}
-                    className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs lg:text-sm font-semibold transition-all ${isActive ? "bg-card text-primary shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
-                  >
-                    <Icon className="h-4 w-4" />
-                    <span>{item.label}</span>
-                  </Link>
-                );
-              })}
-              <button
-                onClick={() => setPosterOpen(true)}
-                className="flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs lg:text-sm font-semibold text-muted-foreground hover:text-foreground transition-colors"
-              >
-                <ImageIcon className="h-4 w-4" />
-                <span>بوستر الأسعار</span>
-              </button>
-            </nav>
           </div>
 
           {/* Centre: brand logo only */}
