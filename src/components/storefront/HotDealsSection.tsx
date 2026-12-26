@@ -1,23 +1,14 @@
 import { useMemo } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, Flame, Plus, Sparkles, Zap } from "lucide-react";
+import { ArrowLeft, Flame, Plus, Sparkles } from "lucide-react";
 import type { TopUpPackage } from "../../types/store";
-import { GamePackageIcon } from "../GamePackageIcon";
 import { formatDecimals3 } from "../../lib/pricing";
-import { getGameById } from "../../lib/games";
 
 interface HotDealsSectionProps {
   packages: TopUpPackage[];
   getDisplayPrice: (pkg: TopUpPackage) => number;
   onAdd: (pkg: TopUpPackage) => void;
 }
-
-const DEAL_BADGES = [
-  { text: "🔥 الأكثر مبيعاً", cls: "bg-rose-500 text-white" },
-  { text: "⚡ تسليم فوري", cls: "bg-amber-500 text-slate-950" },
-  { text: "💎 خيار اللاعبين", cls: "bg-cyan-500 text-slate-950" },
-  { text: "✨ عرض مميز", cls: "bg-violet-500 text-white" },
-];
 
 export function HotDealsSection({ packages, getDisplayPrice, onAdd }: HotDealsSectionProps) {
   const featuredDeals = useMemo(() => {
@@ -87,8 +78,6 @@ export function HotDealsSection({ packages, getDisplayPrice, onAdd }: HotDealsSe
 
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3.5">
         {featuredDeals.map((pkg, idx) => {
-          const game = getGameById(pkg.gameId || "mlbb");
-          const badge = DEAL_BADGES[idx % DEAL_BADGES.length]!;
           const price = getDisplayPrice(pkg);
           return (
             <div
@@ -96,61 +85,25 @@ export function HotDealsSection({ packages, getDisplayPrice, onAdd }: HotDealsSe
               style={{ animationDelay: `${idx * 55}ms` }}
               className="animate-meto-card meto-glow-card meto-shine group relative flex flex-col overflow-hidden rounded-2xl border border-border bg-card hover:-translate-y-1 hover:border-primary/50"
             >
-              {/* Full-width top badge bar — cleanly flush on mobile & desktop */}
-              <div className={`w-full px-2.5 py-1 text-center text-[10px] font-extrabold tracking-tight ${badge.cls}`}>
-                {badge.text}
-              </div>
-
               <div className="p-2.5 sm:p-3 flex flex-col flex-1">
-                <Link
-                  to="/games/$gameId"
-                  params={{ gameId: pkg.gameId || "mlbb" }}
-                  className="relative flex items-center justify-center rounded-xl bg-muted/70 py-3.5 overflow-hidden"
-                >
-                  <div
-                    aria-hidden
-                    className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
-                    style={{
-                      background: `radial-gradient(circle at center, ${game?.ringColor || "#f43f5e"}22 0%, transparent 72%)`,
-                    }}
-                  />
-                  <GamePackageIcon
-                    category={pkg.category}
-                    diamonds={pkg.diamonds}
-                    bonusDiamonds={pkg.bonusDiamonds ?? 0}
-                    gameId={pkg.gameId || "mlbb"}
-                    currencyName={pkg.currencyName || game?.currency || "عملة"}
-                    size="lg"
-                    className="relative z-10 transition-transform duration-300 group-hover:scale-110"
-                  />
-                </Link>
-
-                <div className="mt-2 flex-1 text-center space-y-1">
-                  {game && (
-                    <div className="flex justify-center">
-                      <span className="inline-block rounded-full bg-muted border border-border/80 px-2 py-0.5 text-[9px] sm:text-[10px] font-extrabold text-muted-foreground max-w-full truncate">
-                        {game.bannerTitle}
+                <div className="flex-1 text-center space-y-1">
+                  <Link
+                    to="/games/$gameId"
+                    params={{ gameId: pkg.gameId || "mlbb" }}
+                    className="block"
+                  >
+                    <h3 className="text-xs sm:text-[13px] font-bold text-foreground group-hover:text-primary transition-colors line-clamp-2 min-h-[2.2rem] leading-snug">
+                      {pkg.name}
+                    </h3>
+                  </Link>
+                  {pkg.bonusDiamonds ? (
+                    <p className="text-[10px] text-muted-foreground flex items-center justify-center gap-1">
+                      <Sparkles className="h-3 w-3 text-amber-500 shrink-0" />
+                      <span className="truncate">
+                        {pkg.diamonds} + {pkg.bonusDiamonds} بونص
                       </span>
-                    </div>
-                  )}
-                  <h3 className="text-xs sm:text-[13px] font-bold text-foreground line-clamp-2 min-h-[2.2rem] leading-snug">
-                    {pkg.name}
-                  </h3>
-                  <p className="text-[10px] text-muted-foreground flex items-center justify-center gap-1">
-                    {pkg.bonusDiamonds ? (
-                      <>
-                        <Sparkles className="h-3 w-3 text-amber-500 shrink-0" />
-                        <span className="truncate">
-                          {pkg.diamonds} + {pkg.bonusDiamonds} بونص
-                        </span>
-                      </>
-                    ) : (
-                      <>
-                        <Zap className="h-3 w-3 text-emerald-500 shrink-0" />
-                        <span>شحن فوري بالـ ID</span>
-                      </>
-                    )}
-                  </p>
+                    </p>
+                  ) : null}
                 </div>
 
                 <div className="mt-2.5 pt-2 border-t border-border/70 flex items-center justify-between gap-1.5">

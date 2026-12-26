@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
-import type { AuthSessionPayload, CartItem, PlayerInfo, TopUpPackage } from "@/types/store";
+import type { AuthSessionPayload, CartItem, PlayerInfo, TopupCatalogGame, TopUpPackage } from "@/types/store";
 import { refreshSessionApi } from "../api-client";
 
 const env: Record<string, string | undefined> = ((import.meta as any).env || {}) as Record<string, string | undefined>;
@@ -55,6 +55,7 @@ export type Settings = {
 
 interface StoreState {
   packages: TopUpPackage[];
+  topupGames: TopupCatalogGame[];
   settings: Settings;
   player: PlayerInfo;
   cart: CartItem[];
@@ -66,6 +67,7 @@ interface StoreState {
   merchant: any | null;
   profile: any | null;
   setPackages: (pkgs: TopUpPackage[]) => void;
+  setTopupGames: (games: TopupCatalogGame[]) => void;
   setSettings: (s: Partial<Settings>) => void;
   setPlayer: (p: PlayerInfo) => void;
   addToCart: (pkg: TopUpPackage) => void;
@@ -154,6 +156,7 @@ const initialAuth = loadStoredAuth();
 
 state = {
   packages: [],
+  topupGames: [],
   settings: { egp_rate: 50 },
   player: { id: "", zoneId: "", region: "" },
   cart: [],
@@ -165,6 +168,7 @@ state = {
   merchant: (initialAuth?.merchant as any) || null,
   profile: (initialAuth?.profile as any) || null,
   setPackages: (packages) => setState({ packages }),
+  setTopupGames: (topupGames) => setState({ topupGames }),
   setSettings: (s) => setState({ settings: { ...getState().settings, ...s } }),
   setPlayer: (player) => setState({ player }),
   addToCart: (pkg) =>

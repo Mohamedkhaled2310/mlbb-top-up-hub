@@ -108,6 +108,68 @@ const PLAYER_VALIDATION_CACHE = new Map<string, { result: any; expiresAt: number
 
 export class FazerCardsService {
   private static categoryTargetsCache: { targets: Array<{ categoryId: string; gameHint: string; categoryName?: string; imageurl?: string | null; note?: string | null }>; expiresAt: number } | null = null;
+  private static discoveredCategoriesCache: {
+    data: {
+      ok: boolean;
+      total: number;
+      categories: Array<{
+        category_id: string;
+        game_id: string | null;
+        name: string;
+        note: string | null;
+        imageurl: string | null;
+        supported_in_store: string | null;
+        supports_validate_id: boolean;
+      }>;
+      message?: string;
+    };
+    expiresAt: number;
+  } | null = null;
+
+  private static resolveImageUrl(raw: unknown): string | null {
+    if (typeof raw !== "string") return null;
+    const v = raw.trim();
+    if (!v) return null;
+    if (/^https?:\/\//i.test(v)) return v;
+    if (v.startsWith("//")) return `https:${v}`;
+    if (v.startsWith("/")) {
+      try {
+        return `${new URL(getFazerBaseUrl()).origin}${v}`;
+      } catch {
+        return `https://api.fzr.cards${v}`;
+      }
+    }
+    return v;
+  }
+
+  private static cleanDisplayName(rawName: string): string {
+    return (
+      rawName
+        .replace(
+          /\s*\((?:global|mena|auto|brazil|turkey|indonesia|malaysia|philippines|singapore|russia|europe|eu|us|usa|united\s*states|tr|br|id|my|ph|sg|ru|th|tw|vn|latam|cis|bd|krjp|my\/sg|my_sg)\)\s*$/i,
+          "",
+        )
+        .trim() || rawName.trim()
+    );
+  }
+
+  private static deriveDynamicGameId(categoryId: string): string {
+    const slug = categoryId
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "_")
+      .replace(/^_+|_+$/g, "");
+    if (!slug) return "";
+    const suffixes = Object.keys(REGION_FROM_CATEGORY_SUFFIX)
+      .concat(["krjp"])
+      .sort((a, b) => b.length - a.length);
+    for (const suffix of suffixes) {
+      if (slug.endsWith(`_${suffix}`)) {
+        const base = slug.slice(0, -(suffix.length + 1));
+        if (base.length >= 2) return base;
+      }
+    }
+    return slug;
+  }
 
   private static getApiKey(): string {
     return (process.env["FAZER_API_KEY"] || "").trim();
@@ -553,9 +615,9 @@ export class FazerCardsService {
     const playerId = (params.playerId || "").trim();
     const zoneId = (params.zoneId || "").trim();
 
-    // FazerCards `/topups/order` for Mobile Legends expects `server_id` (per live offers `fields`)
+    // FazerCards `/topups/order` expects `server_id` when a zone/server is supplied
     const fields: Record<string, string> =
-      normalizedGame === "mlbb" && zoneId && zoneId !== "-"
+      zoneId && zoneId !== "-"
         ? { player_id: playerId, server_id: zoneId }
         : { player_id: playerId };
 
@@ -741,11 +803,12 @@ export class FazerCardsService {
    * Lists ALL top-up game categories available in the FazerCards API key along with
    * whether each game is currently curated in our store and whether it supports Player ID validation.
    */
-  static async discoverAllTopupCategories(): Promise<{
+  static async discoverAllTopupCategories(forceRefresh = false): Promise<{
     ok: boolean;
     total: number;
     categories: Array<{
       category_id: string;
+      game_id: string | null;
       name: string;
       note: string | null;
       imageurl: string | null;
@@ -754,28 +817,15 @@ export class FazerCardsService {
     }>;
     message?: string;
   }> {
+    if (!forceRefresh && this.discoveredCategoriesCache && this.discoveredCategoriesCache.expiresAt > Date.now()) {
+      return this.discoveredCategoriesCache.data;
+    }
+
     const apiKey = this.getApiKey();
     if (!apiKey) {
       return { ok: false, total: 0, categories: [], message: "FAZER_API_KEY غير مُضاف في متغيرات البيئة" };
     }
     const baseUrl = getFazerBaseUrl();
-    const origin = (() => {
-      try {
-        return new URL(baseUrl).origin;
-      } catch {
-        return "https://api.fzr.cards";
-      }
-    })();
-
-    const resolveImg = (raw: unknown): string | null => {
-      if (typeof raw !== "string") return null;
-      const v = raw.trim();
-      if (!v) return null;
-      if (/^https?:\/\//i.test(v)) return v;
-      if (v.startsWith("//")) return `https:${v}`;
-      if (v.startsWith("/")) return `${origin}${v}`;
-      return v;
-    };
 
     try {
       // Fetch supported validate-id list in parallel with paginated topups
@@ -788,6 +838,7 @@ export class FazerCardsService {
 
       const allCats: Array<{
         category_id: string;
+        game_id: string | null;
         name: string;
         note: string | null;
         imageurl: string | null;
@@ -815,12 +866,14 @@ export class FazerCardsService {
           if (!catId || seen.has(catId)) continue;
           seen.add(catId);
           const catName = String(cat?.["name"] || cat?.["title"] || catId).trim();
+          const resolvedGame = this.classifyCategoryToGame(catId, catName);
           allCats.push({
             category_id: catId,
+            game_id: resolvedGame,
             name: catName,
             note: typeof cat?.["note"] === "string" && cat["note"].trim() ? cat["note"].trim() : null,
-            imageurl: resolveImg(cat?.["imageurl"]),
-            supported_in_store: this.classifyCategoryToSupportedGame(catId, catName),
+            imageurl: this.resolveImageUrl(cat?.["imageurl"] ?? cat?.["image_url"] ?? cat?.["icon"]),
+            supported_in_store: resolvedGame,
             supports_validate_id: false,
           });
         }
@@ -844,7 +897,9 @@ export class FazerCardsService {
       }
 
       allCats.sort((a, b) => a.name.localeCompare(b.name));
-      return { ok: true, total: allCats.length, categories: allCats };
+      const payload = { ok: true, total: allCats.length, categories: allCats };
+      this.discoveredCategoriesCache = { data: payload, expiresAt: Date.now() + 30 * 60 * 1000 };
+      return payload;
     } catch (err: unknown) {
       return {
         ok: false,
@@ -902,14 +957,14 @@ export class FazerCardsService {
           for (const cat of cats) {
             const catId = String(cat?.["category_id"] || cat?.["id"] || cat?.["slug"] || cat?.["code"] || "").trim();
             const catName = String(cat?.["name"] || cat?.["title"] || "").trim();
-            const matchedGame = this.classifyCategoryToSupportedGame(catId, catName);
+            const matchedGame = this.classifyCategoryToGame(catId, catName);
             if (catId && matchedGame) {
               discoveredTargets.set(`${matchedGame}::${catId}`, {
                 categoryId: catId,
                 gameHint: matchedGame,
-                ...(catName ? { categoryName: catName } : {}),
-                imageurl: typeof cat?.["imageurl"] === "string" ? cat["imageurl"] : null,
-                note: typeof cat?.["note"] === "string" ? cat["note"] : null,
+                ...(catName ? { categoryName: this.cleanDisplayName(catName) } : {}),
+                imageurl: this.resolveImageUrl(cat?.["imageurl"] ?? cat?.["image_url"] ?? cat?.["icon"]),
+                note: typeof cat?.["note"] === "string" && cat["note"].trim() ? cat["note"].trim() : null,
               });
             }
           }
@@ -938,9 +993,9 @@ export class FazerCardsService {
       }
     }
 
-    // Step 2: Fetch `/topups/offers?category_id=...` for each discovered category in parallel batches (BATCH_SIZE = 16)
+    // Step 2: Fetch `/topups/offers?category_id=...` for each discovered category in parallel batches (BATCH_SIZE = 20)
     const targets = Array.from(discoveredTargets.values());
-    const BATCH_SIZE = 16;
+    const BATCH_SIZE = 20;
     for (let i = 0; i < targets.length; i += BATCH_SIZE) {
       const batch = targets.slice(i, i + BATCH_SIZE);
       const results = await Promise.allSettled(
@@ -951,10 +1006,15 @@ export class FazerCardsService {
           const data = (await res.json().catch(() => null)) as Record<string, any> | null;
           const items = this.extractItems(data);
           if (!items || !items.length) return [] as FazerCatalogProduct[];
+          const catFields = Array.isArray(data?.["fields"]) ? data["fields"] : undefined;
           const catMeta = {
-            categoryName: t.categoryName || (typeof data?.["name"] === "string" ? data["name"] : undefined),
-            imageurl: t.imageurl || (typeof data?.["imageurl"] === "string" ? data["imageurl"] : null),
+            categoryName:
+              t.categoryName ||
+              (typeof data?.["name"] === "string" ? this.cleanDisplayName(data["name"]) : undefined),
+            imageurl:
+              t.imageurl || this.resolveImageUrl(data?.["imageurl"] ?? data?.["image_url"] ?? data?.["icon"]),
             note: t.note || (typeof data?.["note"] === "string" ? data["note"] : null),
+            fields: catFields,
           };
           return items
             .map((item) => this.normalizeProduct(item, t.gameHint, t.categoryId, catMeta))
@@ -1009,19 +1069,13 @@ export class FazerCardsService {
     return null;
   }
 
-  private static classifyCategoryToSupportedGame(
-    categoryId: string,
-    name: string,
-  ): "mlbb" | "pubg" | "freefire" | "hok" | null {
+  private static classifyCategoryToGame(categoryId: string, name: string): string | null {
     const id = categoryId.toLowerCase().trim();
     const label = `${categoryId} ${name}`.toLowerCase();
     if (!id) return null;
 
-    // Exclude spin-off / unrelated / noisy bulk duplicate catalogs
+    // Exclude noisy duplicate sub-catalogs of MLBB & PUBG Mobile
     if (
-      id.includes("adventure") ||
-      id.includes("new_state") ||
-      id.includes("magic_chess") ||
       id === "mobile_legends_exclusive" ||
       id === "mobile_legends_special" ||
       id === "pubg_mobile_fast" ||
@@ -1029,6 +1083,11 @@ export class FazerCardsService {
       id === "pubg_mobile_reserve"
     ) {
       return null;
+    }
+
+    // Distinct spin-off games should remain their own dynamic game rather than collapsing into MLBB/PUBG
+    if (id.includes("adventure") || id.includes("new_state") || id.includes("magic_chess")) {
+      return this.deriveDynamicGameId(id);
     }
 
     const MLBB_CANONICAL_SERVERS = new Set([
@@ -1058,7 +1117,9 @@ export class FazerCardsService {
     if (id === "honor_of_kings" || id.startsWith("honor_of_kings") || label.includes("honor of kings")) {
       return "hok";
     }
-    return null;
+
+    // Every other FazerCards top-up game is dynamically supported!
+    return this.deriveDynamicGameId(id) || null;
   }
 
   private static inferRegionFromCategory(categoryId?: string): string[] | null {
@@ -1080,11 +1141,12 @@ export class FazerCardsService {
       .replace(/[^a-z0-9]+/g, "_")
       .replace(/^_+|_+$/g, "");
     if (!g) return fallback;
+    if (g.includes("adventure") || g.includes("new_state") || g.includes("magic_chess")) return g;
     if (g === "mlbb" || g.includes("mobile_legends") || g.includes("mobilelegends")) return "mlbb";
-    if (g.includes("pubg")) return "pubg";
+    if (g === "pubg" || g.includes("pubg_mobile")) return "pubg";
     if (g.includes("free_fire") || g.includes("freefire") || g === "ff") return "freefire";
     if (g.includes("honor_of_kings") || g.includes("honorofkings") || g === "hok") return "hok";
-    return fallback || g;
+    return g;
   }
 
   private static inferExplicitGameFromText(offerId: string, name: string): "mlbb" | "pubg" | "freefire" | "hok" | null {
@@ -1156,7 +1218,12 @@ export class FazerCardsService {
     it: Record<string, any> | null | undefined,
     gameHint?: string,
     categoryId?: string,
-    catMeta?: { categoryName?: string | undefined; imageurl?: string | null | undefined; note?: string | null | undefined },
+    catMeta?: {
+      categoryName?: string | undefined;
+      imageurl?: string | null | undefined;
+      note?: string | null | undefined;
+      fields?: any[] | undefined;
+    },
   ): FazerCatalogProduct | null {
     if (!it || typeof it !== "object") return null;
     const rawOfferId = it["offer_id"] || it["id"] || it["product_id"] || it["sku"] || it["code"] || it["offerId"];
@@ -1211,6 +1278,14 @@ export class FazerCardsService {
     // All official Fazer MLBB tiers are allowed so regional servers (Malaysia, Philippines, Turkey, etc.) show all their official packages
     const isNoisyOddMlbbTier = false;
 
+    const offerFields = Array.isArray(it["fields"]) ? it["fields"] : catMeta?.fields;
+    const needsZoneField = Array.isArray(offerFields)
+      ? offerFields.some((f: any) => {
+          const k = String(typeof f === "string" ? f : f?.["name"] || f?.["key"] || f?.["id"] || "").toLowerCase();
+          return k.includes("zone") || k.includes("server");
+        })
+      : false;
+
     return {
       offer_id: storedOfferId,
       game_id,
@@ -1231,6 +1306,7 @@ export class FazerCardsService {
         ...(catMeta?.categoryName ? { game_display_name: catMeta.categoryName } : {}),
         ...(catMeta?.imageurl ? { game_image_url: catMeta.imageurl } : {}),
         ...(catMeta?.note ? { game_note: catMeta.note } : {}),
+        ...(needsZoneField ? { needs_zone: true } : {}),
       }),
     };
   }

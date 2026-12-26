@@ -13,15 +13,6 @@ interface QuickSearchSpotlightProps {
   onQuickAdd?: (pkg: TopUpPackage) => void;
 }
 
-const QUICK_CHIPS = [
-  { label: "Weekly Pass", query: "weekly" },
-  { label: "PUBG UC", query: "pubg" },
-  { label: "Free Fire", query: "free" },
-  { label: "تليجرام ستارز", query: "تليجرام" },
-  { label: "Steam", query: "steam" },
-  { label: "Gift Cards", query: "بطاقات" },
-];
-
 export function QuickSearchSpotlight({
   games,
   packages,
@@ -103,26 +94,6 @@ export function QuickSearchSpotlight({
             <X className="h-4 w-4" />
           </button>
         )}
-      </div>
-
-      {/* Quick search suggestion chips */}
-      <div className="mt-2 flex items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-none">
-        <span className="text-[10px] sm:text-[11px] font-bold text-muted-foreground shrink-0 flex items-center gap-1">
-          <Sparkles className="h-3 w-3 text-primary" /> بحث سريع:
-        </span>
-        {QUICK_CHIPS.map((chip) => (
-          <button
-            key={chip.label}
-            type="button"
-            onClick={() => {
-              setQuery(chip.query);
-              setOpen(true);
-            }}
-            className="shrink-0 rounded-full border border-border bg-card hover:border-primary/50 hover:bg-secondary hover:text-primary px-2.5 py-0.5 text-[10px] sm:text-[11px] font-semibold text-muted-foreground transition-colors"
-          >
-            {chip.label}
-          </button>
-        ))}
       </div>
 
       {/* Live Dropdown Results */}

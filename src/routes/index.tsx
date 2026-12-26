@@ -14,18 +14,11 @@ import { Navbar } from "../components/Navbar";
 import { Footer } from "../components/Footer";
 import CheckoutModal from "../components/CheckoutModal";
 import { GamesSection } from "../components/GamesSection";
-import { ServicesHubSection } from "../components/ServicesHubSection";
 import { ScrollReveal } from "../components/ScrollReveal";
 import { OfflineIndicator } from "../components/OfflineIndicator";
-import { PromoTicker } from "../components/storefront/PromoTicker";
 import { QuickSearchSpotlight } from "../components/storefront/QuickSearchSpotlight";
-import { StoreStatsBar } from "../components/storefront/StoreStatsAndPayments";
 import { HotDealsSection } from "../components/storefront/HotDealsSection";
-import {
-  HowItWorksSection,
-  MerchantCtaBanner,
-  ReviewsAndFaqSection,
-} from "../components/storefront/HowItWorksAndTrust";
+import { FaqSection } from "../components/storefront/HowItWorksAndTrust";
 import { FloatingWhatsAppButton } from "../components/storefront/FloatingWhatsAppButton";
 import { buildAllGames } from "../lib/games";
 import { useStore } from "../lib/store/useStore";
@@ -68,6 +61,8 @@ function CustomerStorePage() {
   const {
     packages,
     setPackages,
+    topupGames,
+    setTopupGames,
     settings,
     setSettings,
     cart,
@@ -116,11 +111,12 @@ function CustomerStorePage() {
     try {
       const data = await getStoreApi();
       if (data?.packages) setPackages(data.packages);
+      if (Array.isArray(data?.topupGames)) setTopupGames(data.topupGames);
       if (data?.settings) setSettings(data.settings);
     } catch {
       // Ignore transient network hiccups during background refresh
     }
-  }, [setPackages, setSettings]);
+  }, [setPackages, setTopupGames, setSettings]);
 
   // Initial load + automatic periodic & focus refresh (keeps live package counts fresh and preloads store)
   useEffect(() => {
@@ -143,7 +139,7 @@ function CustomerStorePage() {
     void navigate({ to: "/games/$gameId", params: { gameId } });
   };
 
-  const allGames = useMemo(() => buildAllGames(packages), [packages]);
+  const allGames = useMemo(() => buildAllGames(packages, topupGames), [packages, topupGames]);
 
   const packageCounts = useMemo(() => {
     const counts: Record<string, number> = { mlbb: 0, pubg: 0, freefire: 0, hok: 0 };
@@ -177,7 +173,6 @@ function CustomerStorePage() {
         />
       </div>
       <Navbar />
-      <PromoTicker />
 
       <section className="mx-auto w-full max-w-7xl px-3 sm:px-6 lg:px-8 pt-4 sm:pt-6 space-y-4">
         <div className="meto-hero relative overflow-hidden rounded-3xl text-white shadow-[0_24px_60px_-28px_rgba(159,18,57,0.65)] animate-meto-enter">
@@ -305,15 +300,12 @@ function CustomerStorePage() {
         }`}
       >
         <ScrollReveal>
-          <StoreStatsBar totalPackages={packages.filter((p) => p.active).length} gamesCount={allGames.length} />
-        </ScrollReveal>
-
-        <ScrollReveal>
           <GamesSection
             games={allGames}
             onSelectGame={handleGameSelect}
             getGameHref={(id) => `/games/${id}`}
             packageCounts={packageCounts}
+            hideHeader
           />
         </ScrollReveal>
 
@@ -322,19 +314,7 @@ function CustomerStorePage() {
         </ScrollReveal>
 
         <ScrollReveal delayMs={60}>
-          <ServicesHubSection />
-        </ScrollReveal>
-
-        <ScrollReveal delayMs={60}>
-          <HowItWorksSection />
-        </ScrollReveal>
-
-        <ScrollReveal delayMs={60}>
-          <MerchantCtaBanner />
-        </ScrollReveal>
-
-        <ScrollReveal delayMs={60}>
-          <ReviewsAndFaqSection />
+          <FaqSection />
         </ScrollReveal>
       </main>
 

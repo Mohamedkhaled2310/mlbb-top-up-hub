@@ -37,7 +37,6 @@ import { Footer } from "../components/Footer";
 import CheckoutModal from "../components/CheckoutModal";
 import { GamesSection } from "../components/GamesSection";
 import { ServicesHubSection } from "../components/ServicesHubSection";
-import { GamePackageIcon } from "../components/GamePackageIcon";
 import { ScrollReveal } from "../components/ScrollReveal";
 import { StarlightGiftsSection } from "../components/StarlightGiftsSection";
 import { MerchantBottomNav } from "../components/MerchantBottomNav";
@@ -133,6 +132,7 @@ function MerchantPage() {
     try {
       const d = await getStoreApi(undefined, force);
       if (d?.packages) store.setPackages(d.packages);
+      if (Array.isArray(d?.topupGames)) store.setTopupGames(d.topupGames);
       if (d?.settings) store.setSettings(d.settings);
     } catch {
       // Ignore background failure
@@ -432,11 +432,14 @@ function MerchantPage() {
     }
   };
 
-  const allGames = useMemo(() => buildAllGames(store.packages), [store.packages]);
+  const allGames = useMemo(
+    () => buildAllGames(store.packages, store.topupGames),
+    [store.packages, store.topupGames],
+  );
   const selectedGameId = activeGameId || "mlbb";
   const activeGame = useMemo(
-    () => (activeGameId ? resolveGameItem(activeGameId, store.packages) : undefined),
-    [activeGameId, store.packages],
+    () => (activeGameId ? resolveGameItem(activeGameId, store.packages, store.topupGames) : undefined),
+    [activeGameId, store.packages, store.topupGames],
   );
 
   const openMerchantGame = useCallback(
@@ -827,14 +830,6 @@ function MerchantPage() {
                       className="animate-meto-card flex items-center justify-between gap-2 p-3 rounded-2xl border border-border bg-card hover:border-primary/40 hover:-translate-y-0.5 hover:shadow-[var(--shadow-card)] transition-all duration-200"
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <GamePackageIcon
-                          category={p.category}
-                          diamonds={p.diamonds}
-                          bonusDiamonds={p.bonusDiamonds ?? 0}
-                          gameId={p.gameId || selectedGameId}
-                          currencyName={p.currencyName || activeGame.currency}
-                          size="sm"
-                        />
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5 flex-wrap">
                             <span className="font-bold text-foreground text-xs sm:text-sm truncate">{p.name}</span>
@@ -896,20 +891,8 @@ function MerchantPage() {
                       style={{ animationDelay: `${Math.min(idx, 11) * 25}ms` }}
                       className="animate-meto-card group relative flex flex-col rounded-2xl border border-border bg-card p-2.5 sm:p-3 transition-all duration-200 hover:-translate-y-1 hover:border-primary/40 hover:shadow-[var(--shadow-card)] active:scale-[0.985]"
                     >
-                      <div className="relative flex items-center justify-center rounded-xl bg-muted/70 py-3 sm:py-4">
-                        <GamePackageIcon
-                          category={p.category}
-                          diamonds={p.diamonds}
-                          bonusDiamonds={p.bonusDiamonds ?? 0}
-                          gameId={p.gameId || selectedGameId}
-                          currencyName={p.currencyName || activeGame.currency}
-                          size="lg"
-                          className="transition-transform duration-300 group-hover:scale-110"
-                        />
-                        <span className="absolute top-1.5 left-1.5 rounded-md bg-card/90 border border-border px-1.5 py-0.5 text-[9px] font-mono uppercase font-bold text-muted-foreground">
-                          {pkgRegion}
-                        </span>
-                        <div className="absolute top-1.5 right-1.5 flex flex-col items-end gap-1">
+                      <div className="flex items-center justify-between gap-1 mb-1.5 min-h-[18px]">
+                        <div className="flex items-center gap-1 flex-wrap min-w-0">
                           {p.category === "weekly_pass" && (
                             <span className="rounded-md bg-amber-500/15 text-amber-700 dark:text-amber-300 px-1.5 py-0.5 text-[9px] font-bold">
                               بطاقة
@@ -931,9 +914,12 @@ function MerchantPage() {
                             </span>
                           )}
                         </div>
+                        <span className="rounded-md bg-muted border border-border px-1.5 py-0.5 text-[9px] font-mono uppercase font-bold text-muted-foreground shrink-0">
+                          {pkgRegion}
+                        </span>
                       </div>
 
-                      <div className="mt-2.5 flex-1 text-center">
+                      <div className="mt-1 flex-1 text-center">
                         <h4 className="font-bold text-foreground text-xs sm:text-sm line-clamp-2 min-h-[2.25rem] leading-snug">
                           {p.name}
                         </h4>

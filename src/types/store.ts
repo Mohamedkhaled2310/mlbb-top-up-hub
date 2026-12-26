@@ -6,6 +6,14 @@ export type SerializableJson =
   | SerializableJson[]
   | { [key: string]: SerializableJson | undefined };
 
+export interface TopupCatalogGame {
+  id: string;
+  categoryId: string;
+  name: string;
+  note?: string | null | undefined;
+  imageurl?: string | null | undefined;
+}
+
 export interface TopUpPackage {
   id: string;
   offerId: string; // fazer offer/product id (fazer_packages.offer_id)

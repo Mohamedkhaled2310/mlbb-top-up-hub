@@ -1,6 +1,7 @@
 import React from "react";
 import { Zap, ArrowLeft, Check } from "lucide-react";
 import { STORE_GAMES, type GameItem } from "../lib/games";
+import genericGems from "../assets/icons/generic-gems.webp";
 
 export type { GameItem };
 
@@ -10,6 +11,7 @@ interface GamesSectionProps {
   packageCounts?: Record<string, number>;
   getGameHref?: (gameId: string) => string;
   games?: GameItem[];
+  hideHeader?: boolean;
 }
 
 export function GamesSection({
@@ -18,25 +20,33 @@ export function GamesSection({
   packageCounts,
   getGameHref,
   games = STORE_GAMES,
+  hideHeader = false,
 }: GamesSectionProps) {
   const handleGameClick = (gameId: string) => {
     onSelectGame?.(gameId);
   };
 
   return (
-    <section id="games-section" className="space-y-4 scroll-mt-20" aria-labelledby="games-heading">
-      <div className="flex items-end justify-between gap-3">
-        <div>
-          <h2 id="games-heading" className="text-lg sm:text-2xl font-black text-foreground tracking-tight">
-            شحن الألعاب
-          </h2>
-          <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">اختر لعبتك لعرض الباقات واشحن بأفضل الأسعار وتسليم فوري</p>
+    <section
+      id="games-section"
+      className="space-y-4 scroll-mt-20"
+      aria-labelledby={hideHeader ? undefined : "games-heading"}
+      aria-label={hideHeader ? "شحن الألعاب" : undefined}
+    >
+      {!hideHeader && (
+        <div className="flex items-end justify-between gap-3">
+          <div>
+            <h2 id="games-heading" className="text-lg sm:text-2xl font-black text-foreground tracking-tight">
+              شحن الألعاب
+            </h2>
+            <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">اختر لعبتك لعرض الباقات واشحن بأفضل الأسعار وتسليم فوري</p>
+          </div>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[10px] sm:text-xs font-semibold text-emerald-600 dark:text-emerald-400 shrink-0">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+            الشحن الآلي نشط
+          </span>
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[10px] sm:text-xs font-semibold text-emerald-600 dark:text-emerald-400 shrink-0">
-          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-          الشحن الآلي نشط
-        </span>
-      </div>
+      )}
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {games.map((game, idx) => {
@@ -68,6 +78,11 @@ export function GamesSection({
                   aria-hidden
                   loading="lazy"
                   decoding="async"
+                  onError={(e) => {
+                    if (e.currentTarget.src !== genericGems) {
+                      e.currentTarget.src = genericGems;
+                    }
+                  }}
                   className="absolute inset-y-0 left-0 h-full w-[68%] object-cover object-[center_20%] transition-transform duration-500 group-hover:scale-[1.06]"
                   style={{
                     WebkitMaskImage: "linear-gradient(to right, #000 55%, transparent 100%)",

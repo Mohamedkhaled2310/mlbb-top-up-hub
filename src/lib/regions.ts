@@ -337,8 +337,8 @@ export function filterPackagesForServer(
       tierKey = `${p.category || "diamonds"}_${p.diamonds || 0}_${cleanName}`;
     }
 
-    // Guarantee that Global Weekly Pass is strictly mobile_legends_global:weekly_pass
-    if (tierKey === "pass:weekly_diamond_pass") {
+    // Guarantee that Global Weekly Pass is strictly mobile_legends_global:weekly_pass (for MLBB only)
+    if (tierKey === "pass:weekly_diamond_pass" && (p.gameId || "mlbb").toLowerCase() === "mlbb") {
       if (selReg === "global" && !offerIdStr.includes("mobile_legends_global:weekly_pass")) {
         continue;
       }

@@ -430,6 +430,7 @@ export async function persistFazerAccountBalance(account: {
 
 // Global server cache for store packages to serve /api/store instantly (< 10ms)
 let STORE_DATA_CACHE: { data: any; expiresAt: number } | null = null;
+let didAttemptFullTopupSync = false;
 
 export function invalidateStoreDataCache() {
   STORE_DATA_CACHE = null;
@@ -470,8 +471,13 @@ export async function getStoreData(gameId?: string, forceRefresh = false) {
     }
   }
 
-  if ((!pkgs || pkgs.length === 0 || syncStale) && readEnv("FAZER_API_KEY") && !process.env["VITEST"]) {
+  const CORE_GAMES = new Set(["mlbb", "pubg", "freefire", "hok"]);
+  const hasDynamicGames = (pkgs || []).some((p: any) => !CORE_GAMES.has(String(p.game_id || "mlbb").toLowerCase()));
+  const needsInitialDynamicSync = !gameId && !hasDynamicGames && !didAttemptFullTopupSync;
+
+  if ((!pkgs || pkgs.length === 0 || syncStale || needsInitialDynamicSync) && readEnv("FAZER_API_KEY") && !process.env["VITEST"]) {
     try {
+      didAttemptFullTopupSync = true;
       await syncFazerInternal();
       const s2 = await sb.from("store_settings").select("*").eq("id", 1).maybeSingle();
       settingsRow = s2.data || settingsRow;
@@ -492,13 +498,49 @@ export async function getStoreData(gameId?: string, forceRefresh = false) {
     FazerCardsService.checkAccount().then(persistFazerAccountBalance).catch(() => {});
   }
 
-  const SUPPORTED_TOPUP_GAMES = new Set(["mlbb", "pubg", "freefire", "hok"]);
+  // Fetch cached top-up game metadata from FazerCards `/topups` so all API games appear on homepage
+  let topupGames: Array<{ id: string; categoryId: string; name: string; note?: string | null; imageurl?: string | null }> = [];
+  if (!process.env["VITEST"] && readEnv("FAZER_API_KEY")) {
+    try {
+      const discovered = await FazerCardsService.discoverAllTopupCategories();
+      if (discovered.ok && discovered.categories.length) {
+        const seenGames = new Map<string, { id: string; categoryId: string; name: string; note?: string | null; imageurl?: string | null }>();
+        for (const cat of discovered.categories) {
+          const gId = (cat.game_id || "").trim().toLowerCase();
+          if (!gId || CORE_GAMES.has(gId)) continue;
+          const existing = seenGames.get(gId);
+          const cleanName =
+            cat.name
+              .replace(
+                /\s*\((?:global|mena|auto|brazil|turkey|indonesia|malaysia|philippines|singapore|russia|europe|eu|us|usa|united\s*states|tr|br|id|my|ph|sg|ru|th|tw|vn|latam|cis|bd|krjp|my\/sg|my_sg)\)\s*$/i,
+                "",
+              )
+              .trim() || cat.name;
+          if (!existing) {
+            seenGames.set(gId, {
+              id: gId,
+              categoryId: cat.category_id,
+              name: cleanName,
+              note: cat.note,
+              imageurl: cat.imageurl,
+            });
+          } else if (!existing.imageurl && cat.imageurl) {
+            existing.imageurl = cat.imageurl;
+          }
+        }
+        topupGames = Array.from(seenGames.values());
+      }
+    } catch {
+      // Non-fatal: packages still provide dynamic games
+    }
+  }
+
   const NOISY_MLBB_TIERS = new Set<string>();
 
   const packages = (pkgs || [])
     .filter((p: any) => {
       const g = String(p.game_id || "mlbb").toLowerCase();
-      if (!SUPPORTED_TOPUP_GAMES.has(g)) return false;
+      if (!g || g === "config") return false;
       if (g === "mlbb") {
         const id = String(p.offer_id || "");
         const rawId = (id.includes(":") ? id.split(":")[1] : id) || "";
@@ -562,6 +604,7 @@ export async function getStoreData(gameId?: string, forceRefresh = false) {
   const payload = {
     success: true,
     packages,
+    topupGames,
     settings: {
       egp_rate: egpRate,
       egp_rate_mode: "manual" as const,

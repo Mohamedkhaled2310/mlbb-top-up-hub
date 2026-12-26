@@ -3,7 +3,7 @@ import pubgArt from "../assets/art/pubg-hero.webp";
 import freefireArt from "../assets/art/freefire-hero.webp";
 import hokArt from "../assets/art/hok-hero.webp";
 import genericGems from "../assets/icons/generic-gems.webp";
-import type { TopUpPackage } from "../types/store";
+import type { TopupCatalogGame, TopUpPackage } from "../types/store";
 
 export interface GameItem {
   id: string;
@@ -124,6 +124,10 @@ const DYNAMIC_THEMES = [
   { gradient: "linear-gradient(120deg, #ec4899 0%, #db2777 45%, #831843 100%)", ring: "#ec4899" },
   { gradient: "linear-gradient(120deg, #6366f1 0%, #4f46e5 45%, #1e1b4b 100%)", ring: "#6366f1" },
   { gradient: "linear-gradient(120deg, #14b8a6 0%, #0d9488 45%, #134e4a 100%)", ring: "#14b8a6" },
+  { gradient: "linear-gradient(120deg, #ef4444 0%, #dc2626 45%, #7f1d1d 100%)", ring: "#ef4444" },
+  { gradient: "linear-gradient(120deg, #a855f7 0%, #7e22ce 45%, #3b0764 100%)", ring: "#a855f7" },
+  { gradient: "linear-gradient(120deg, #0ea5e9 0%, #0369a1 45%, #082f49 100%)", ring: "#0ea5e9" },
+  { gradient: "linear-gradient(120deg, #f43f5e 0%, #be123c 45%, #4c0519 100%)", ring: "#f43f5e" },
 ];
 
 function prettifyGameId(slug: string): string {
@@ -133,6 +137,17 @@ function prettifyGameId(slug: string): string {
     .trim();
 }
 
+function cleanGameDisplayName(rawName: string): string {
+  return (
+    rawName
+      .replace(
+        /\s*\((?:global|mena|auto|brazil|turkey|indonesia|malaysia|philippines|singapore|russia|europe|eu|us|usa|united\s*states|tr|br|id|my|ph|sg|ru|th|tw|vn|latam|cis|bd|krjp|my\/sg|my_sg)\)\s*$/i,
+        "",
+      )
+      .trim() || rawName.trim()
+  );
+}
+
 export function getGameById(gameId: string | undefined | null): GameItem | undefined {
   if (!gameId) return undefined;
   const normalized = gameId.trim().toLowerCase();
@@ -140,50 +155,101 @@ export function getGameById(gameId: string | undefined | null): GameItem | undef
 }
 
 /**
- * Returns the 4 flagship games followed by any additional top-up games dynamically
+ * Returns the 4 flagship games followed by ALL additional top-up games dynamically
  * synced from FazerCards `/api/v2/topups`.
  */
-export function buildAllGames(packages: TopUpPackage[] = []): GameItem[] {
+export function buildAllGames(
+  packages: TopUpPackage[] = [],
+  topupGames: TopupCatalogGame[] = [],
+): GameItem[] {
   const knownIds = new Set(STORE_GAMES.map((g) => g.id));
-  const extras = new Map<string, { sample: TopUpPackage }>();
+  const extras = new Map<
+    string,
+    {
+      sample?: TopUpPackage;
+      name?: string;
+      imageurl?: string;
+      note?: string;
+      needsZone?: boolean;
+      defaultRegion?: string;
+    }
+  >();
 
   for (const p of packages) {
     if (!p.active) continue;
     const gId = (p.gameId || "mlbb").trim().toLowerCase();
-    if (!gId || knownIds.has(gId)) continue;
-    if (!extras.has(gId)) {
-      extras.set(gId, { sample: p });
+    if (!gId || gId === "config" || knownIds.has(gId)) continue;
+    const rawName = typeof p.raw?.["game_display_name"] === "string" ? p.raw["game_display_name"].trim() : "";
+    const rawImg = typeof p.raw?.["game_image_url"] === "string" ? p.raw["game_image_url"].trim() : "";
+    const rawNote = typeof p.raw?.["game_note"] === "string" ? p.raw["game_note"].trim() : "";
+    const needsZone = Boolean(p.raw?.["needs_zone"]);
+    const defReg = (Array.isArray(p.regions) && p.regions[0]) || "global";
+
+    const existing = extras.get(gId);
+    if (!existing) {
+      extras.set(gId, {
+        sample: p,
+        ...(rawName ? { name: cleanGameDisplayName(rawName) } : {}),
+        ...(rawImg ? { imageurl: rawImg } : {}),
+        ...(rawNote ? { note: rawNote } : {}),
+        ...(needsZone ? { needsZone: true } : {}),
+        defaultRegion: defReg,
+      });
+    } else {
+      if (!existing.name && rawName) existing.name = cleanGameDisplayName(rawName);
+      if (!existing.imageurl && rawImg) existing.imageurl = rawImg;
+      if (!existing.note && rawNote) existing.note = rawNote;
+      if (needsZone) existing.needsZone = true;
+    }
+  }
+
+  for (const tg of topupGames) {
+    const gId = (tg.id || "").trim().toLowerCase();
+    if (!gId || gId === "config" || knownIds.has(gId)) continue;
+    const cleanName = tg.name ? cleanGameDisplayName(tg.name) : "";
+    const existing = extras.get(gId);
+    if (!existing) {
+      extras.set(gId, {
+        ...(cleanName ? { name: cleanName } : {}),
+        ...(tg.imageurl ? { imageurl: tg.imageurl } : {}),
+        ...(tg.note ? { note: tg.note } : {}),
+        defaultRegion: "global",
+      });
+    } else {
+      if (!existing.name && cleanName) existing.name = cleanName;
+      if (!existing.imageurl && tg.imageurl) existing.imageurl = tg.imageurl;
+      if (!existing.note && tg.note) existing.note = tg.note;
     }
   }
 
   const dynamicItems: GameItem[] = Array.from(extras.entries())
-    .sort((a, b) => a[0].localeCompare(b[0]))
-    .map(([gId, { sample }], idx) => {
+    .sort((a, b) => (a[1].name || a[0]).localeCompare(b[1].name || b[0]))
+    .map(([gId, meta], idx) => {
       const theme = DYNAMIC_THEMES[idx % DYNAMIC_THEMES.length]!;
-      const rawName = typeof sample.raw?.["game_display_name"] === "string" ? sample.raw["game_display_name"] : "";
-      const displayName = rawName.trim() || prettifyGameId(gId);
-      const rawImg = typeof sample.raw?.["game_image_url"] === "string" ? sample.raw["game_image_url"] : "";
-      const rawNote = typeof sample.raw?.["game_note"] === "string" ? sample.raw["game_note"] : "";
-      const defReg = (Array.isArray(sample.regions) && sample.regions[0]) || "global";
+      const displayName = meta.name || prettifyGameId(gId);
+      const sample = meta.sample;
 
       return {
         id: gId,
         name: displayName,
         bannerTitle: displayName.length > 22 ? displayName.slice(0, 22) : displayName,
-        subtitle: rawNote || `باقات شحن ${displayName} الفورية`,
+        subtitle: meta.note || `باقات شحن ${displayName} الفورية`,
         publisher: "Direct Top-Up",
         statusText: "شحن فوري بالمعرف",
-        currencyName: sample.currencyName || "Credits",
-        currency: sample.currencyName || "عملة",
-        coverImage: rawImg || genericGems,
+        currencyName: sample?.currencyName || "Credits",
+        currency: sample?.currencyName || "عملة",
+        coverImage: meta.imageurl || genericGems,
         bannerGradient: theme.gradient,
         ringColor: theme.ring,
-        description: rawNote || `شحن باقات ${displayName} الرسمية مباشرة إلى حسابك بالمعرف خلال ثوانٍ.`,
+        description: meta.note || `شحن باقات ${displayName} الرسمية مباشرة إلى حسابك بالمعرف خلال ثوانٍ.`,
         idLabel: "معرف اللاعب (Player ID)",
         idPlaceholder: "أدخل معرف الحساب",
-        needsZone: false,
+        needsZone: Boolean(meta.needsZone),
+        ...(meta.needsZone
+          ? { zoneLabel: "رقم السيرفر (Server / Zone ID)", zonePlaceholder: "أدخل رقم السيرفر" }
+          : {}),
         guideTitle: "أين أجد معرف اللاعب؟",
-        defaultRegion: defReg,
+        defaultRegion: meta.defaultRegion || "global",
         isDynamic: true,
       };
     });
@@ -191,10 +257,14 @@ export function buildAllGames(packages: TopUpPackage[] = []): GameItem[] {
   return [...STORE_GAMES, ...dynamicItems];
 }
 
-export function resolveGameItem(gameId: string | undefined | null, packages: TopUpPackage[] = []): GameItem | undefined {
+export function resolveGameItem(
+  gameId: string | undefined | null,
+  packages: TopUpPackage[] = [],
+  topupGames: TopupCatalogGame[] = [],
+): GameItem | undefined {
   if (!gameId) return undefined;
   const fixed = getGameById(gameId);
   if (fixed) return fixed;
   const normalized = gameId.trim().toLowerCase();
-  return buildAllGames(packages).find((g) => g.id === normalized);
+  return buildAllGames(packages, topupGames).find((g) => g.id === normalized);
 }

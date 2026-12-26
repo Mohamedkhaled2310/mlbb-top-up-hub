@@ -105,7 +105,7 @@ export default function CheckoutModal({
   if (!open) return null;
 
   const activeGameId = cart[0]?.package.gameId || "mlbb";
-  const needsZone = activeGameId === "mlbb";
+  const needsZone = activeGameId === "mlbb" || Boolean(cart[0]?.package.raw?.["needs_zone"]);
   const merchantMargin = Number(merchant?.margin_percent || 0);
   const egpRate = Number(settings.egp_rate || 50);
 

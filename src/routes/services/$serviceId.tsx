@@ -26,7 +26,6 @@ import { Footer } from "../../components/Footer";
 import { OfflineIndicator } from "../../components/OfflineIndicator";
 import { CopyButton } from "../../components/CopyButton";
 import { DIGITAL_SERVICES } from "../../components/ServicesHubSection";
-import { PromoTicker } from "../../components/storefront/PromoTicker";
 import { FloatingWhatsAppButton } from "../../components/storefront/FloatingWhatsAppButton";
 import { QuickServiceSwitcher, ServiceGuideCards } from "../../components/storefront/PageSwitchersAndGuides";
 import { Button } from "../../components/ui/button";
@@ -181,7 +180,6 @@ function ServiceDetailPage() {
     <div className="min-h-screen min-h-dvh bg-background meto-grid-bg text-foreground flex flex-col font-sans flex-1">
       <OfflineIndicator />
       <Navbar />
-      <PromoTicker />
 
       <main className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 flex-1 w-full space-y-5 sm:space-y-6 pt-4 sm:pt-6 pb-12">
         {/* Top Navigation Bar */}

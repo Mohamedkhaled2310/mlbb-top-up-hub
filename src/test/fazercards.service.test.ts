@@ -215,4 +215,58 @@ describe("FazerCardsService", () => {
     expect(capturedBody?.offer_id).toBe("ml_86");
     expect(capturedBody?.fields).toEqual({ player_id: "740917533", server_id: "4273" });
   });
+
+  it("discovers and normalizes dynamic non-flagship top-up games from /topups", async () => {
+    process.env["FAZER_API_KEY"] = "test-fazer-key";
+
+    const fetchMock = vi.fn().mockImplementation(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/topups?")) {
+        return new Response(
+          JSON.stringify({
+            ok: true,
+            items: [
+              { category_id: "genshin_impact", name: "Genshin Impact", imageurl: "/img/genshin.png" },
+              { category_id: "valorant_tr", name: "Valorant (Turkey)", imageurl: "https://cdn.fzr.cards/val.png" },
+            ],
+            meta: { total: 2, limit: 500, next_cursor: null, has_more: false },
+          }),
+          { status: 200 },
+        );
+      }
+      if (url.includes("category_id=genshin_impact")) {
+        return new Response(
+          JSON.stringify({
+            offers: [{ offer_id: "300_crystals", name: "300 Genesis Crystals", price_usd: "4.2000" }],
+          }),
+          { status: 200 },
+        );
+      }
+      if (url.includes("category_id=valorant_tr")) {
+        return new Response(
+          JSON.stringify({
+            offers: [{ offer_id: "475_vp", name: "475 VP", price_usd: "3.1000" }],
+          }),
+          { status: 200 },
+        );
+      }
+      return new Response(JSON.stringify({ offers: [] }), { status: 404 });
+    });
+
+    vi.stubGlobal("fetch", fetchMock);
+    (FazerCardsService as any).categoryTargetsCache = null;
+
+    const catalog = await FazerCardsService.fetchCatalog();
+    expect(catalog.ok).toBe(true);
+
+    const genshin = catalog.products.find((p) => p.offer_id === "genshin_impact:300_crystals");
+    expect(genshin?.game_id).toBe("genshin_impact");
+    expect(genshin?.raw?.["game_display_name"]).toBe("Genshin Impact");
+    expect(genshin?.raw?.["game_image_url"]).toBe("https://api.fzr.cards/img/genshin.png");
+
+    const val = catalog.products.find((p) => p.offer_id === "valorant_tr:475_vp");
+    expect(val?.game_id).toBe("valorant");
+    expect(val?.regions).toEqual(["tr"]);
+    expect(val?.raw?.["game_display_name"]).toBe("Valorant");
+  });
 });

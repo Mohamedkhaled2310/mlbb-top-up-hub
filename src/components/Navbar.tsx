@@ -4,6 +4,7 @@ import { Store, Zap, MessageCircle, Menu, Image as ImageIcon, ChevronLeft, Walle
 import metoLogo from "../assets/meto-logo.webp";
 import metoPoster from "../assets/meto-poster.webp";
 import { ThemeToggle } from "./ThemeToggle";
+import { DIGITAL_SERVICES } from "./ServicesHubSection";
 import { useStore } from "../lib/store/useStore";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "./ui/sheet";
@@ -25,17 +26,17 @@ export function Navbar() {
   return (
     <>
       <header className="meto-header sticky top-0 z-40 w-full border-b border-border">
-        <div className="mx-auto grid h-14 sm:h-16 max-w-7xl grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 sm:px-6 lg:px-8">
-          {/* Start (right in RTL): menu on mobile, nav on desktop */}
+        <div className="mx-auto grid h-16 sm:h-[72px] max-w-7xl grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 sm:px-6 lg:px-8">
+          {/* Start (right in RTL): menu sidebar trigger + desktop quick links */}
           <div className="flex items-center gap-1.5 justify-self-start">
             <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
               <SheetTrigger asChild>
-                <button aria-label="القائمة" className="flex md:hidden h-9 w-9 items-center justify-center rounded-xl border border-border bg-card text-foreground hover:text-primary transition-colors">
+                <button aria-label="القائمة" className="flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-card text-foreground hover:text-primary transition-colors">
                   <Menu className="h-[18px] w-[18px]" />
                 </button>
               </SheetTrigger>
               <SheetContent side="right" className="w-[85vw] max-w-sm bg-card border-l border-border text-foreground p-0 flex flex-col">
-                <SheetHeader className="p-4 pe-12 border-b border-border text-right">
+                <SheetHeader className="p-4 pe-12 border-b border-border text-right shrink-0">
                   <div className="flex items-center gap-3 pe-1">
                     <img src={metoLogo} alt="METO" className="h-10 w-10 rounded-xl object-cover bg-white ring-1 ring-border" />
                     <div className="text-right">
@@ -44,13 +45,13 @@ export function Navbar() {
                     </div>
                   </div>
                 </SheetHeader>
-                <div className="p-4 space-y-2 text-right">
+                <div className="flex-1 overflow-y-auto p-4 space-y-2 text-right">
                   <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider px-2">أقسام المتجر</p>
                   {navLinks.map((item) => {
                     const Icon = item.icon;
                     const isActive =
                       item.to === "/"
-                        ? currentPath === "/" || currentPath.startsWith("/games/") || currentPath.startsWith("/services/")
+                        ? currentPath === "/" || currentPath.startsWith("/games/")
                         : currentPath === item.to;
                     return (
                       <Link
@@ -74,16 +75,51 @@ export function Navbar() {
                     <div className="flex items-center gap-2.5"><div className="p-1.5 rounded-lg bg-muted text-muted-foreground"><ImageIcon className="h-4 w-4" /></div><span className="text-sm font-semibold">بوستر الأسعار</span></div>
                     <ChevronLeft className="h-4 w-4 text-muted-foreground" />
                   </button>
-                  <a
-                    href="https://wa.me/201070459339"
-                    target="_blank"
-                    rel="noreferrer"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="w-full flex items-center justify-between p-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-                  >
-                    <div className="flex items-center gap-2.5"><div className="p-1.5 rounded-lg bg-emerald-500/15"><MessageCircle className="h-4 w-4" /></div><span className="text-sm font-semibold">الدعم واتساب</span></div>
-                    <ChevronLeft className="h-4 w-4 opacity-60" />
-                  </a>
+
+                  <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider px-2 pt-3">
+                    الخدمات الرقمية والبطاقات
+                  </p>
+                  {DIGITAL_SERVICES.map((svc) => {
+                    const Icon = svc.icon;
+                    const isActive = currentPath === `/services/${svc.id}`;
+                    return (
+                      <Link
+                        key={svc.id}
+                        to="/services/$serviceId"
+                        params={{ serviceId: svc.id }}
+                        onClick={() => setMobileMenuOpen(false)}
+                        className={`flex items-center justify-between p-2.5 rounded-xl border transition-all ${
+                          isActive
+                            ? "border-primary/30 bg-secondary text-secondary-foreground"
+                            : "border-border bg-card text-foreground hover:bg-muted"
+                        }`}
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className={`p-1.5 rounded-lg shrink-0 ${isActive ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>
+                            <Icon className="h-4 w-4" />
+                          </div>
+                          <div className="min-w-0">
+                            <div className="text-xs sm:text-sm font-semibold truncate">{svc.title}</div>
+                            <div className="text-[10px] text-muted-foreground truncate">{svc.subtitle}</div>
+                          </div>
+                        </div>
+                        <ChevronLeft className="h-4 w-4 text-muted-foreground shrink-0" />
+                      </Link>
+                    );
+                  })}
+
+                  <div className="pt-2">
+                    <a
+                      href="https://wa.me/201070459339"
+                      target="_blank"
+                      rel="noreferrer"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="w-full flex items-center justify-between p-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                    >
+                      <div className="flex items-center gap-2.5"><div className="p-1.5 rounded-lg bg-emerald-500/15"><MessageCircle className="h-4 w-4" /></div><span className="text-sm font-semibold">الدعم واتساب</span></div>
+                      <ChevronLeft className="h-4 w-4 opacity-60" />
+                    </a>
+                  </div>
                 </div>
               </SheetContent>
             </Sheet>
@@ -116,13 +152,13 @@ export function Navbar() {
             </nav>
           </div>
 
-          {/* Centre: brand */}
-          <Link to="/" className="group flex items-center gap-2 justify-self-center">
-            <img src={metoLogo} alt="METO STORE" className="h-9 w-9 sm:h-10 sm:w-10 rounded-xl object-cover bg-white ring-1 ring-border shadow-sm transition-transform group-hover:scale-105" />
-            <span className="hidden min-[380px]:flex flex-col leading-none">
-              <span className="font-black tracking-wide text-foreground text-sm sm:text-base">METO <span className="text-primary">STORE</span></span>
-              <span className="text-[9px] sm:text-[10px] text-muted-foreground mt-0.5">شحن فوري وآمن</span>
-            </span>
+          {/* Centre: brand logo only */}
+          <Link to="/" aria-label="METO STORE" className="group flex items-center justify-center justify-self-center">
+            <img
+              src={metoLogo}
+              alt="METO STORE"
+              className="h-12 w-12 sm:h-14 sm:w-14 rounded-xl object-cover bg-white ring-1 ring-border shadow-sm transition-transform group-hover:scale-105"
+            />
           </Link>
 
           {/* End (left in RTL): theme + support */}

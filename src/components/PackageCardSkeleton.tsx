@@ -14,12 +14,9 @@ export function PackageCardSkeleton({ count = 8, viewMode = "grid" }: Props) {
             key={i}
             className="flex items-center justify-between gap-3 rounded-2xl border border-slate-800/80 bg-slate-900/40 p-3.5 animate-shimmer"
           >
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-slate-800/80 shrink-0" />
-              <div className="space-y-1.5">
-                <div className="h-4 w-28 rounded-md bg-slate-800" />
-                <div className="h-3 w-16 rounded-md bg-slate-800/60" />
-              </div>
+            <div className="space-y-1.5">
+              <div className="h-4 w-28 rounded-md bg-slate-800" />
+              <div className="h-3 w-16 rounded-md bg-slate-800/60" />
             </div>
             <div className="flex items-center gap-2">
               <div className="h-7 w-20 rounded-xl bg-slate-800" />
@@ -36,12 +33,8 @@ export function PackageCardSkeleton({ count = 8, viewMode = "grid" }: Props) {
       {items.map((_, i) => (
         <div
           key={i}
-          className="flex flex-col justify-between rounded-2xl border border-slate-800/80 bg-slate-900/40 p-3 sm:p-3.5 space-y-3 min-h-[140px] animate-shimmer"
+          className="flex flex-col justify-between rounded-2xl border border-slate-800/80 bg-slate-900/40 p-3 sm:p-3.5 space-y-3 min-h-[110px] animate-shimmer"
         >
-          <div className="flex items-start justify-between gap-2">
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-slate-800/90 shrink-0" />
-            <div className="h-4 w-12 rounded-full bg-slate-800/70" />
-          </div>
           <div className="space-y-1.5">
             <div className="h-4 w-3/4 rounded-md bg-slate-800" />
             <div className="h-3 w-1/2 rounded-md bg-slate-800/60" />

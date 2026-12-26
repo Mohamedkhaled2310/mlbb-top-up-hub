@@ -31,11 +31,9 @@ import { Navbar } from "../../components/Navbar";
 import { Footer } from "../../components/Footer";
 import CheckoutModal from "../../components/CheckoutModal";
 import { PlayerIdGuideModal } from "../../components/PlayerIdGuideModal";
-import { GamePackageIcon } from "../../components/GamePackageIcon";
 import { ScrollReveal } from "../../components/ScrollReveal";
 import { OfflineIndicator } from "../../components/OfflineIndicator";
 import { PackageCardSkeleton } from "../../components/PackageCardSkeleton";
-import { PromoTicker } from "../../components/storefront/PromoTicker";
 import { FloatingWhatsAppButton } from "../../components/storefront/FloatingWhatsAppButton";
 import {
   GameStepProgress,
@@ -75,6 +73,8 @@ function GamePackagesPage() {
   const {
     packages,
     setPackages,
+    topupGames,
+    setTopupGames,
     settings,
     setSettings,
     player,
@@ -88,8 +88,8 @@ function GamePackagesPage() {
     merchant,
   } = useStore();
 
-  const activeGame = useMemo(() => resolveGameItem(gameId, packages), [gameId, packages]);
-  const allGames = useMemo(() => buildAllGames(packages), [packages]);
+  const activeGame = useMemo(() => resolveGameItem(gameId, packages, topupGames), [gameId, packages, topupGames]);
+  const allGames = useMemo(() => buildAllGames(packages, topupGames), [packages, topupGames]);
 
   const selectedGameId = activeGame?.id || "mlbb";
   const [cartBump, setCartBump] = useState(false);
@@ -146,6 +146,7 @@ function GamePackagesPage() {
       try {
         const data = await getStoreApi();
         if (data?.packages) setPackages(data.packages);
+        if (Array.isArray(data?.topupGames)) setTopupGames(data.topupGames);
         if (data?.settings) setSettings(data.settings);
       } catch {
         // Ignore transient network hiccups during background refresh
@@ -153,7 +154,7 @@ function GamePackagesPage() {
         if (!silent) setLoadingPkgs(false);
       }
     },
-    [setPackages, setSettings],
+    [setPackages, setTopupGames, setSettings],
   );
 
   // Initial load + automatic periodic & focus refresh
@@ -368,23 +369,6 @@ function GamePackagesPage() {
     return pkg.retailPriceEgp;
   };
 
-  /** Cheapest price per unit among plain currency packages on screen */
-  const bestValuePackageId = useMemo(() => {
-    let bestId: string | null = null;
-    let bestRate = Infinity;
-    for (const pkg of filteredPackages) {
-      const units = (pkg.diamonds || 0) + (pkg.bonusDiamonds || 0);
-      if (units < 100 || pkg.category === "weekly_pass") continue;
-      const rate = getDisplayPrice(pkg) / units;
-      if (rate > 0 && rate < bestRate) {
-        bestRate = rate;
-        bestId = pkg.id;
-      }
-    }
-    return filteredPackages.length >= 4 ? bestId : null;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filteredPackages, isMerchant, merchantMargin, settings.egp_rate]);
-
   const cartCount = cart.reduce((s, i) => s + i.qty, 0);
   const cartTotal = round3(cart.reduce((s, i) => s + i.qty * getDisplayPrice(i.package), 0));
 
@@ -441,7 +425,6 @@ function GamePackagesPage() {
         />
       </div>
       <Navbar />
-      <PromoTicker />
 
       <main
         className={`mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 flex-1 w-full space-y-5 sm:space-y-6 pt-4 sm:pt-6 ${
@@ -907,14 +890,6 @@ function GamePackagesPage() {
                   className="animate-meto-card flex items-center justify-between gap-2 p-3 rounded-2xl border border-border bg-card hover:border-primary/40 hover:-translate-y-0.5 hover:shadow-[var(--shadow-card)] active:scale-[0.99] transition-all duration-200"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <GamePackageIcon
-                      category={p.category}
-                      diamonds={p.diamonds}
-                      bonusDiamonds={p.bonusDiamonds ?? 0}
-                      gameId={p.gameId || selectedGameId}
-                      currencyName={p.currencyName || activeGame.currency}
-                      size="sm"
-                    />
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
                         <span className="font-bold text-foreground text-xs sm:text-sm truncate">{p.name}</span>
@@ -968,34 +943,15 @@ function GamePackagesPage() {
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5 sm:gap-3">
               {filteredPackages.map((p, idx) => {
-                const isBest = p.id === bestValuePackageId;
-                const isPopularPass = !isBest && p.category === "weekly_pass" && idx < 3;
                 const pkgRegion =
                   (Array.isArray(p.regions) && p.regions[0]) || (p.gameId === "freefire" ? "mena" : "global");
                 return (
                   <div
                     key={p.id}
                     style={{ animationDelay: `${Math.min(idx, 11) * 30}ms` }}
-                    className={`animate-meto-card meto-glow-card meto-shine group relative flex flex-col overflow-hidden rounded-2xl border bg-card transition-all duration-200 hover:-translate-y-1 hover:shadow-[var(--shadow-card)] active:scale-[0.985] ${
-                      isBest
-                        ? "border-primary/60 ring-1 ring-primary/30"
-                        : isPopularPass
-                          ? "border-amber-500/60 ring-1 ring-amber-500/25"
-                          : "border-border hover:border-primary/40"
-                    }`}
+                    className="animate-meto-card meto-glow-card meto-shine group relative flex flex-col overflow-hidden rounded-2xl border border-border bg-card transition-all duration-200 hover:-translate-y-1 hover:border-primary/40 hover:shadow-[var(--shadow-card)] active:scale-[0.985]"
                   >
-                    {isBest && (
-                      <div className="w-full bg-primary px-2 py-1 text-center text-[10px] font-extrabold text-primary-foreground">
-                        ⭐ أفضل قيمة
-                      </div>
-                    )}
-                    {isPopularPass && (
-                      <div className="w-full bg-amber-500 px-2 py-1 text-center text-[10px] font-extrabold text-slate-950">
-                        🔥 الأكثر طلباً
-                      </div>
-                    )}
                     <div className="p-2.5 sm:p-3 flex flex-col flex-1">
-                      {/* Clean badge bar above the icon — never overlaps the icon on mobile */}
                       <div className="flex items-center justify-between gap-1 mb-1.5 min-h-[18px]">
                         <div className="flex items-center gap-1 min-w-0">
                           {p.category === "weekly_pass" && (
@@ -1018,18 +974,7 @@ function GamePackagesPage() {
                           {pkgRegion}
                         </span>
                       </div>
-                      <div className="relative flex items-center justify-center rounded-xl bg-muted/70 py-3 sm:py-4">
-                        <GamePackageIcon
-                          category={p.category}
-                          diamonds={p.diamonds}
-                          bonusDiamonds={p.bonusDiamonds ?? 0}
-                          gameId={p.gameId || selectedGameId}
-                          currencyName={p.currencyName || activeGame.currency}
-                          size="lg"
-                          className="transition-transform duration-300 group-hover:scale-110"
-                        />
-                      </div>
-                      <div className="mt-2.5 flex-1 text-center">
+                      <div className="mt-1 flex-1 text-center">
                         <h3 className="font-bold text-foreground text-xs sm:text-sm line-clamp-2 min-h-[2.25rem] leading-snug">
                           {p.name}
                         </h3>
@@ -1041,7 +986,7 @@ function GamePackagesPage() {
                               : "باقة رسمية"}
                         </p>
                       </div>
-                      <div className="mt-2.5 flex items-center justify-between gap-2">
+                      <div className="mt-2.5 pt-2 border-t border-border/70 flex items-center justify-between gap-2">
                         <div className="font-mono font-black text-sm sm:text-base text-primary leading-none">
                           {formatDecimals3(getDisplayPrice(p))}
                           <span className="ms-1 text-[10px] text-muted-foreground font-sans font-semibold">ج.م</span>
