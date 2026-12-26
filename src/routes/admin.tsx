@@ -16,7 +16,9 @@ import {
   Eye,
   FileText,
   Filter,
+  Gift,
   History,
+  Landmark,
   Layers,
   Lock,
   LogOut,
@@ -39,7 +41,6 @@ import {
 } from "lucide-react";
 import { Navbar } from "../components/Navbar";
 import { Footer } from "../components/Footer";
-import { ScrollReveal } from "../components/ScrollReveal";
 import { CopyButton } from "../components/CopyButton";
 import { FinancePanel } from "../components/admin/finance/FinancePanel";
 import { StarlightOrdersPanel } from "../components/admin/StarlightOrdersPanel";
@@ -218,6 +219,10 @@ function AdminPage() {
   const [profilePkgGame, setProfilePkgGame] = useState("all");
   const [profilePkgServer, setProfilePkgServer] = useState("all");
   const [profileTab, setProfileTab] = useState<"packages" | "ledger" | "orders">("packages");
+  const [adminSection, setAdminSection] = useState<
+    "deposits" | "orders" | "merchants" | "packages" | "starlight" | "finance" | "settings"
+  >("deposits");
+  const [pendingDepositsCount, setPendingDepositsCount] = useState(0);
 
   const loadStore = useCallback(async (force = false) => {
     try {
@@ -1315,14 +1320,165 @@ function AdminPage() {
             </div>
           </div>
         ) : (
-          <>
-            {/* Customer Deposit Requests (Vodafone Cash / InstaPay / Binance) & Customer Wallets */}
-            <ScrollReveal>
-              <DepositRequestsPanel />
-            </ScrollReveal>
+          <div className="space-y-4">
+            {/* Compact Top KPI Bar (3 key numbers only) */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div className="rounded-2xl border border-border bg-card px-4 py-3 flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="text-[11px] text-muted-foreground font-semibold flex items-center gap-1.5">
+                    <span
+                      className={`h-2 w-2 rounded-full ${
+                        status?.fazer?.connected ? "bg-primary animate-pulse" : "bg-muted-foreground"
+                      }`}
+                    />
+                    <span>رصيد سيرفر الشحن</span>
+                  </div>
+                  <div className="text-lg sm:text-xl font-black font-mono text-primary mt-0.5">
+                    {liveBalance !== null && liveBalance !== undefined ? liveBalance : "—"}{" "}
+                    <span className="text-[11px] font-sans font-semibold text-muted-foreground">{liveCurrency}</span>
+                  </div>
+                </div>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={doSync}
+                  disabled={syncing}
+                  className="h-8 px-2.5 text-xs font-bold gap-1 shrink-0"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${syncing ? "animate-spin" : ""}`} />
+                  <span>مزامنة</span>
+                </Button>
+              </div>
 
-            <ScrollReveal>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <button
+                type="button"
+                onClick={() => setAdminSection("settings")}
+                className="rounded-2xl border border-border bg-card hover:border-primary/40 px-4 py-3 flex items-center justify-between gap-2 text-right transition-colors"
+              >
+                <div>
+                  <div className="text-[11px] text-muted-foreground font-semibold">سعر دولار المتجر</div>
+                  <div className="text-lg sm:text-xl font-black font-mono text-foreground mt-0.5">
+                    {egpRate} <span className="text-[11px] font-sans font-semibold text-muted-foreground">ج.م / $</span>
+                  </div>
+                </div>
+                <span className="rounded-lg bg-muted px-2.5 py-1 text-[11px] font-bold text-muted-foreground">
+                  تعديل
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setAdminSection("deposits")}
+                className="rounded-2xl border border-primary/30 bg-card hover:border-primary px-4 py-3 flex items-center justify-between gap-2 text-right transition-colors"
+              >
+                <div>
+                  <div className="text-[11px] text-muted-foreground font-semibold">طلبات إضافة رصيد جديدة</div>
+                  <div className="text-lg sm:text-xl font-black font-mono text-primary mt-0.5">
+                    {pendingDepositsCount}{" "}
+                    <span className="text-[11px] font-sans font-semibold text-muted-foreground">قيد المراجعة</span>
+                  </div>
+                </div>
+                <Wallet className="h-5 w-5 text-primary shrink-0" />
+              </button>
+            </div>
+
+            {/* Mobile Horizontal Section Tabs */}
+            <div className="flex lg:hidden items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+              {(
+                [
+                  { id: "deposits", label: "طلبات الرصيد", icon: Wallet, badge: pendingDepositsCount },
+                  { id: "orders", label: "الطلبات", icon: History, badge: 0 },
+                  { id: "merchants", label: "التجار", icon: Users, badge: 0 },
+                  { id: "packages", label: "الباقات", icon: Package, badge: 0 },
+                  { id: "starlight", label: "ستار لايت", icon: Gift, badge: 0 },
+                  { id: "finance", label: "المالية", icon: Landmark, badge: 0 },
+                  { id: "settings", label: "الإعدادات", icon: Sliders, badge: 0 },
+                ] as const
+              ).map((item) => {
+                const Icon = item.icon;
+                const active = adminSection === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setAdminSection(item.id)}
+                    className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold border transition-all ${
+                      active
+                        ? "border-primary bg-primary text-primary-foreground shadow-sm"
+                        : "border-border bg-card text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5" />
+                    <span>{item.label}</span>
+                    {item.badge > 0 && (
+                      <span
+                        className={`rounded-full px-1.5 py-0.5 text-[10px] font-mono leading-none ${
+                          active ? "bg-white text-primary" : "bg-primary text-primary-foreground"
+                        }`}
+                      >
+                        {item.badge}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Desktop Sidebar + Focused Active Section */}
+            <div className="grid grid-cols-1 lg:grid-cols-[220px_minmax(0,1fr)] gap-4 items-start">
+              <aside className="hidden lg:block sticky top-20 rounded-2xl border border-border bg-card p-2.5 space-y-1">
+                <div className="px-2.5 py-1.5 text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
+                  أقسام لوحة التحكم
+                </div>
+                {(
+                  [
+                    { id: "deposits", label: "طلبات الرصيد والعملاء", icon: Wallet, badge: pendingDepositsCount },
+                    { id: "orders", label: "الطلبات والعمليات", icon: History, badge: 0 },
+                    { id: "merchants", label: "إدارة التجار", icon: Users, badge: 0 },
+                    { id: "packages", label: "الباقات والأسعار", icon: Package, badge: 0 },
+                    { id: "starlight", label: "طلبات ستار لايت", icon: Gift, badge: 0 },
+                    { id: "finance", label: "الحسابات والمالية", icon: Landmark, badge: 0 },
+                    { id: "settings", label: "الإعدادات والسيرفر", icon: Sliders, badge: 0 },
+                  ] as const
+                ).map((item) => {
+                  const Icon = item.icon;
+                  const active = adminSection === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setAdminSection(item.id)}
+                      className={`w-full flex items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-xs font-bold transition-all text-right ${
+                        active
+                          ? "bg-primary text-primary-foreground shadow-sm"
+                          : "text-foreground hover:bg-muted"
+                      }`}
+                    >
+                      <span className="flex items-center gap-2 min-w-0">
+                        <Icon className="h-4 w-4 shrink-0" />
+                        <span className="truncate">{item.label}</span>
+                      </span>
+                      {item.badge > 0 && (
+                        <span
+                          className={`rounded-full px-1.5 py-0.5 text-[10px] font-mono leading-none shrink-0 ${
+                            active ? "bg-white text-primary" : "bg-primary text-primary-foreground"
+                          }`}
+                        >
+                          {item.badge}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </aside>
+
+              <div className="min-w-0 space-y-4">
+                {adminSection === "deposits" && (
+                  <DepositRequestsPanel onPendingCountChange={setPendingDepositsCount} />
+                )}
+
+                {adminSection === "settings" && (
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {/* Live Fazer Wallet Balance + Auto Refresh */}
               <div className="rounded-2xl border border-cyan-500/30 bg-card p-4 sm:p-5 flex flex-col justify-between space-y-3">
                 <div className="space-y-2">
@@ -1446,8 +1602,10 @@ function AdminPage() {
                 </p>
               </div>
             </div>
-            </ScrollReveal>
+                )}
 
+                {adminSection === "merchants" && (
+                  <>
             {createdCredentials && (
               <div className="rounded-2xl border border-emerald-500/40 bg-emerald-950/25 p-4 space-y-2">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -1487,7 +1645,6 @@ function AdminPage() {
             )}
 
             {/* Merchants section */}
-            <ScrollReveal delayMs={70}>
               <div className="rounded-2xl border border-slate-800 bg-card p-3.5 sm:p-5 space-y-4">
                 {/* Section Header & Controls */}
                 <div className="space-y-3">
@@ -1932,10 +2089,11 @@ function AdminPage() {
                   </div>
                 </div>
               </div>
-            </ScrollReveal>
+                  </>
+                )}
 
-            {/* Comprehensive Operations & Transactions Log */}
-            <ScrollReveal delayMs={70}>
+                {/* Comprehensive Operations & Transactions Log */}
+                {adminSection === "orders" && (
               <div className="rounded-2xl border border-slate-800 bg-card p-3.5 sm:p-5 space-y-4">
                 {/* 1. Header & Live Refresh */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -2446,26 +2604,33 @@ function AdminPage() {
                   onPageSizeChange={ordersPag.setPageSize}
                 />
               </div>
-            </ScrollReveal>
+                )}
 
-            {/* Star Light gift orders (WhatsApp-handled) */}
-            <ScrollReveal delayMs={70}>
-              <StarlightOrdersPanel />
-            </ScrollReveal>
+                {/* Star Light gift orders (WhatsApp-handled) */}
+                {adminSection === "starlight" && <StarlightOrdersPanel />}
 
-            {/* Finance: P&L, expenses, transfers, treasury (USD) */}
-            <ScrollReveal delayMs={70}>
-              <FinancePanel />
-            </ScrollReveal>
+                {/* Finance: P&L, expenses, transfers, treasury (USD) */}
+                {adminSection === "finance" && <FinancePanel />}
 
-            {/* Filterable packages table */}
-            <ScrollReveal delayMs={70}>
+                {/* Filterable packages table */}
+                {adminSection === "packages" && (
               <div className="rounded-2xl border border-slate-800 bg-card p-4 space-y-3">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-2">
                 <h2 className="font-bold flex items-center gap-2 text-sm sm:text-base">
-                  <Package className="w-4 h-4 text-cyan-400" /> الباقات المتزامنة ({filteredAdminPackages.length})
+                  <Package className="w-4 h-4 text-primary" /> الباقات المتزامنة ({filteredAdminPackages.length})
                 </h2>
                 <div className="flex flex-wrap items-center gap-2">
+                  <Button size="sm" variant="outline" className="h-8 text-xs gap-1" onClick={doSync} disabled={syncing}>
+                    <RefreshCw className={`w-3.5 h-3.5 ${syncing ? "animate-spin" : ""}`} /> مزامنة
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-8 text-xs gap-1"
+                    onClick={() => setFazerExplorerOpen(true)}
+                  >
+                    <Sparkles className="w-3.5 h-3.5" /> ألعاب API
+                  </Button>
                   <div className="relative w-full sm:w-56">
                     <Search className="absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
                     <Input
@@ -2547,8 +2712,10 @@ function AdminPage() {
                 onPageSizeChange={adminPkgsPag.setPageSize}
               />
               </div>
-            </ScrollReveal>
-          </>
+                )}
+              </div>
+            </div>
+          </div>
         )}
       </main>
       <Footer />

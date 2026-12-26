@@ -46,7 +46,11 @@ interface CustomerRow {
   created_at: string;
 }
 
-export function DepositRequestsPanel() {
+export function DepositRequestsPanel({
+  onPendingCountChange,
+}: {
+  onPendingCountChange?: (count: number) => void;
+}) {
   const [subTab, setSubTab] = useState<"requests" | "customers">("requests");
   const [requests, setRequests] = useState<DepositRequest[]>([]);
   const [customers, setCustomers] = useState<CustomerRow[]>([]);
@@ -81,6 +85,10 @@ export function DepositRequestsPanel() {
   }, [load]);
 
   const pendingCount = useMemo(() => requests.filter((r) => r.status === "pending").length, [requests]);
+
+  useEffect(() => {
+    onPendingCountChange?.(pendingCount);
+  }, [pendingCount, onPendingCountChange]);
 
   const filteredRequests = useMemo(() => {
     const q = search.trim().toLowerCase();
