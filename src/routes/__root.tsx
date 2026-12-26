@@ -83,7 +83,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { name: "theme-color", content: "#f6f7f9" },
+      { name: "theme-color", content: "#f8f8f8" },
       { name: "color-scheme", content: "light dark" },
       { title: "METO STORE | متجر شحن الألعاب الرسمي — شحن فوري وآمن" },
       {
@@ -126,7 +126,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
  * Applies the saved theme before first paint so there is no light/dark flash.
  * Light is the default; "dark" is stored by the ThemeToggle.
  */
-const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem("meto-theme");if(t==="dark"){document.documentElement.classList.add("dark");var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content","#0c0f1d");}}catch(e){}})();`;
+const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem("meto-theme");if(t==="dark"){document.documentElement.classList.add("dark");var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content","#111111");}}catch(e){}})();`;
 
 function RootShell({ children }: { children: ReactNode }) {
   return (

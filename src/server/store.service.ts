@@ -1,6 +1,11 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { FazerCardsService } from "./fazercards.service";
+import {
+  debitCustomerWalletForOrder,
+  getCustomerBalance,
+  refundCustomerWalletForOrder,
+} from "./customer-wallet.service";
 import { getLiveUsdRates } from "./fx.service";
 import { curateMlbbPackages } from "./mlbb-packages";
 import {
@@ -214,12 +219,15 @@ export async function loginWithPasswordServer(email: string, password: string) {
     if (newMerch) merchant = newMerch;
   }
 
+  const customerBalanceEgp = await getCustomerBalance(data.user.id);
+
   return {
     accessToken: data.session.access_token,
     refreshToken: data.session.refresh_token,
     expiresAt: data.session.expires_at,
     user: { id: data.user.id, email: data.user.email ?? cleanEmail },
     profile: profile || null,
+    customerBalanceEgp,
     merchant: merchant
       ? {
           id: merchant.id,
@@ -242,12 +250,15 @@ export async function refreshSessionServer(refreshToken: string) {
   const { data: profile } = await sba.from("profiles").select("*").eq("id", data.user.id).maybeSingle();
   const { data: merchant } = await sba.from("merchant_accounts").select("*").eq("user_id", data.user.id).maybeSingle();
 
+  const customerBalanceEgp = await getCustomerBalance(data.user.id);
+
   return {
     accessToken: data.session.access_token,
     refreshToken: data.session.refresh_token,
     expiresAt: data.session.expires_at,
     user: { id: data.user.id, email: data.user.email ?? null },
     profile: profile || null,
+    customerBalanceEgp,
     merchant: merchant
       ? {
           id: merchant.id,
@@ -1117,6 +1128,7 @@ export async function submitCustomerOrder(body: any, token?: string | null) {
   const gameId = String(body?.gameId || "mlbb");
   const region = String(body?.region || "").trim() || "global";
   const asMerchant = Boolean(body?.asMerchant);
+  const payWithWallet = Boolean(body?.payWithWallet) && !asMerchant;
   const clientOrderId =
     typeof body?.clientOrderId === "string" && body.clientOrderId.trim().startsWith("ORD-")
       ? body.clientOrderId.trim()
@@ -1184,6 +1196,11 @@ export async function submitCustomerOrder(body: any, token?: string | null) {
     }
     if (!merchant) {
       return { success: false, error: "حساب التاجر غير موجود أو موقوف. سجّل الدخول بحساب تاجر مفعل." };
+    }
+  }
+  if (payWithWallet) {
+    if (authError || !token || !userId) {
+      return { success: false, error: "يرجى تسجيل الدخول بحسابك أولاً للدفع من رصيد المحفظة." };
     }
   }
 
@@ -1363,6 +1380,7 @@ export async function submitCustomerOrder(body: any, token?: string | null) {
   if (oerr) return { success: false, error: oerr.message };
 
   let updatedBalance: number | undefined;
+  let updatedCustomerBalance: number | undefined;
   if (asMerchant) {
     const debitAmount = merchantTotalUsd;
     const { data: dData, error: derr } = await sb.rpc("debit_merchant_for_order", {
@@ -1382,6 +1400,22 @@ export async function submitCustomerOrder(body: any, token?: string | null) {
     if (Array.isArray(dData) && dData[0]?.new_balance != null) {
       updatedBalance = Number(dData[0].new_balance);
     }
+  } else if (payWithWallet && userId) {
+    const debitRes = await debitCustomerWalletForOrder(
+      userId,
+      retailTotalEgp,
+      orderRef,
+      `خصم طلب شحن ${orderRef} (${retailTotalEgp} ج.م)`,
+    );
+    if (!debitRes.ok) {
+      await sb.from("orders").update({ status: "failed", error_message: debitRes.error || "رصيد غير كافٍ" }).eq("id", order.id);
+      return {
+        success: false,
+        error: debitRes.error || "رصيد حسابك غير كافٍ لإتمام الطلب.",
+        order_ref: orderRef,
+      };
+    }
+    updatedCustomerBalance = debitRes.newBalance;
   }
 
   let succeededCount = 0;
@@ -1577,6 +1611,16 @@ export async function submitCustomerOrder(body: any, token?: string | null) {
       if (updatedBalance !== undefined) {
         updatedBalance = Math.round((updatedBalance + failedAmount) * 100) / 100;
       }
+    } else if (payWithWallet && userId && failedAmount > 0) {
+      const refRes = await refundCustomerWalletForOrder(
+        userId,
+        failedAmount,
+        orderRef,
+        succeededCount > 0 || processingCount > 0
+          ? `استرداد جزئي للوحدات غير المنفذة من طلب ${orderRef}`
+          : `استرداد كامل بسبب فشل التنفيذ للطلب ${orderRef}`,
+      );
+      updatedCustomerBalance = refRes.newBalance;
     }
   } else if (processingCount > 0) {
     finalStatus = "processing";
@@ -1624,9 +1668,10 @@ export async function submitCustomerOrder(body: any, token?: string | null) {
     total_egp: total,
     game_id: effectiveGameId,
     region,
-    refunded_egp: asMerchant && failedAmount > 0 ? failedAmount : 0,
+    refunded_egp: (asMerchant || payWithWallet) && failedAmount > 0 ? failedAmount : 0,
     refunded_usd: asMerchant && failedAmount > 0 ? failedAmount : 0,
-    balance_egp: updatedBalance,
+    balance_egp: asMerchant ? updatedBalance : updatedCustomerBalance,
+    customer_balance_egp: updatedCustomerBalance,
     balance_usd: updatedBalance,
     transaction_ids: txIds,
     player_name: playerName || `ID #${playerId}`,

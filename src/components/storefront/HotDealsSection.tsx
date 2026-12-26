@@ -56,7 +56,7 @@ export function HotDealsSection({ packages, getDisplayPrice, onAdd }: HotDealsSe
     <section aria-labelledby="hot-deals-heading" className="space-y-4">
       <div className="flex items-end justify-between gap-3">
         <div>
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/30 bg-rose-500/10 px-2.5 py-0.5 text-[10px] sm:text-xs font-extrabold text-rose-600 dark:text-rose-400 mb-1.5">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-0.5 text-[10px] sm:text-xs font-extrabold text-primary mb-1.5">
             <Flame className="h-3.5 w-3.5 fill-current" /> عروض اليوم الساخنة
           </div>
           <h2 id="hot-deals-heading" className="text-lg sm:text-2xl font-black text-foreground tracking-tight">
@@ -98,7 +98,7 @@ export function HotDealsSection({ packages, getDisplayPrice, onAdd }: HotDealsSe
                   </Link>
                   {pkg.bonusDiamonds ? (
                     <p className="text-[10px] text-muted-foreground flex items-center justify-center gap-1">
-                      <Sparkles className="h-3 w-3 text-amber-500 shrink-0" />
+                      <Sparkles className="h-3 w-3 text-primary shrink-0" />
                       <span className="truncate">
                         {pkg.diamonds} + {pkg.bonusDiamonds} بونص
                       </span>

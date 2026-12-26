@@ -44,6 +44,8 @@ import { CopyButton } from "../components/CopyButton";
 import { FinancePanel } from "../components/admin/finance/FinancePanel";
 import { StarlightOrdersPanel } from "../components/admin/StarlightOrdersPanel";
 import { FazerGamesExplorerModal } from "../components/admin/FazerGamesExplorerModal";
+import { DepositRequestsPanel } from "../components/admin/DepositRequestsPanel";
+import { AdminPagination, usePagination } from "../components/admin/AdminPagination";
 import { getFreshAuthToken, loadStoredAuth, supabase, useStore } from "../lib/store/useStore";
 import {
   adminCancelAndRefundOrderApi,
@@ -1182,6 +1184,32 @@ function AdminPage() {
     return list;
   }, [store.packages, pkgGameFilter, pkgSearch]);
 
+  const filteredProfilePackages = useMemo(() => {
+    const rawList: any[] = profileData?.packagesPreview || [];
+    return rawList.filter((p: any) => {
+      const gameMatch = profilePkgGame === "all" || p.gameId === profilePkgGame;
+      const explicitReg = getExplicitServerRegion(p);
+      const regList: string[] =
+        Array.isArray(p.regions) && p.regions.length
+          ? p.regions.map((r: any) => String(r).toLowerCase())
+          : explicitReg
+            ? [explicitReg]
+            : ["global"];
+      const serverMatch =
+        profilePkgServer === "all" ||
+        regList.includes(profilePkgServer.toLowerCase()) ||
+        (explicitReg && explicitReg === profilePkgServer.toLowerCase());
+      const textMatch = matchPackageSearch(p, profilePkgSearch);
+      return gameMatch && serverMatch && textMatch;
+    });
+  }, [profileData?.packagesPreview, profilePkgGame, profilePkgServer, profilePkgSearch]);
+
+  const ordersPag = usePagination(filteredOrders, 10);
+  const adminPkgsPag = usePagination(filteredAdminPackages, 15);
+  const profilePkgsPag = usePagination(filteredProfilePackages, 10);
+  const profileLedgerPag = usePagination<any>(profileData?.transactions || [], 10);
+  const profileOrdersPag = usePagination<any>(profileData?.orders || [], 10);
+
   const liveBalance = status?.fazer?.balance ?? status?.fazer_balance ?? store.settings.fazer_balance ?? null;
   const liveCurrency = status?.fazer?.currency ?? status?.fazer_balance_currency ?? store.settings.fazer_balance_currency ?? "USD";
 
@@ -1288,6 +1316,11 @@ function AdminPage() {
           </div>
         ) : (
           <>
+            {/* Customer Deposit Requests (Vodafone Cash / InstaPay / Binance) & Customer Wallets */}
+            <ScrollReveal>
+              <DepositRequestsPanel />
+            </ScrollReveal>
+
             <ScrollReveal>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {/* Live Fazer Wallet Balance + Auto Refresh */}
@@ -2041,7 +2074,7 @@ function AdminPage() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-800/80">
-                      {filteredOrders.map((o: any) => {
+                      {ordersPag.paginatedItems.map((o: any) => {
                         const gameInfo = getOrderGameInfo(o.game_id);
                         const firstItem = Array.isArray(o.items) && o.items[0];
                         const itemCount = Array.isArray(o.items) ? o.items.length : 0;
@@ -2248,7 +2281,7 @@ function AdminPage() {
 
                 {/* 5. Mobile Cards View (shown on mobile, hidden on desktop) */}
                 <div className="md:hidden space-y-3">
-                  {filteredOrders.map((o: any) => {
+                  {ordersPag.paginatedItems.map((o: any) => {
                     const gameInfo = getOrderGameInfo(o.game_id);
                     const firstItem = Array.isArray(o.items) && o.items[0];
                     const itemCount = Array.isArray(o.items) ? o.items.length : 0;
@@ -2402,6 +2435,16 @@ function AdminPage() {
                     </div>
                   )}
                 </div>
+                <AdminPagination
+                  page={ordersPag.page}
+                  totalPages={ordersPag.totalPages}
+                  totalItems={ordersPag.totalItems}
+                  startIndex={ordersPag.startIndex}
+                  endIndex={ordersPag.endIndex}
+                  pageSize={ordersPag.pageSize}
+                  onPageChange={ordersPag.setPage}
+                  onPageSizeChange={ordersPag.setPageSize}
+                />
               </div>
             </ScrollReveal>
 
@@ -2463,7 +2506,7 @@ function AdminPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-800/80">
-                    {filteredAdminPackages.slice(0, 200).map((p) => (
+                    {adminPkgsPag.paginatedItems.map((p) => (
                       <tr key={p.id} className="hover:bg-slate-900/40">
                         <td className="p-2.5 text-right uppercase font-bold text-slate-300">{p.gameId}</td>
                         <td className="p-2.5 text-right text-foreground font-medium">{p.name}</td>
@@ -2493,6 +2536,16 @@ function AdminPage() {
                   </tbody>
                 </table>
               </div>
+              <AdminPagination
+                page={adminPkgsPag.page}
+                totalPages={adminPkgsPag.totalPages}
+                totalItems={adminPkgsPag.totalItems}
+                startIndex={adminPkgsPag.startIndex}
+                endIndex={adminPkgsPag.endIndex}
+                pageSize={adminPkgsPag.pageSize}
+                onPageChange={adminPkgsPag.setPage}
+                onPageSizeChange={adminPkgsPag.setPageSize}
+              />
               </div>
             </ScrollReveal>
           </>
@@ -3444,21 +3497,7 @@ function AdminPage() {
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-800/80">
-                        {profileData.packagesPreview
-                          ?.filter((p: any) => {
-                            const gameMatch = profilePkgGame === "all" || p.gameId === profilePkgGame;
-                            const explicitReg = getExplicitServerRegion(p);
-                            const regList: string[] = Array.isArray(p.regions) && p.regions.length
-                              ? p.regions.map((r: any) => String(r).toLowerCase())
-                              : explicitReg ? [explicitReg] : ["global"];
-                            const serverMatch =
-                              profilePkgServer === "all" ||
-                              regList.includes(profilePkgServer.toLowerCase()) ||
-                              (explicitReg && explicitReg === profilePkgServer.toLowerCase());
-                            const textMatch = matchPackageSearch(p, profilePkgSearch);
-                            return gameMatch && serverMatch && textMatch;
-                          })
-                          .map((p: any) => {
+                        {profilePkgsPag.paginatedItems.map((p: any) => {
                             const explicitReg = getExplicitServerRegion(p);
                             const regList: string[] = Array.isArray(p.regions) && p.regions.length
                               ? p.regions.map((r: any) => String(r).toLowerCase())
@@ -3527,21 +3566,7 @@ function AdminPage() {
 
                   {/* 1.B: Mobile Responsive Cards for Packages */}
                   <div className="block md:hidden space-y-2.5 max-h-96 overflow-y-auto pr-0.5">
-                    {profileData.packagesPreview
-                      ?.filter((p: any) => {
-                        const gameMatch = profilePkgGame === "all" || p.gameId === profilePkgGame;
-                        const explicitReg = getExplicitServerRegion(p);
-                        const regList: string[] = Array.isArray(p.regions) && p.regions.length
-                          ? p.regions.map((r: any) => String(r).toLowerCase())
-                          : explicitReg ? [explicitReg] : ["global"];
-                        const serverMatch =
-                          profilePkgServer === "all" ||
-                          regList.includes(profilePkgServer.toLowerCase()) ||
-                          (explicitReg && explicitReg === profilePkgServer.toLowerCase());
-                        const textMatch = matchPackageSearch(p, profilePkgSearch);
-                        return gameMatch && serverMatch && textMatch;
-                      })
-                      .map((p: any) => {
+                    {profilePkgsPag.paginatedItems.map((p: any) => {
                         const merchantUsd = formatDecimals3(p.merchantPriceEgp / (profileData.egpRate || 50));
                         const explicitReg = getExplicitServerRegion(p);
                         const regList: string[] = Array.isArray(p.regions) && p.regions.length
@@ -3616,6 +3641,16 @@ function AdminPage() {
                         );
                       })}
                   </div>
+                  <AdminPagination
+                    page={profilePkgsPag.page}
+                    totalPages={profilePkgsPag.totalPages}
+                    totalItems={profilePkgsPag.totalItems}
+                    startIndex={profilePkgsPag.startIndex}
+                    endIndex={profilePkgsPag.endIndex}
+                    pageSize={profilePkgsPag.pageSize}
+                    onPageChange={profilePkgsPag.setPage}
+                    onPageSizeChange={profilePkgsPag.setPageSize}
+                  />
                 </div>
               )}
 
@@ -3635,7 +3670,7 @@ function AdminPage() {
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-800/80">
-                        {profileData.transactions?.map((t: any) => {
+                        {profileLedgerPag.paginatedItems.map((t: any) => {
                           const amt = Number(t.amount_egp || 0);
                           return (
                             <tr key={t.id} className="hover:bg-slate-900/40">
@@ -3692,7 +3727,7 @@ function AdminPage() {
 
                   {/* 2.B: Mobile Responsive Cards for Ledger */}
                   <div className="block md:hidden space-y-2 max-h-96 overflow-y-auto pr-0.5">
-                    {profileData.transactions?.map((t: any) => {
+                    {profileLedgerPag.paginatedItems.map((t: any) => {
                       const amt = Number(t.amount_usd ?? t.amount_egp ?? t.amount ?? 0);
                       const isCredit = amt >= 0;
                       return (
@@ -3752,6 +3787,16 @@ function AdminPage() {
                       </div>
                     )}
                   </div>
+                  <AdminPagination
+                    page={profileLedgerPag.page}
+                    totalPages={profileLedgerPag.totalPages}
+                    totalItems={profileLedgerPag.totalItems}
+                    startIndex={profileLedgerPag.startIndex}
+                    endIndex={profileLedgerPag.endIndex}
+                    pageSize={profileLedgerPag.pageSize}
+                    onPageChange={profileLedgerPag.setPage}
+                    onPageSizeChange={profileLedgerPag.setPageSize}
+                  />
                 </div>
               )}
 
@@ -3771,7 +3816,7 @@ function AdminPage() {
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-800/80">
-                        {profileData.orders?.map((o: any) => (
+                        {profileOrdersPag.paginatedItems.map((o: any) => (
                           <tr key={o.id} className="hover:bg-slate-900/40">
                             <td className="p-2.5 text-right font-mono text-cyan-300 font-bold">
                               {o.order_ref}
@@ -3822,7 +3867,7 @@ function AdminPage() {
 
                   {/* 3.B: Mobile Responsive Cards for Orders */}
                   <div className="block md:hidden space-y-2 max-h-96 overflow-y-auto pr-0.5">
-                    {profileData.orders?.map((o: any) => (
+                    {profileOrdersPag.paginatedItems.map((o: any) => (
                       <div
                         key={o.id}
                         className="rounded-xl border border-slate-800 bg-card p-3 space-y-1.5 shadow-sm"
@@ -3873,6 +3918,16 @@ function AdminPage() {
                       </div>
                     )}
                   </div>
+                  <AdminPagination
+                    page={profileOrdersPag.page}
+                    totalPages={profileOrdersPag.totalPages}
+                    totalItems={profileOrdersPag.totalItems}
+                    startIndex={profileOrdersPag.startIndex}
+                    endIndex={profileOrdersPag.endIndex}
+                    pageSize={profileOrdersPag.pageSize}
+                    onPageChange={profileOrdersPag.setPage}
+                    onPageSizeChange={profileOrdersPag.setPageSize}
+                  />
                 </div>
               )}
             </div>

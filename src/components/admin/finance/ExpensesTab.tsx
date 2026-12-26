@@ -18,6 +18,7 @@ import { Input } from "../../ui/input";
 import { toast } from "../../../hooks/use-toast";
 import { cairoToday, type DateRange, type FinanceAccount } from "./shared";
 import { downloadCsv } from "./csv";
+import { AdminPagination, usePagination } from "../AdminPagination";
 
 type Expense = {
   id: string;
@@ -94,6 +95,8 @@ export function ExpensesTab({
         (!q || e.title.toLowerCase().includes(q) || (e.notes || "").toLowerCase().includes(q)),
     );
   }, [expenses, search, categoryFilter]);
+
+  const pag = usePagination(filtered, 10);
 
   const summary = useMemo(() => {
     const byCategory = new Map<string, number>();
@@ -383,7 +386,7 @@ export function ExpensesTab({
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-800">
-            {filtered.map((e) => (
+            {pag.paginatedItems.map((e) => (
               <tr key={e.id} className="hover:bg-slate-900/50">
                 <td className="p-2.5 font-mono text-slate-300 whitespace-nowrap">
                   {e.expense_date}
@@ -454,6 +457,16 @@ export function ExpensesTab({
           )}
         </table>
       </div>
+      <AdminPagination
+        page={pag.page}
+        totalPages={pag.totalPages}
+        totalItems={pag.totalItems}
+        startIndex={pag.startIndex}
+        endIndex={pag.endIndex}
+        pageSize={pag.pageSize}
+        onPageChange={pag.setPage}
+        onPageSizeChange={pag.setPageSize}
+      />
     </div>
   );
 }

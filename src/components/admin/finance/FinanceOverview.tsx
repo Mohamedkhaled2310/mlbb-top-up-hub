@@ -7,10 +7,7 @@ import { Button } from "../../ui/button";
 import { toast } from "../../../hooks/use-toast";
 import type { DateRange } from "./shared";
 import { downloadCsv } from "./csv";
-
-// Diverging pair (validated against the #0a0f20 surface): profit vs loss. Sign is also carried by bar position.
-const PROFIT_COLOR = "#4a8cf0";
-const LOSS_COLOR = "#e5534b";
+import { AdminPagination, usePagination } from "../AdminPagination";
 
 const GAME_NAMES: Record<string, string> = {
   mlbb: "Mobile Legends",
@@ -85,102 +82,10 @@ function Tile({
   );
 }
 
-function DailyNetChart({ daily }: { daily: Overview["daily"] }) {
-  const [hover, setHover] = useState<number | null>(null);
-  const maxAbs = Math.max(1, ...daily.map((d) => Math.abs(d.net_usd)));
-  const hasNeg = daily.some((d) => d.net_usd < 0);
-  const hasPos = daily.some((d) => d.net_usd > 0);
-  // Baseline position: full height for positive-only, middle when both signs exist.
-  const posShare = hasNeg && hasPos ? 0.5 : hasNeg ? 0 : 1;
-  const H = 160;
-  const hovered = hover !== null ? daily[hover] : null;
-
-  return (
-    <div className="rounded-xl border border-slate-800 bg-slate-950/40 p-3">
-      <div className="flex items-center justify-between mb-2">
-        <div className="text-xs font-bold text-slate-200">صافي الربح اليومي</div>
-        <div className="flex items-center gap-3 text-[10px] text-slate-400">
-          <span className="flex items-center gap-1">
-            <span className="w-2.5 h-2.5 rounded-sm" style={{ background: PROFIT_COLOR }} /> ربح
-          </span>
-          <span className="flex items-center gap-1">
-            <span className="w-2.5 h-2.5 rounded-sm" style={{ background: LOSS_COLOR }} /> خسارة
-          </span>
-        </div>
-      </div>
-      <div className="relative" style={{ height: H }} onMouseLeave={() => setHover(null)} dir="ltr">
-        <div
-          className="absolute inset-x-0 border-t border-slate-600"
-          style={{ top: H * posShare }}
-        />
-        <div className="absolute inset-0 flex items-stretch gap-[2px]">
-          {daily.map((d, i) => {
-            const h =
-              (Math.abs(d.net_usd) / maxAbs) * H * (d.net_usd >= 0 ? posShare : 1 - posShare);
-            const positive = d.net_usd >= 0;
-            return (
-              <div
-                key={d.date}
-                className="relative flex-1 min-w-[3px] cursor-default"
-                onMouseEnter={() => setHover(i)}
-              >
-                {hover === i && <div className="absolute inset-0 bg-slate-700/30 rounded-sm" />}
-                {d.net_usd !== 0 && (
-                  <div
-                    className="absolute inset-x-0"
-                    style={{
-                      background: positive ? PROFIT_COLOR : LOSS_COLOR,
-                      height: Math.max(2, h),
-                      top: positive ? H * posShare - Math.max(2, h) : H * posShare,
-                      borderRadius: positive ? "4px 4px 0 0" : "0 0 4px 4px",
-                    }}
-                  />
-                )}
-              </div>
-            );
-          })}
-        </div>
-        {hovered && (
-          <div
-            className="absolute z-10 top-0 pointer-events-none rounded-lg border border-slate-700 bg-card px-2.5 py-2 text-[11px] text-slate-200 shadow-xl"
-            style={{ [hover! > daily.length / 2 ? "right" : "left"]: 4 }}
-            dir="rtl"
-          >
-            <div className="font-mono text-slate-400 mb-1" dir="ltr">
-              {hovered.date}
-            </div>
-            <div>
-              مبيعات التجار: <span className="font-mono">{fmtUsd(hovered.sales_usd)}</span>
-            </div>
-            <div>
-              ربح الشحن: <span className="font-mono">{fmtUsd(hovered.sales_profit_usd)}</span>
-            </div>
-            <div>
-              ربح ستار لايت:{" "}
-              <span className="font-mono">{fmtUsd(hovered.starlight_profit_usd)}</span>
-            </div>
-            <div>
-              المصاريف: <span className="font-mono">−{fmtUsd(hovered.expenses_usd)}</span>
-            </div>
-            <div className="font-bold border-t border-slate-700 mt-1 pt-1">
-              الصافي: <span className="font-mono">{fmtUsd(hovered.net_usd)}</span>
-            </div>
-          </div>
-        )}
-      </div>
-      {daily.length > 0 && (
-        <div className="flex justify-between text-[10px] text-slate-500 font-mono mt-1" dir="ltr">
-          <span>{daily[0]!.date.slice(5)}</span>
-          <span>{daily[daily.length - 1]!.date.slice(5)}</span>
-        </div>
-      )}
-    </div>
-  );
-}
-
 export function FinanceOverview({ range, version }: { range: DateRange; version: number }) {
   const [data, setData] = useState<Overview | null>(null);
   const [loading, setLoading] = useState(false);
+  const merchantsPag = usePagination(data?.top_merchants ?? [], 10);
 
   const load = useCallback(async () => {
     const token = await getFreshAuthToken();
@@ -262,7 +167,6 @@ export function FinanceOverview({ range, version }: { range: DateRange; version:
 
   const margin =
     data.sales.revenue_usd > 0 ? (data.sales.profit_usd / data.sales.revenue_usd) * 100 : 0;
-  const maxGameProfit = Math.max(1, ...data.by_game.map((g) => Math.abs(g.profit_usd)));
 
   return (
     <div className="space-y-4">
@@ -320,42 +224,39 @@ export function FinanceOverview({ range, version }: { range: DateRange; version:
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,22rem)_1fr] gap-3">
-        {/* P&L statement */}
-        <div className="rounded-xl border border-slate-800 bg-slate-950/40 p-3">
-          <div className="text-xs font-bold text-slate-200 mb-2">قائمة الأرباح والخسائر</div>
-          <table className="w-full text-xs">
-            <tbody>
-              {pnl.map((r) => (
-                <tr
-                  key={r.label}
-                  className={
-                    r.final
-                      ? "border-t-2 border-slate-600"
-                      : r.strong
-                        ? "border-t border-slate-800"
-                        : ""
-                  }
+      {/* P&L statement */}
+      <div className="rounded-xl border border-slate-800 bg-slate-950/40 p-3">
+        <div className="text-xs font-bold text-slate-200 mb-2">قائمة الأرباح والخسائر</div>
+        <table className="w-full text-xs">
+          <tbody>
+            {pnl.map((r) => (
+              <tr
+                key={r.label}
+                className={
+                  r.final
+                    ? "border-t-2 border-slate-600"
+                    : r.strong
+                      ? "border-t border-slate-800"
+                      : ""
+                }
+              >
+                <td className={`py-1.5 ${r.strong ? "font-bold text-foreground" : "text-slate-400"}`}>
+                  {r.label}
+                  {r.sub && <span className="text-[10px] text-slate-500 mr-1">({r.sub})</span>}
+                </td>
+                <td
+                  className={`py-1.5 text-left font-mono ${r.strong ? "font-bold text-foreground" : "text-slate-300"} ${r.final ? "text-base" : ""}`}
                 >
-                  <td className={`py-1.5 ${r.strong ? "font-bold text-foreground" : "text-slate-400"}`}>
-                    {r.label}
-                    {r.sub && <span className="text-[10px] text-slate-500 mr-1">({r.sub})</span>}
-                  </td>
-                  <td
-                    className={`py-1.5 text-left font-mono ${r.strong ? "font-bold text-foreground" : "text-slate-300"} ${r.final ? "text-base" : ""}`}
-                  >
-                    {fmtUsd(r.value)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <DailyNetChart daily={data.daily} />
+                  {fmtUsd(r.value)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
-        {/* Profit by game: one series, single hue, sorted */}
+        {/* Profit by game (simple table, no chart) */}
         <div className="rounded-xl border border-slate-800 bg-slate-950/40 p-3 space-y-1.5">
           <div className="text-xs font-bold text-slate-200">الربح حسب اللعبة</div>
           {data.by_game.length === 0 && (
@@ -364,22 +265,14 @@ export function FinanceOverview({ range, version }: { range: DateRange; version:
           {data.by_game.map((g) => (
             <div
               key={g.game_id}
-              className="text-[11px] rounded-md px-1 py-0.5 hover:bg-slate-800/40"
+              className="flex justify-between text-[11px] border-t border-slate-800/60 py-1.5 text-slate-300"
               title={`${GAME_NAMES[g.game_id] || g.game_id}: ${g.orders} طلب • مبيعات ${fmtUsd(g.revenue_usd)} • ربح ${fmtUsd(g.profit_usd)}`}
             >
-              <div className="flex justify-between text-slate-300">
-                <span>{GAME_NAMES[g.game_id] || g.game_id}</span>
-                <span className="font-mono text-slate-200">{fmtUsd(g.profit_usd)}</span>
-              </div>
-              <div className="h-2 mt-1 rounded-full bg-slate-800/60 overflow-hidden">
-                <div
-                  className="h-full rounded-full"
-                  style={{
-                    width: `${Math.max(2, (Math.abs(g.profit_usd) / maxGameProfit) * 100)}%`,
-                    background: PROFIT_COLOR,
-                  }}
-                />
-              </div>
+              <span>
+                {GAME_NAMES[g.game_id] || g.game_id}{" "}
+                <span className="text-slate-500">({g.orders})</span>
+              </span>
+              <span className="font-mono font-bold text-slate-200">{fmtUsd(g.profit_usd)}</span>
             </div>
           ))}
         </div>
@@ -390,35 +283,46 @@ export function FinanceOverview({ range, version }: { range: DateRange; version:
           {data.top_merchants.length === 0 ? (
             <div className="text-[11px] text-slate-500 py-2">لا توجد مبيعات</div>
           ) : (
-            <table className="w-full text-[11px]">
-              <thead className="text-slate-500">
-                <tr>
-                  <th className="text-right font-normal pb-1">التاجر</th>
-                  <th className="text-left font-normal pb-1">مبيعات</th>
-                  <th className="text-left font-normal pb-1">ربح</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.top_merchants.map((m) => (
-                  <tr key={m.merchant_id} className="border-t border-slate-800/60">
-                    <td
-                      className="py-1 text-slate-300 truncate max-w-[9rem]"
-                      dir="ltr"
-                      title={m.email || m.merchant_id}
-                    >
-                      {m.email || m.merchant_id.slice(0, 8)}
-                      <span className="text-slate-500"> ({m.orders})</span>
-                    </td>
-                    <td className="py-1 text-left font-mono text-slate-200">
-                      {fmtUsd(m.revenue_usd)}
-                    </td>
-                    <td className="py-1 text-left font-mono text-slate-200">
-                      {fmtUsd(m.profit_usd)}
-                    </td>
+            <>
+              <table className="w-full text-[11px]">
+                <thead className="text-slate-500">
+                  <tr>
+                    <th className="text-right font-normal pb-1">التاجر</th>
+                    <th className="text-left font-normal pb-1">مبيعات</th>
+                    <th className="text-left font-normal pb-1">ربح</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {merchantsPag.paginatedItems.map((m) => (
+                    <tr key={m.merchant_id} className="border-t border-slate-800/60">
+                      <td
+                        className="py-1 text-slate-300 truncate max-w-[9rem]"
+                        dir="ltr"
+                        title={m.email || m.merchant_id}
+                      >
+                        {m.email || m.merchant_id.slice(0, 8)}
+                        <span className="text-slate-500"> ({m.orders})</span>
+                      </td>
+                      <td className="py-1 text-left font-mono text-slate-200">
+                        {fmtUsd(m.revenue_usd)}
+                      </td>
+                      <td className="py-1 text-left font-mono text-slate-200">
+                        {fmtUsd(m.profit_usd)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <AdminPagination
+                page={merchantsPag.page}
+                totalPages={merchantsPag.totalPages}
+                totalItems={merchantsPag.totalItems}
+                startIndex={merchantsPag.startIndex}
+                endIndex={merchantsPag.endIndex}
+                pageSize={merchantsPag.pageSize}
+                onPageChange={merchantsPag.setPage}
+              />
+            </>
           )}
         </div>
 

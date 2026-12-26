@@ -21,7 +21,7 @@ import { getCountryCurrencyInfo } from "@/lib/currency";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "../hooks/use-toast";
-import { getOrderStatusApi, submitOrderApi, validatePlayerApi } from "@/lib/api-client";
+import { getCustomerAccountApi, getOrderStatusApi, submitOrderApi, validatePlayerApi } from "@/lib/api-client";
 import { CopyButton } from "./CopyButton";
 import { findCachedPlayer, saveRecentAccount } from "../lib/recent-players";
 import type { CartItem } from "@/types/store";
@@ -66,7 +66,18 @@ export default function CheckoutModal({
   onClear,
   onOrderSuccess,
 }: Props) {
-  const { player, setPlayer, isMerchant, accessToken, merchant, settings, profile, setAuth } = useStore();
+  const {
+    player,
+    setPlayer,
+    isMerchant,
+    accessToken,
+    merchant,
+    settings,
+    profile,
+    customerBalanceEgp,
+    setCustomerBalanceEgp,
+    setAuth,
+  } = useStore();
   const [step, setStep] = useState<CheckoutStep>("form");
   const [region, setRegion] = useState(player.region || "");
   const [result, setResult] = useState<any>(null);
@@ -99,6 +110,16 @@ export default function CheckoutModal({
         "global";
       setRegion(pkgServer.toLowerCase());
       submitted.current = false;
+      if (accessToken && !isMerchant) {
+        getFreshAuthToken()
+          .then((tok) => (tok ? getCustomerAccountApi(tok) : null))
+          .then((d) => {
+            if (d?.success && typeof d.balance_egp === "number") {
+              setCustomerBalanceEgp(d.balance_egp);
+            }
+          })
+          .catch(() => {});
+      }
     }
   }, [open]);
 
@@ -293,7 +314,7 @@ export default function CheckoutModal({
 
     try {
       let effectiveToken = accessToken;
-      if (isMerchant) {
+      if (isMerchant || accessToken) {
         try {
           const fresh = await getFreshAuthToken();
           if (fresh) {
@@ -312,6 +333,7 @@ export default function CheckoutModal({
         region: currentRegion,
         items: cart.map((c) => ({ offerId: c.package.offerId, qty: c.qty })),
         asMerchant: isMerchant,
+        payWithWallet: !isMerchant && Boolean(effectiveToken),
       };
 
       let res: any;
@@ -350,6 +372,9 @@ export default function CheckoutModal({
       }
       if (typeof res?.balance_egp === "number" && effectiveToken && merchant) {
         setAuth(effectiveToken, profile, { ...merchant, balance_egp: res.balance_egp });
+      }
+      if (typeof res?.customer_balance_egp === "number") {
+        setCustomerBalanceEgp(res.customer_balance_egp);
       }
 
       if (res?.success) {
@@ -611,15 +636,55 @@ export default function CheckoutModal({
               </div>
             </div>
 
-            {/* Merchant / Customer Information Notice */}
+            {/* Merchant / Customer Wallet Information Notice */}
             {!isMerchant ? (
-              <div className="flex gap-2 text-xs text-amber-300 bg-amber-950/30 border border-amber-800/50 p-3 rounded-xl">
-                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-                <span>تنفيذ فوري مباشر عبر سيرفر الشحن الآلي المعتمد بمجرد تأكيد الطلب.</span>
-              </div>
+              accessToken ? (
+                customerBalanceEgp >= totalEgp ? (
+                  <div className="flex gap-2 text-xs text-primary bg-primary/10 border border-primary/30 p-3 rounded-xl">
+                    <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5 text-primary" />
+                    <span>
+                      سيتم خصم <b>{formatDecimals3(totalEgp)} ج.م</b> من رصيد محفظتك (الرصيد المتاح:{" "}
+                      <b className="font-mono">{customerBalanceEgp.toFixed(2)} ج.م</b>) وتنفيذ الشحن فوراً مع استرداد
+                      تلقائي في حال تعذر التنفيذ.
+                    </span>
+                  </div>
+                ) : (
+                  <div className="space-y-2 text-xs text-primary bg-primary/10 border border-primary/35 p-3 rounded-xl">
+                    <div className="flex gap-2">
+                      <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                      <span>
+                        رصيدك الحالي (<b className="font-mono">{customerBalanceEgp.toFixed(2)} ج.م</b>) غير كافٍ لإتمام
+                        الطلب (<b className="font-mono">{formatDecimals3(totalEgp)} ج.م</b>).
+                      </span>
+                    </div>
+                    <a
+                      href="/account"
+                      className="inline-flex items-center justify-center w-full rounded-lg bg-primary text-primary-foreground py-2 font-bold hover:bg-primary/90 transition-colors"
+                    >
+                      شحن رصيد المحفظة الآن (فودافون كاش / إنستا باي / بينانس)
+                    </a>
+                  </div>
+                )
+              ) : (
+                <div className="space-y-2 text-xs text-foreground bg-primary/10 border border-primary/30 p-3 rounded-xl">
+                  <div className="flex gap-2">
+                    <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-primary" />
+                    <span>
+                      سجّل الدخول أو أنشئ حساباً جديداً واشحن رصيدك (فودافون كاش / إنستا باي / بينانس) للدفع الفوري
+                      ومتابعة طلباتك.
+                    </span>
+                  </div>
+                  <a
+                    href="/account"
+                    className="inline-flex items-center justify-center w-full rounded-lg bg-primary text-primary-foreground py-2 font-bold hover:bg-primary/90 transition-colors"
+                  >
+                    تسجيل الدخول / إنشاء حساب وإضافة رصيد
+                  </a>
+                </div>
+              )
             ) : (
-              <div className="flex gap-2 text-xs text-purple-300 bg-purple-950/30 border border-purple-800/50 p-3 rounded-xl">
-                <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5 text-purple-400" />
+              <div className="flex gap-2 text-xs text-primary bg-primary/10 border border-primary/30 p-3 rounded-xl">
+                <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5 text-primary" />
                 <span>
                   كتاجر: سيتم خصم <b>${formatDecimals3(totalUsd)} USD</b> من محفظتك ذرياً مع استرداد تلقائي فوري إذا تعذر التنفيذ.
                 </span>
@@ -630,7 +695,12 @@ export default function CheckoutModal({
             <Button
               className={`w-full h-11 font-extrabold text-sm sm:text-base flex items-center justify-center gap-2 ${primaryBtn}`}
               onClick={submit}
-              disabled={!cart.length || !player.id.trim() || (needsZone && !(player.zoneId || "").trim())}
+              disabled={
+                !cart.length ||
+                !player.id.trim() ||
+                (needsZone && !(player.zoneId || "").trim()) ||
+                (!isMerchant && (!accessToken || customerBalanceEgp < totalEgp))
+              }
             >
               <Zap className="w-4 h-4" />
               <span>دفع وتأكيد الشحن الفوري</span>

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Store, Zap, MessageCircle, Menu, Image as ImageIcon, ChevronLeft, Wallet } from "lucide-react";
+import { Store, Zap, MessageCircle, Menu, Image as ImageIcon, ChevronLeft, Wallet, User } from "lucide-react";
 import metoLogo from "../assets/meto-logo.webp";
 import metoPoster from "../assets/meto-poster.webp";
 import { ThemeToggle } from "./ThemeToggle";
@@ -15,11 +15,14 @@ export function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [posterOpen, setPosterOpen] = useState(false);
   const merchant = useStore((s) => s.merchant);
+  const accessToken = useStore((s) => s.accessToken);
+  const customerBalanceEgp = useStore((s) => s.customerBalanceEgp);
   const merchantBalanceUsd =
     merchant && merchant.is_active !== false ? Number(merchant.balance_usd ?? merchant.balance_egp ?? 0) : null;
 
   const navLinks = [
     { to: "/", label: "متجر الزبائن", icon: Store },
+    { to: "/account", label: "حسابي ورصيدي", icon: User },
     { to: "/merchant", label: "بوابة التاجر", icon: Zap },
   ];
 
@@ -114,9 +117,9 @@ export function Navbar() {
                       target="_blank"
                       rel="noreferrer"
                       onClick={() => setMobileMenuOpen(false)}
-                      className="w-full flex items-center justify-between p-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                      className="w-full flex items-center justify-between p-3 rounded-xl border border-primary/30 bg-primary/10 text-primary"
                     >
-                      <div className="flex items-center gap-2.5"><div className="p-1.5 rounded-lg bg-emerald-500/15"><MessageCircle className="h-4 w-4" /></div><span className="text-sm font-semibold">الدعم واتساب</span></div>
+                      <div className="flex items-center gap-2.5"><div className="p-1.5 rounded-lg bg-primary/15"><MessageCircle className="h-4 w-4" /></div><span className="text-sm font-semibold">الدعم واتساب</span></div>
                       <ChevronLeft className="h-4 w-4 opacity-60" />
                     </a>
                   </div>
@@ -134,16 +137,33 @@ export function Navbar() {
             />
           </Link>
 
-          {/* End (left in RTL): theme + support */}
+          {/* End (left in RTL): account/wallet + theme + support */}
           <div className="flex items-center gap-1.5 sm:gap-2 justify-self-end">
-            {merchantBalanceUsd !== null && (
+            {merchantBalanceUsd !== null ? (
               <Link
                 to="/merchant"
                 title="رصيد محفظة التاجر"
-                className="flex h-9 items-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-2.5 text-xs font-extrabold text-emerald-700 dark:text-emerald-300 font-mono"
+                className="flex h-9 items-center gap-1.5 rounded-xl border border-primary/30 bg-primary/10 px-2.5 text-xs font-extrabold text-primary font-mono"
               >
                 <Wallet className="h-4 w-4" />
                 <span dir="ltr">${merchantBalanceUsd.toFixed(2)}</span>
+              </Link>
+            ) : accessToken ? (
+              <Link
+                to="/account"
+                title="حسابي ورصيدي"
+                className="flex h-9 items-center gap-1.5 rounded-xl border border-primary/30 bg-primary/10 px-2.5 text-xs font-extrabold text-primary font-mono"
+              >
+                <Wallet className="h-4 w-4 shrink-0" />
+                <span>{customerBalanceEgp.toFixed(0)} ج.م</span>
+              </Link>
+            ) : (
+              <Link
+                to="/account"
+                className="flex h-9 items-center gap-1.5 rounded-xl border border-border bg-card hover:border-primary/40 hover:text-primary px-2.5 text-xs font-bold text-foreground transition-colors"
+              >
+                <User className="h-4 w-4 shrink-0" />
+                <span className="hidden sm:inline">حسابي</span>
               </Link>
             )}
             <ThemeToggle />
@@ -152,7 +172,7 @@ export function Navbar() {
               target="_blank"
               rel="noopener noreferrer"
               aria-label="تواصل واتساب"
-              className={`${merchantBalanceUsd !== null ? "hidden sm:flex" : "flex"} h-9 items-center justify-center gap-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 px-2.5 text-xs font-bold text-white shadow-sm transition-colors`}
+              className={`${merchantBalanceUsd !== null ? "hidden sm:flex" : "flex"} h-9 items-center justify-center gap-1.5 rounded-xl bg-primary hover:bg-primary/90 px-2.5 text-xs font-bold text-primary-foreground shadow-sm transition-colors`}
             >
               <MessageCircle className="h-4 w-4" />
               <span className="hidden sm:inline" dir="ltr">01070459339</span>

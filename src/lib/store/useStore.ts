@@ -66,8 +66,10 @@ interface StoreState {
   userEmail: string | null;
   merchant: any | null;
   profile: any | null;
+  customerBalanceEgp: number;
   setPackages: (pkgs: TopUpPackage[]) => void;
   setTopupGames: (games: TopupCatalogGame[]) => void;
+  setCustomerBalanceEgp: (balance: number) => void;
   setSettings: (s: Partial<Settings>) => void;
   setPlayer: (p: PlayerInfo) => void;
   addToCart: (pkg: TopUpPackage) => void;
@@ -167,8 +169,10 @@ state = {
   userEmail: initialAuth?.userEmail || null,
   merchant: (initialAuth?.merchant as any) || null,
   profile: (initialAuth?.profile as any) || null,
+  customerBalanceEgp: Number((initialAuth as any)?.customerBalanceEgp || 0),
   setPackages: (packages) => setState({ packages }),
   setTopupGames: (topupGames) => setState({ topupGames }),
+  setCustomerBalanceEgp: (customerBalanceEgp) => setState({ customerBalanceEgp }),
   setSettings: (s) => setState({ settings: { ...getState().settings, ...s } }),
   setPlayer: (player) => setState({ player }),
   addToCart: (pkg) =>
@@ -244,6 +248,7 @@ state = {
       profile: null,
       merchant: null,
       isMerchant: false,
+      customerBalanceEgp: 0,
     });
   },
 };

@@ -18,6 +18,7 @@ import {
   adminListStarlightOrdersApi,
   adminUpdateStarlightOrderApi,
 } from "../../lib/api-client";
+import { AdminPagination, usePagination } from "./AdminPagination";
 import {
   STARLIGHT_PACKAGES,
   STARLIGHT_STATUSES,
@@ -144,6 +145,8 @@ export function StarlightOrdersPanel() {
           (o.merchant_email || "").toLowerCase().includes(q)),
     );
   }, [orders, statusFilter, packageFilter, search]);
+
+  const pag = usePagination(filtered, 10);
 
   const changeStatus = async (order: Order, status: StarlightStatus) => {
     if (status === order.status) return;
@@ -523,12 +526,12 @@ export function StarlightOrdersPanel() {
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-800">
-            {filtered.map((o, i) => {
+            {pag.paginatedItems.map((o, i) => {
               const status = getStarlightStatus(o.status);
               return (
                 <tr key={o.id} className="hover:bg-slate-900/50 align-top">
                   <td className="p-2.5 text-slate-500 font-mono">
-                    {filtered.length - i}
+                    {filtered.length - (pag.startIndex + i)}
                     <div className="text-[10px] text-slate-500" dir="ltr">
                       {o.order_ref}
                     </div>
@@ -658,6 +661,16 @@ export function StarlightOrdersPanel() {
           </tbody>
         </table>
       </div>
+      <AdminPagination
+        page={pag.page}
+        totalPages={pag.totalPages}
+        totalItems={pag.totalItems}
+        startIndex={pag.startIndex}
+        endIndex={pag.endIndex}
+        pageSize={pag.pageSize}
+        onPageChange={pag.setPage}
+        onPageSizeChange={pag.setPageSize}
+      />
     </div>
   );
 }

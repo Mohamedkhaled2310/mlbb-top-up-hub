@@ -167,16 +167,16 @@ export function GameTipsSection({ gameId }: { gameId: string }) {
         <ul className="space-y-2">
           {tips.points.map((pt) => (
             <li key={pt} className="flex items-start gap-2 text-xs text-muted-foreground leading-relaxed">
-              <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0 mt-0.5" />
+              <CheckCircle2 className="h-4 w-4 text-primary shrink-0 mt-0.5" />
               <span>{pt}</span>
             </li>
           ))}
         </ul>
       </div>
 
-      <div className="rounded-2xl border border-emerald-500/30 bg-gradient-to-br from-emerald-500/10 via-card to-card p-4 sm:p-5 flex flex-col justify-between gap-3">
+      <div className="rounded-2xl border border-primary/30 bg-gradient-to-br from-primary/10 via-card to-card p-4 sm:p-5 flex flex-col justify-between gap-3">
         <div className="space-y-2">
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-700 dark:text-emerald-300">
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-primary/15 px-2.5 py-0.5 text-[10px] font-extrabold text-primary">
             <ShieldCheck className="h-3.5 w-3.5" /> ضمان METO STORE
           </div>
           <h3 className="text-sm sm:text-base font-black text-foreground">شحن رسمي ومضمون 100%</h3>
@@ -186,10 +186,10 @@ export function GameTipsSection({ gameId }: { gameId: string }) {
         </div>
         <div className="flex items-center gap-3 text-[11px] font-bold text-foreground">
           <span className="inline-flex items-center gap-1">
-            <Zap className="h-3.5 w-3.5 text-amber-500" /> تسليم فوري
+            <Zap className="h-3.5 w-3.5 text-primary" /> تسليم فوري
           </span>
           <span className="inline-flex items-center gap-1">
-            <Lock className="h-3.5 w-3.5 text-emerald-500" /> بدون باسورد
+            <Lock className="h-3.5 w-3.5 text-primary" /> بدون باسورد
           </span>
         </div>
       </div>
@@ -311,7 +311,7 @@ export function ServiceGuideCards({ serviceId }: { serviceId: DigitalServiceMeta
           href="https://wa.me/201070459339"
           target="_blank"
           rel="noreferrer"
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 px-3.5 py-2 text-xs font-extrabold text-white transition-colors"
+          className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary hover:bg-primary/90 px-3.5 py-2 text-xs font-extrabold text-primary-foreground transition-colors"
         >
           تواصل عبر واتساب
         </a>

@@ -206,7 +206,7 @@ export function FaqSection() {
   return (
     <section className="max-w-3xl mx-auto space-y-3.5" aria-labelledby="faq-heading">
       <div>
-        <span className="inline-flex items-center gap-1 rounded-full bg-cyan-500/15 border border-cyan-500/30 px-2.5 py-0.5 text-[10px] font-extrabold text-cyan-700 dark:text-cyan-300 mb-1">
+        <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 border border-primary/25 px-2.5 py-0.5 text-[10px] font-extrabold text-primary mb-1">
           <HelpCircle className="h-3 w-3" /> كل ما تريد معرفته
         </span>
         <h2 id="faq-heading" className="text-lg sm:text-xl font-black text-foreground">

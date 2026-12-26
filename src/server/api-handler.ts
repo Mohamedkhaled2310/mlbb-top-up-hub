@@ -2,6 +2,14 @@ import { FazerCardsService } from "./fazercards.service";
 import { FazerServicesService } from "./fazer-services.service";
 import { checkRateLimit, getClientIp, rateLimitResponse } from "./rate-limit";
 import {
+  adminCreditCustomerWalletServer,
+  adminGetDepositRequestsServer,
+  adminReviewDepositRequestServer,
+  createDepositRequestServer,
+  getCustomerAccountServer,
+  registerCustomerServer,
+} from "./customer-wallet.service";
+import {
   adminCancelAndRefundOrder,
   adminCreateMerchant,
   adminCreditMerchant,
@@ -110,6 +118,84 @@ export async function handleApiRoute(request: Request): Promise<Response | null>
       return json({ success: true, ...session });
     } catch (e: any) {
       return json({ success: false, error: e?.message || "بيانات الدخول غير صحيحة" }, 401);
+    }
+  }
+
+  if (path === "/api/auth/register" && request.method === "POST") {
+    if (!process.env["VITEST"]) {
+      const ip = getClientIp(request);
+      const rl = checkRateLimit(`reg:${ip}`, 15, 60_000);
+      if (!rl.allowed) {
+        return rateLimitResponse(rl.retryAfterSeconds, "محاولات تسجيل كثيرة، يرجى الانتظار دقيقة والمحاولة ثانية.");
+      }
+    }
+    try {
+      const body = (await request.json()) as { fullName?: string; email?: string; phone?: string; password?: string };
+      const session = await registerCustomerServer(body);
+      return json({ success: true, ...session });
+    } catch (e: any) {
+      return json({ success: false, error: e?.message || "تعذر إنشاء الحساب" }, 400);
+    }
+  }
+
+  if (path === "/api/customer/account" && request.method === "GET") {
+    try {
+      const token = getAuthToken(request);
+      if (!token) return json({ success: false, error: "unauthorized" }, 401);
+      const data = await getCustomerAccountServer(token);
+      return json({ success: true, ...data });
+    } catch (e: any) {
+      return json({ success: false, error: e?.message || "unauthorized" }, e?.message === "unauthorized" ? 401 : 400);
+    }
+  }
+
+  if (path === "/api/customer/deposit-requests" && request.method === "POST") {
+    try {
+      const token = getAuthToken(request);
+      if (!token) return json({ success: false, error: "يرجى تسجيل الدخول أولاً" }, 401);
+      const body = (await request.json()) as any;
+      const res = await createDepositRequestServer(token, body);
+      return json({ success: true, ...res });
+    } catch (e: any) {
+      return json({ success: false, error: e?.message || "تعذر إرسال طلب إضافة الرصيد" }, e?.message === "unauthorized" ? 401 : 400);
+    }
+  }
+
+  if (path === "/api/admin/deposit-requests" && request.method === "GET") {
+    try {
+      const token = getAuthToken(request);
+      if (!token) return json({ ok: false, error: "unauthorized" }, 401);
+      const data = await adminGetDepositRequestsServer(token);
+      return json(data);
+    } catch (e: any) {
+      const msg = e?.message || "failed";
+      return json({ ok: false, error: msg }, msg.includes("forbidden") ? 403 : msg.includes("unauthorized") ? 401 : 500);
+    }
+  }
+
+  if (path === "/api/admin/deposit-requests/review" && request.method === "POST") {
+    try {
+      const token = getAuthToken(request);
+      if (!token) return json({ ok: false, error: "unauthorized" }, 401);
+      const body = (await request.json()) as any;
+      const data = await adminReviewDepositRequestServer(token, body);
+      return json(data);
+    } catch (e: any) {
+      const msg = e?.message || "failed";
+      return json({ ok: false, error: msg }, msg.includes("forbidden") ? 403 : msg.includes("unauthorized") ? 401 : 400);
+    }
+  }
+
+  if (path === "/api/admin/customer-wallet/credit" && request.method === "POST") {
+    try {
+      const token = getAuthToken(request);
+      if (!token) return json({ ok: false, error: "unauthorized" }, 401);
+      const body = (await request.json()) as any;
+      const data = await adminCreditCustomerWalletServer(token, body);
+      return json(data);
+    } catch (e: any) {
+      const msg = e?.message || "failed";
+      return json({ ok: false, error: msg }, msg.includes("forbidden") ? 403 : msg.includes("unauthorized") ? 401 : 400);
     }
   }
 

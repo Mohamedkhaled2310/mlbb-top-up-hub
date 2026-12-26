@@ -67,8 +67,8 @@ export function GamesSection({
             </h2>
             <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">اختر لعبتك لعرض الباقات واشحن بأفضل الأسعار وتسليم فوري</p>
           </div>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[10px] sm:text-xs font-semibold text-emerald-600 dark:text-emerald-400 shrink-0">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-1 text-[10px] sm:text-xs font-semibold text-primary shrink-0">
+            <span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />
             الشحن الآلي نشط
           </span>
         </div>
@@ -118,7 +118,7 @@ export function GamesSection({
                 <div aria-hidden className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/55 via-black/15 to-transparent" />
 
                 {isSelected && (
-                  <span className="absolute top-2 left-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-white text-emerald-600 shadow-lg">
+                  <span className="absolute top-2 left-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-white text-primary shadow-lg">
                     <Check className="h-3.5 w-3.5" strokeWidth={3} />
                   </span>
                 )}
@@ -146,8 +146,8 @@ export function GamesSection({
                     </span>
                   )}
                   <span
-                    className={`hidden sm:inline-flex items-center gap-0.5 text-[11px] font-bold transition-transform ${
-                      isSelected ? "text-emerald-600 dark:text-emerald-400" : "text-primary group-hover:-translate-x-0.5"
+                    className={`hidden sm:inline-flex items-center gap-0.5 text-[11px] font-bold transition-transform text-primary ${
+                      isSelected ? "" : "group-hover:-translate-x-0.5"
                     }`}
                   >
                     {isSelected ? "مختارة" : "عرض الباقات"}

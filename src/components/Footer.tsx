@@ -6,10 +6,10 @@ type FooterProps = {
 };
 
 const GAME_LINKS = [
-  { href: "/games/mlbb", label: "Mobile Legends (MLBB)", dot: "bg-orange-400" },
-  { href: "/games/pubg", label: "PUBG Mobile (UC)", dot: "bg-blue-400" },
-  { href: "/games/freefire", label: "Free Fire Diamonds", dot: "bg-violet-400" },
-  { href: "/games/hok", label: "Honor of Kings (HOK)", dot: "bg-rose-400" },
+  { href: "/games/mlbb", label: "Mobile Legends (MLBB)", dot: "bg-primary" },
+  { href: "/games/pubg", label: "PUBG Mobile (UC)", dot: "bg-primary" },
+  { href: "/games/freefire", label: "Free Fire Diamonds", dot: "bg-primary" },
+  { href: "/games/hok", label: "Honor of Kings (HOK)", dot: "bg-primary" },
 ];
 
 const SERVICE_LINKS = [
@@ -50,8 +50,8 @@ export function Footer({ className = "" }: FooterProps) {
               منصة شحن الألعاب والبطاقات الرقمية المعتمدة بالتكامل المباشر مع مزودي الخدمة الرسميين لتسليم فوري على مدار
               الساعة.
             </p>
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
-              <Zap className="w-3.5 h-3.5 text-emerald-500" />
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-[11px] font-semibold text-primary">
+              <Zap className="w-3.5 h-3.5 text-primary" />
               <span>شحن آلي فوري ومشفر 100%</span>
             </div>
           </div>
@@ -78,7 +78,7 @@ export function Footer({ className = "" }: FooterProps) {
             <div className="pt-2 border-t border-border/60 space-y-1.5 text-xs">
               <a
                 href="/merchant"
-                className="text-emerald-600 dark:text-emerald-400 hover:underline font-bold inline-flex items-center gap-1.5"
+                className="text-primary hover:underline font-bold inline-flex items-center gap-1.5"
               >
                 <span>بوابة التجار وأسعار الجملة</span>
               </a>
@@ -88,7 +88,7 @@ export function Footer({ className = "" }: FooterProps) {
           {/* Digital Services */}
           <div className="space-y-3 col-span-1">
             <h3 className="text-xs sm:text-sm font-bold text-foreground flex items-center gap-1.5">
-              <Globe2 className="w-4 h-4 text-cyan-500" />
+              <Globe2 className="w-4 h-4 text-primary" />
               <span>الخدمات الرقمية</span>
             </h3>
             <ul className="space-y-2 text-xs">
@@ -108,7 +108,7 @@ export function Footer({ className = "" }: FooterProps) {
           {/* Support & Contact */}
           <div className="space-y-3 col-span-2 lg:col-span-1">
             <h3 className="text-xs sm:text-sm font-bold text-foreground flex items-center gap-1.5">
-              <Headphones className="w-4 h-4 text-emerald-500" />
+              <Headphones className="w-4 h-4 text-primary" />
               <span>الدعم الفني وخدمة العملاء</span>
             </h3>
             <div className="rounded-xl border border-border bg-muted/40 p-3.5 space-y-2.5">
@@ -119,12 +119,12 @@ export function Footer({ className = "" }: FooterProps) {
                 href="https://wa.me/201070459339"
                 target="_blank"
                 rel="noreferrer"
-                className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 px-3 py-2 text-xs font-bold text-white transition-colors shadow-sm"
+                className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-primary hover:bg-primary/90 px-3 py-2 text-xs font-bold text-primary-foreground transition-colors shadow-sm"
               >
                 <span>واتساب: 01070459339</span>
               </a>
               <div className="flex items-center justify-center gap-2 text-[10px] text-muted-foreground">
-                <Lock className="h-3 w-3 text-emerald-500" />
+                <Lock className="h-3 w-3 text-primary" />
                 <span>بدون طلب كلمة سر الحساب إطلاقاً</span>
               </div>
             </div>
@@ -154,7 +154,7 @@ export function Footer({ className = "" }: FooterProps) {
           <span>© {year} METO STORE — جميع الحقوق محفوظة</span>
           <div className="flex flex-wrap items-center justify-center gap-3">
             <span className="inline-flex items-center gap-1">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
+              <ShieldCheck className="w-3.5 h-3.5 text-primary" />
               <span>تحديث تلقائي للباقات وأسعار الصرف</span>
             </span>
             <span className="hidden sm:inline opacity-40">•</span>

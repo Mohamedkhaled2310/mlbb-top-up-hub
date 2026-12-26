@@ -21,6 +21,7 @@ import { Input } from "../../ui/input";
 import { toast } from "../../../hooks/use-toast";
 import { cairoToday, type DateRange, type FinanceAccount } from "./shared";
 import { downloadCsv } from "./csv";
+import { AdminPagination, usePagination } from "../AdminPagination";
 
 type Transfer = {
   id: string;
@@ -86,6 +87,8 @@ export function TransfersTab({
     () => transfers.filter((t) => kindFilter === "all" || t.kind === kindFilter),
     [transfers, kindFilter],
   );
+
+  const pag = usePagination(filtered, 10);
 
   const totals = useMemo(() => {
     let inflow = 0;
@@ -379,7 +382,7 @@ export function TransfersTab({
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-800">
-            {filtered.map((t) => {
+            {pag.paginatedItems.map((t) => {
               const kind = getTransferKind(t.kind);
               const Icon =
                 kind.direction > 0
@@ -444,6 +447,16 @@ export function TransfersTab({
           </tbody>
         </table>
       </div>
+      <AdminPagination
+        page={pag.page}
+        totalPages={pag.totalPages}
+        totalItems={pag.totalItems}
+        startIndex={pag.startIndex}
+        endIndex={pag.endIndex}
+        pageSize={pag.pageSize}
+        onPageChange={pag.setPage}
+        onPageSizeChange={pag.setPageSize}
+      />
     </div>
   );
 }

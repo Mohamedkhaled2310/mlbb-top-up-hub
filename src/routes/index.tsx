@@ -160,22 +160,22 @@ function CustomerStorePage() {
       <OfflineIndicator />
       <div aria-hidden="true" className="fixed top-0 inset-x-0 z-50 h-0.5 bg-transparent pointer-events-none">
         <div
-          className="h-full bg-gradient-to-l from-rose-500 via-fuchsia-500 to-cyan-400 transition-[width] duration-150 ease-out"
+          className="h-full bg-primary transition-[width] duration-150 ease-out"
           style={{ width: `${scrollProgress}%` }}
         />
       </div>
       <Navbar />
 
       <section className="mx-auto w-full max-w-7xl px-3 sm:px-6 lg:px-8 pt-4 sm:pt-6 space-y-4">
-        <div className="meto-hero relative overflow-hidden rounded-3xl text-white shadow-[0_24px_60px_-28px_rgba(159,18,57,0.65)] animate-meto-enter">
+        <div className="meto-hero relative overflow-hidden rounded-3xl text-white shadow-[0_24px_60px_-28px_rgba(200,16,32,0.55)] animate-meto-enter">
           <div aria-hidden className="absolute inset-0 meto-hero-swirl" />
           <div
             aria-hidden
-            className="pointer-events-none absolute -top-24 -right-24 h-64 w-64 rounded-full bg-amber-400/20 blur-3xl animate-meto-orb"
+            className="pointer-events-none absolute -top-24 -right-24 h-64 w-64 rounded-full bg-white/15 blur-3xl animate-meto-orb"
           />
           <div
             aria-hidden
-            className="pointer-events-none absolute -bottom-24 -left-24 h-64 w-64 rounded-full bg-cyan-400/20 blur-3xl animate-meto-orb"
+            className="pointer-events-none absolute -bottom-24 -left-24 h-64 w-64 rounded-full bg-white/10 blur-3xl animate-meto-orb"
             style={{ animationDelay: "3.5s" }}
           />
           <img
@@ -281,7 +281,7 @@ function CustomerStorePage() {
           type="button"
           onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
           aria-label="العودة إلى الأعلى"
-          className={`fixed left-4 z-40 h-10 w-10 rounded-full border border-slate-700/80 bg-card/90 backdrop-blur-md text-slate-200 hover:border-rose-500/60 hover:text-rose-300 hover:-translate-y-0.5 shadow-xl flex items-center justify-center transition-all duration-300 ${
+          className={`fixed left-4 z-40 h-10 w-10 rounded-full border border-border bg-card/95 backdrop-blur-md text-foreground hover:border-primary hover:text-primary hover:-translate-y-0.5 shadow-xl flex items-center justify-center transition-all duration-300 ${
             cart.length > 0 ? "bottom-20 sm:bottom-24" : "bottom-5"
           }`}
         >
@@ -292,18 +292,18 @@ function CustomerStorePage() {
       {cart.length > 0 && (
         <div className="fixed bottom-3 sm:bottom-4 inset-x-3 sm:inset-x-6 z-40 mx-auto max-w-3xl">
           <div
-            className={`rounded-2xl border border-rose-500/40 bg-card/95 backdrop-blur-xl p-3 flex items-center justify-between gap-3 shadow-2xl ${
+            className={`rounded-2xl border border-primary/40 bg-card/95 backdrop-blur-xl p-3 flex items-center justify-between gap-3 shadow-2xl ${
               cartBump ? "animate-meto-cart-bump" : ""
             }`}
           >
             <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-              <div className="h-9 w-9 sm:h-10 sm:w-10 shrink-0 rounded-xl bg-rose-500/20 flex items-center justify-center">
-                <ShoppingCart className="w-4 h-4 sm:w-5 sm:h-5 text-rose-300" />
+              <div className="h-9 w-9 sm:h-10 sm:w-10 shrink-0 rounded-xl bg-primary/15 flex items-center justify-center">
+                <ShoppingCart className="w-4 h-4 sm:w-5 sm:h-5 text-primary" />
               </div>
               <div className="min-w-0">
-                <div className="font-bold text-xs sm:text-sm truncate">{cartCount} عنصر في السلة</div>
-                <div className="text-[11px] sm:text-xs text-slate-300">
-                  الإجمالي: <span className="text-rose-300 font-bold font-mono">{cartTotal} ج.م</span>
+                <div className="font-bold text-xs sm:text-sm text-foreground truncate">{cartCount} عنصر في السلة</div>
+                <div className="text-[11px] sm:text-xs text-muted-foreground">
+                  الإجمالي: <span className="text-primary font-bold font-mono">{cartTotal} ج.م</span>
                 </div>
               </div>
             </div>
@@ -311,14 +311,14 @@ function CustomerStorePage() {
               <Button
                 variant="outline"
                 size="sm"
-                className="border-slate-600 bg-slate-800 text-slate-100 hover:bg-slate-700 hover:text-white text-xs"
+                className="border-border bg-muted text-foreground hover:bg-secondary hover:text-primary text-xs"
                 onClick={clearCart}
               >
                 تفريغ
               </Button>
               <Button
                 size="sm"
-                className="bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs sm:text-sm px-3 sm:px-4"
+                className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs sm:text-sm px-3 sm:px-4"
                 onClick={() => setCheckoutOpen(true)}
               >
                 إتمام الطلب

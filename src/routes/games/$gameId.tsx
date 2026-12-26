@@ -388,7 +388,7 @@ function GamePackagesPage() {
       <OfflineIndicator />
       <div aria-hidden="true" className="fixed top-0 inset-x-0 z-50 h-0.5 bg-transparent pointer-events-none">
         <div
-          className="h-full bg-gradient-to-l from-rose-500 via-fuchsia-500 to-cyan-400 transition-[width] duration-150 ease-out"
+          className="h-full bg-primary transition-[width] duration-150 ease-out"
           style={{ width: `${scrollProgress}%` }}
         />
       </div>
@@ -672,25 +672,25 @@ function GamePackagesPage() {
           {/* Live Account Details Card */}
           <div className="space-y-2.5">
             {detectingRegion && (
-              <div className="rounded-xl border border-cyan-500/30 bg-cyan-500/10 px-4 py-3 flex items-center gap-2.5 text-xs font-semibold text-cyan-700 dark:text-cyan-300">
+              <div className="rounded-xl border border-primary/30 bg-primary/10 px-4 py-3 flex items-center gap-2.5 text-xs font-semibold text-primary">
                 <Loader2 className="w-4 h-4 animate-spin shrink-0" />
                 <span>جاري الاتصال بسيرفر اللعبة لجلب اسم اللاعب وتفاصيل المنطقة...</span>
               </div>
             )}
 
             {detectedPlayer && !detectingRegion && (
-              <div className="rounded-2xl border border-emerald-500/40 bg-gradient-to-l from-emerald-500/10 via-emerald-500/5 to-card p-3.5 sm:p-4 space-y-3 animate-meto-card">
+              <div className="rounded-2xl border border-primary/40 bg-gradient-to-l from-primary/10 via-primary/5 to-card p-3.5 sm:p-4 space-y-3 animate-meto-card">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5">
-                    <div className="h-10 w-10 rounded-xl bg-emerald-500 text-white font-black text-base flex items-center justify-center shadow-md shadow-emerald-500/25 shrink-0">
+                    <div className="h-10 w-10 rounded-xl bg-primary text-primary-foreground font-black text-base flex items-center justify-center shadow-md shrink-0">
                       {detectedPlayer.charAt(0).toUpperCase()}
                     </div>
                     <div>
                       <div className="flex items-center gap-1.5">
-                        <span className="text-xs font-extrabold text-emerald-700 dark:text-emerald-300">
+                        <span className="text-xs font-extrabold text-primary">
                           {isFallbackValidation ? "تم التحقق من صيغة المعرف" : "تم العثور على الحساب بنجاح"}
                         </span>
-                        <BadgeCheck className="h-4 w-4 text-emerald-500" />
+                        <BadgeCheck className="h-4 w-4 text-primary" />
                       </div>
                       <div className="text-sm sm:text-base font-black text-foreground">{detectedPlayer}</div>
                     </div>
@@ -698,14 +698,14 @@ function GamePackagesPage() {
                   <button
                     type="button"
                     onClick={() => document.getElementById("packages-section")?.scrollIntoView({ behavior: "smooth" })}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 text-[11px] sm:text-xs font-extrabold text-white transition-colors shadow-sm"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-primary hover:bg-primary/90 px-3 py-1.5 text-[11px] sm:text-xs font-extrabold text-primary-foreground transition-colors shadow-sm"
                   >
                     <span>اختر الباقة الآن</span>
                     <ArrowDown className="h-3.5 w-3.5" />
                   </button>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-emerald-500/20">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-primary/20">
                   <div className="rounded-xl bg-card/85 border border-border px-3 py-2">
                     <div className="text-[10px] text-muted-foreground font-semibold">اسم اللاعب</div>
                     <div className="text-xs sm:text-sm font-black text-foreground truncate">{detectedPlayer}</div>
@@ -734,7 +734,7 @@ function GamePackagesPage() {
                   </div>
                   <div className="rounded-xl bg-card/85 border border-border px-3 py-2">
                     <div className="text-[10px] text-muted-foreground font-semibold">حالة الباقات</div>
-                    <div className="text-xs font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+                    <div className="text-xs font-bold text-primary flex items-center gap-1">
                       <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
                       <span className="truncate">جاهز للشحن الفوري</span>
                     </div>
@@ -744,9 +744,9 @@ function GamePackagesPage() {
             )}
 
             {needsManualRegion && !regionLocked && (
-              <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3.5 space-y-2">
-                <label className="text-xs font-semibold text-amber-700 dark:text-amber-200 flex items-center gap-1.5">
-                  <MapPin className="w-4 h-4 text-amber-500 shrink-0" />
+              <div className="rounded-xl border border-primary/35 bg-primary/10 p-3.5 space-y-2">
+                <label className="text-xs font-semibold text-primary flex items-center gap-1.5">
+                  <MapPin className="w-4 h-4 text-primary shrink-0" />
                   <span>منطقة الحساب (Region) — لم تَرِد تلقائياً، اخترها من السيرفرات أو اكتبها هنا:</span>
                 </label>
                 <div className="flex gap-2">
@@ -765,7 +765,7 @@ function GamePackagesPage() {
                     type="button"
                     onClick={() => detectRegion(false)}
                     disabled={detectingRegion || !player.id || (activeGame.needsZone && !player.zoneId)}
-                    className="shrink-0 inline-flex items-center justify-center gap-1.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 disabled:opacity-50 px-3.5 py-2.5 text-xs font-bold text-white transition-colors"
+                    className="shrink-0 inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary hover:bg-primary/90 disabled:opacity-50 px-3.5 py-2.5 text-xs font-bold text-primary-foreground transition-colors"
                   >
                     {detectingRegion ? <Loader2 className="w-4 h-4 animate-spin" /> : <MapPin className="w-4 h-4" />}
                     <span>تأكيد</span>
@@ -775,7 +775,7 @@ function GamePackagesPage() {
             )}
 
             {regionError && (
-              <div className="rounded-xl border border-rose-500/35 bg-rose-500/10 px-3.5 py-2.5 text-xs font-semibold text-rose-600 dark:text-rose-300">
+              <div className="rounded-xl border border-primary/40 bg-primary/10 px-3.5 py-2.5 text-xs font-semibold text-primary">
                 {regionError}
               </div>
             )}
@@ -793,30 +793,30 @@ function GamePackagesPage() {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="ابحث عن باقة..."
-                  className="w-full rounded-xl border border-slate-800 bg-slate-900/90 pr-8 pl-8 py-2 text-xs text-foreground focus:border-rose-400 outline-none"
+                  className="w-full rounded-xl border border-border bg-card pr-8 pl-8 py-2 text-xs text-foreground focus:border-primary outline-none"
                 />
                 {searchQuery && (
                   <button
                     onClick={() => setSearchQuery("")}
                     aria-label="مسح البحث"
-                    className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                    className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
                 )}
               </div>
-              <div className="flex items-center rounded-xl border border-slate-800 bg-slate-900/90 p-1 shrink-0">
+              <div className="flex items-center rounded-xl border border-border bg-card p-1 shrink-0">
                 <button
                   onClick={() => setViewMode("grid")}
                   aria-label="عرض شبكة"
-                  className={`p-1.5 rounded-lg ${viewMode === "grid" ? "bg-rose-500/25 text-rose-300" : "text-slate-400"}`}
+                  className={`p-1.5 rounded-lg ${viewMode === "grid" ? "bg-primary/15 text-primary" : "text-muted-foreground"}`}
                 >
                   <LayoutGrid className="h-4 w-4" />
                 </button>
                 <button
                   onClick={() => setViewMode("list")}
                   aria-label="عرض قائمة"
-                  className={`p-1.5 rounded-lg ${viewMode === "list" ? "bg-rose-500/25 text-rose-300" : "text-slate-400"}`}
+                  className={`p-1.5 rounded-lg ${viewMode === "list" ? "bg-primary/15 text-primary" : "text-muted-foreground"}`}
                 >
                   <List className="h-4 w-4" />
                 </button>
@@ -933,7 +933,7 @@ function GamePackagesPage() {
           type="button"
           onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
           aria-label="العودة إلى الأعلى"
-          className={`fixed left-4 z-40 h-10 w-10 rounded-full border border-slate-700/80 bg-card/90 backdrop-blur-md text-slate-200 hover:border-rose-500/60 hover:text-rose-300 hover:-translate-y-0.5 shadow-xl flex items-center justify-center transition-all duration-300 ${
+          className={`fixed left-4 z-40 h-10 w-10 rounded-full border border-border bg-card/95 backdrop-blur-md text-foreground hover:border-primary hover:text-primary hover:-translate-y-0.5 shadow-xl flex items-center justify-center transition-all duration-300 ${
             cart.length > 0 ? "bottom-20 sm:bottom-24" : "bottom-5"
           }`}
         >
@@ -944,18 +944,18 @@ function GamePackagesPage() {
       {cart.length > 0 && (
         <div className="fixed bottom-3 sm:bottom-4 inset-x-3 sm:inset-x-6 z-40 mx-auto max-w-3xl">
           <div
-            className={`rounded-2xl border border-rose-500/40 bg-card/95 backdrop-blur-xl p-3 flex items-center justify-between gap-3 shadow-2xl ${
+            className={`rounded-2xl border border-primary/40 bg-card/95 backdrop-blur-xl p-3 flex items-center justify-between gap-3 shadow-2xl ${
               cartBump ? "animate-meto-cart-bump" : ""
             }`}
           >
             <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-              <div className="h-9 w-9 sm:h-10 sm:w-10 shrink-0 rounded-xl bg-rose-500/20 flex items-center justify-center">
-                <ShoppingCart className="w-4 h-4 sm:w-5 sm:h-5 text-rose-300" />
+              <div className="h-9 w-9 sm:h-10 sm:w-10 shrink-0 rounded-xl bg-primary/15 flex items-center justify-center">
+                <ShoppingCart className="w-4 h-4 sm:w-5 sm:h-5 text-primary" />
               </div>
               <div className="min-w-0">
-                <div className="font-bold text-xs sm:text-sm truncate">{cartCount} عنصر في السلة</div>
-                <div className="text-[11px] sm:text-xs text-slate-300">
-                  الإجمالي: <span className="text-rose-300 font-bold font-mono">{cartTotal} ج.م</span>
+                <div className="font-bold text-xs sm:text-sm text-foreground truncate">{cartCount} عنصر في السلة</div>
+                <div className="text-[11px] sm:text-xs text-muted-foreground">
+                  الإجمالي: <span className="text-primary font-bold font-mono">{cartTotal} ج.م</span>
                 </div>
               </div>
             </div>
@@ -963,14 +963,14 @@ function GamePackagesPage() {
               <Button
                 variant="outline"
                 size="sm"
-                className="border-slate-600 bg-slate-800 text-slate-100 hover:bg-slate-700 hover:text-white text-xs"
+                className="border-border bg-muted text-foreground hover:bg-secondary hover:text-primary text-xs"
                 onClick={clearCart}
               >
                 تفريغ
               </Button>
               <Button
                 size="sm"
-                className="bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs sm:text-sm px-3 sm:px-4"
+                className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs sm:text-sm px-3 sm:px-4"
                 onClick={() => setCheckoutOpen(true)}
               >
                 إتمام الطلب

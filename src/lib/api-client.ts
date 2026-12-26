@@ -9,6 +9,79 @@ export async function loginWithPasswordApi(email: string, password: string): Pro
   return await res.json();
 }
 
+export async function registerCustomerApi(body: {
+  fullName: string;
+  email: string;
+  phone?: string | undefined;
+  password: string;
+}): Promise<any> {
+  const res = await fetch("/api/auth/register", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  return await res.json();
+}
+
+export async function getCustomerAccountApi(token: string): Promise<any> {
+  const res = await fetch("/api/customer/account", {
+    method: "GET",
+    cache: "no-store",
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  return await res.json();
+}
+
+export async function createDepositRequestApi(
+  token: string,
+  body: { method: string; amount_egp: number; reference: string; note?: string | undefined },
+): Promise<any> {
+  const res = await fetch("/api/customer/deposit-requests", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: JSON.stringify(body),
+  });
+  return await res.json();
+}
+
+export async function adminGetDepositRequestsApi(token: string): Promise<any> {
+  const res = await fetch("/api/admin/deposit-requests", {
+    method: "GET",
+    cache: "no-store",
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  return await res.json();
+}
+
+export async function adminReviewDepositRequestApi(
+  token: string,
+  body: {
+    requestId: string;
+    action: "approve" | "reject";
+    approvedAmountEgp?: number | undefined;
+    adminNote?: string | undefined;
+  },
+): Promise<any> {
+  const res = await fetch("/api/admin/deposit-requests/review", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: JSON.stringify(body),
+  });
+  return await res.json();
+}
+
+export async function adminCreditCustomerWalletApi(
+  token: string,
+  body: { userId: string; amountEgp: number; note?: string },
+): Promise<any> {
+  const res = await fetch("/api/admin/customer-wallet/credit", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: JSON.stringify(body),
+  });
+  return await res.json();
+}
+
 export async function refreshSessionApi(refreshToken: string): Promise<any> {
   const res = await fetch("/api/auth/refresh", {
     method: "POST",
