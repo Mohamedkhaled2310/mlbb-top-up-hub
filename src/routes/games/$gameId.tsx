@@ -2,16 +2,15 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   ArrowDown,
+  ArrowLeft,
   ArrowRight,
   ArrowUp,
   BadgeCheck,
   Calendar,
   ChevronLeft,
-  Clock,
   Gamepad2,
   Gem,
   Globe,
-  HelpCircle,
   Layers,
   LayoutGrid,
   List,
@@ -25,26 +24,21 @@ import {
   Sparkles,
   UserCheck,
   X,
-  Zap,
 } from "lucide-react";
 import { Navbar } from "../../components/Navbar";
 import { Footer } from "../../components/Footer";
 import CheckoutModal from "../../components/CheckoutModal";
-import { PlayerIdGuideModal } from "../../components/PlayerIdGuideModal";
 import { ScrollReveal } from "../../components/ScrollReveal";
 import { OfflineIndicator } from "../../components/OfflineIndicator";
 import { PackageCardSkeleton } from "../../components/PackageCardSkeleton";
 import { FloatingWhatsAppButton } from "../../components/storefront/FloatingWhatsAppButton";
-import {
-  GameStepProgress,
-  GameTipsSection,
-  QuickGameSwitcher,
-} from "../../components/storefront/PageSwitchersAndGuides";
-import { findCachedPlayer, getRecentAccounts, saveRecentAccount, type SavedPlayerAccount } from "../../lib/recent-players";
+import { GameTipsSection } from "../../components/storefront/PageSwitchersAndGuides";
+import genericGems from "../../assets/icons/generic-gems.webp";
+import { findCachedPlayer, saveRecentAccount } from "../../lib/recent-players";
 import { useStore } from "../../lib/store/useStore";
 import { calcMerchantUnitPriceEgp, formatDecimals3, round3 } from "../../lib/pricing";
 import { filterPackagesForServer, getExplicitServerRegion, getServerLabel } from "../../lib/regions";
-import { buildAllGames, getGameById, resolveGameItem } from "../../lib/games";
+import { getGameById, resolveGameItem } from "../../lib/games";
 import type { PackageCategory, TopUpPackage } from "../../types/store";
 import { getStoreApi, validatePlayerApi } from "../../lib/api-client";
 import { Button } from "../../components/ui/button";
@@ -89,17 +83,16 @@ function GamePackagesPage() {
   } = useStore();
 
   const activeGame = useMemo(() => resolveGameItem(gameId, packages, topupGames), [gameId, packages, topupGames]);
-  const allGames = useMemo(() => buildAllGames(packages, topupGames), [packages, topupGames]);
 
   const selectedGameId = activeGame?.id || "mlbb";
   const [cartBump, setCartBump] = useState(false);
   const [selectedPkgRegion, setSelectedPkgRegion] = useState(activeGame?.defaultRegion || "global");
+  const [regionPicked, setRegionPicked] = useState(false);
   const [region, setRegion] = useState(player.region || "");
   const [selectedCategory, setSelectedCategory] = useState<PackageCategory | "all">("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [checkoutOpen, setCheckoutOpen] = useState(false);
-  const [guideOpen, setGuideOpen] = useState(false);
   const [loadingPkgs, setLoadingPkgs] = useState(packages.length === 0);
   const [detectingRegion, setDetectingRegion] = useState(false);
   const [detectedPlayer, setDetectedPlayer] = useState<string | null>(null);
@@ -108,7 +101,6 @@ function GamePackagesPage() {
   const [regionError, setRegionError] = useState<string | null>(null);
   const [regionLocked, setRegionLocked] = useState(false);
   const [needsManualRegion, setNeedsManualRegion] = useState(false);
-  const [recentAccounts, setRecentAccounts] = useState<SavedPlayerAccount[]>([]);
   const [scrollProgress, setScrollProgress] = useState(0);
   const [showScrollTop, setShowScrollTop] = useState(false);
 
@@ -117,6 +109,7 @@ function GamePackagesPage() {
     window.scrollTo(0, 0);
     setSelectedCategory("all");
     setSearchQuery("");
+    setRegionPicked(false);
     setSelectedPkgRegion(activeGame?.defaultRegion || "global");
   }, [gameId, activeGame?.defaultRegion]);
 
@@ -183,7 +176,6 @@ function GamePackagesPage() {
     setRegionError(null);
     setRegion("");
     setNeedsManualRegion(false);
-    setRecentAccounts(getRecentAccounts(selectedGameId));
   }, [player.id, player.zoneId, selectedGameId]);
 
   const detectRegion = useCallback(
@@ -235,7 +227,6 @@ function GamePackagesPage() {
             region: accRegion || region || undefined,
             gameId: selectedGameId,
           });
-          setRecentAccounts(getRecentAccounts(selectedGameId));
           if (!silent) {
             toast({
               title: "تم التحقق من الحساب ✅",
@@ -433,23 +424,50 @@ function GamePackagesPage() {
       >
         {/* Top bar: Back to games + breadcrumb */}
         <div className="flex items-center justify-between gap-2 flex-wrap">
-          <Link
-            to="/"
-            className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-3.5 py-2 text-xs sm:text-sm font-bold text-foreground hover:border-primary/50 hover:text-primary transition-all shadow-sm active:scale-[0.98]"
-          >
-            <ArrowRight className="h-4 w-4" />
-            <span>العودة للألعاب</span>
-          </Link>
+          <div className="flex items-center gap-2">
+            <Link
+              to="/"
+              className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-3.5 py-2 text-xs sm:text-sm font-bold text-foreground hover:border-primary/50 hover:text-primary transition-all shadow-sm active:scale-[0.98]"
+            >
+              <ArrowRight className="h-4 w-4" />
+              <span>العودة للألعاب</span>
+            </Link>
+            {availableRegions.length > 1 && regionPicked && (
+              <button
+                type="button"
+                onClick={() => {
+                  setRegionPicked(false);
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-primary/40 bg-primary/10 px-3 py-2 text-xs sm:text-sm font-bold text-primary hover:bg-primary/15 transition-all active:scale-[0.98]"
+              >
+                <Globe className="h-4 w-4" />
+                <span>تغيير المنطقة</span>
+              </button>
+            )}
+          </div>
           <nav aria-label="مسار التنقل" className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <Link to="/" className="hover:text-foreground transition-colors">
               الألعاب
             </Link>
             <ChevronLeft className="h-3.5 w-3.5" />
-            <span className="font-bold text-foreground">{activeGame.bannerTitle}</span>
+            {availableRegions.length > 1 && regionPicked ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setRegionPicked(false)}
+                  className="hover:text-foreground transition-colors"
+                >
+                  {activeGame.bannerTitle}
+                </button>
+                <ChevronLeft className="h-3.5 w-3.5" />
+                <span className="font-bold text-foreground">{getServerLabel(effectivePkgRegion, selectedGameId)}</span>
+              </>
+            ) : (
+              <span className="font-bold text-foreground">{activeGame.bannerTitle}</span>
+            )}
           </nav>
         </div>
-
-        <QuickGameSwitcher games={allGames} activeGameId={selectedGameId} />
 
         {/* Dedicated Game Banner — centered portrait showcase + clean info */}
         <section
@@ -466,10 +484,6 @@ function GamePackagesPage() {
             {/* Game details */}
             <div className="flex-1 text-center sm:text-right space-y-2.5 max-w-2xl order-2 sm:order-1">
               <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-                <span className="inline-flex items-center gap-1 rounded-full bg-white/20 backdrop-blur-md border border-white/30 px-2.5 py-0.5 text-[10px] sm:text-xs font-bold text-white">
-                  <Zap className="h-3 w-3 fill-current" />
-                  {activeGame.statusText}
-                </span>
                 <span className="inline-flex items-center gap-1 rounded-full bg-black/25 backdrop-blur-md border border-white/20 px-2.5 py-0.5 text-[10px] sm:text-xs font-semibold text-white/95">
                   {activeGame.publisher}
                 </span>
@@ -496,6 +510,11 @@ function GamePackagesPage() {
                 <img
                   src={activeGame.coverImage}
                   alt={activeGame.name}
+                  onError={(e) => {
+                    if (e.currentTarget.src !== genericGems) {
+                      e.currentTarget.src = genericGems;
+                    }
+                  }}
                   className="h-full w-full object-cover object-[center_20%]"
                 />
               </div>
@@ -503,13 +522,96 @@ function GamePackagesPage() {
           </div>
         </section>
 
-        <GameStepProgress
-          hasCartItems={cart.length > 0}
-          hasPlayerVerified={Boolean(detectedPlayer)}
-          hasPlayerId={Boolean(player.id?.trim())}
-        />
+        {availableRegions.length > 1 && !regionPicked ? (
+          <section id="region-selector-section" className="space-y-4 animate-meto-card">
+            <div className="flex items-end justify-between gap-3">
+              <div>
+                <h2 className="text-lg sm:text-2xl font-black text-foreground tracking-tight">
+                  اختر المنطقة / السيرفر — {activeGame.bannerTitle}
+                </h2>
+                <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
+                  اختر منطقة حسابك لعرض الباقات المخصصة لها
+                </p>
+              </div>
+            </div>
 
-        {/* Step 1: Account Details & Region Verification BEFORE Packages */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+              {availableRegions.map(([reg, cnt], idx) => {
+                const regionLabel = getServerLabel(reg, selectedGameId);
+                return (
+                  <button
+                    key={reg}
+                    type="button"
+                    onClick={() => {
+                      setSelectedPkgRegion(reg);
+                      setRegionPicked(true);
+                      window.scrollTo({ top: 0, behavior: "smooth" });
+                    }}
+                    style={{ animationDelay: `${(idx % 12) * 45}ms` }}
+                    className="animate-meto-card meto-glow-card meto-shine group relative flex flex-col overflow-hidden rounded-2xl bg-card border border-border cursor-pointer transition-all duration-300 outline-none focus-visible:ring-2 focus-visible:ring-ring hover:-translate-y-1.5 hover:border-primary/40 hover:shadow-[var(--shadow-card)] active:scale-[0.985] text-right"
+                  >
+                    <div
+                      className="relative aspect-[16/11] w-full overflow-hidden"
+                      style={{ background: activeGame.bannerGradient }}
+                    >
+                      <div aria-hidden className="absolute inset-0 meto-hero-swirl opacity-80" />
+                      <img
+                        src={activeGame.coverImage}
+                        alt=""
+                        aria-hidden
+                        loading="lazy"
+                        decoding="async"
+                        onError={(e) => {
+                          if (e.currentTarget.src !== genericGems) {
+                            e.currentTarget.src = genericGems;
+                          }
+                        }}
+                        className="absolute inset-y-0 left-0 h-full w-[68%] object-cover object-[center_20%] transition-transform duration-500 group-hover:scale-[1.06]"
+                        style={{
+                          WebkitMaskImage: "linear-gradient(to right, #000 55%, transparent 100%)",
+                          maskImage: "linear-gradient(to right, #000 55%, transparent 100%)",
+                        }}
+                      />
+                      <div
+                        aria-hidden
+                        className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/60 via-black/20 to-transparent"
+                      />
+
+                      <div className="absolute bottom-2 right-2.5 left-2.5 sm:bottom-3 sm:right-3 text-right">
+                        <span className="block text-[9px] sm:text-[10px] font-bold uppercase tracking-widest text-white/80 font-mono">
+                          {reg.toUpperCase()} • {activeGame.bannerTitle}
+                        </span>
+                        <span className="block font-black text-white text-sm sm:text-lg leading-tight drop-shadow-[0_2px_6px_rgba(0,0,0,0.45)] line-clamp-1">
+                          {regionLabel}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 px-2.5 py-2 sm:px-3.5 sm:py-2.5 w-full">
+                      <div className="min-w-0">
+                        <h3 className="text-[11px] sm:text-sm font-bold text-foreground line-clamp-1">{regionLabel}</h3>
+                        <p className="text-[10px] sm:text-xs text-muted-foreground line-clamp-1">
+                          {activeGame.bannerTitle}
+                        </p>
+                      </div>
+                      <div className="flex flex-col items-end gap-0.5 shrink-0">
+                        <span className="rounded-full bg-secondary px-1.5 py-0.5 text-[9px] sm:text-[10px] font-bold text-secondary-foreground">
+                          {cnt} باقة
+                        </span>
+                        <span className="hidden sm:inline-flex items-center gap-0.5 text-[11px] font-bold text-primary transition-transform group-hover:-translate-x-0.5">
+                          عرض الباقات
+                          <ArrowLeft className="h-3 w-3" />
+                        </span>
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        ) : (
+          <>
+        {/* Account Details & Region Verification */}
         <section
           id="player-input-card"
           className="rounded-2xl border border-primary/30 bg-card/95 p-4 sm:p-6 shadow-xl space-y-4 animate-meto-card"
@@ -520,71 +622,15 @@ function GamePackagesPage() {
                 1
               </div>
               <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="text-sm sm:text-lg font-black text-foreground">
-                    تفاصيل الحساب والتحقق — {activeGame.bannerTitle}
-                  </h2>
-                  {availableRegions.length > 1 && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-cyan-500/15 border border-cyan-500/30 px-2.5 py-0.5 text-[10px] font-extrabold text-cyan-600 dark:text-cyan-300">
-                      <Globe className="h-3 w-3" /> كشف السيرفر تلقائياً
-                    </span>
-                  )}
-                </div>
+                <h2 className="text-sm sm:text-lg font-black text-foreground">
+                  تفاصيل الحساب والتحقق — {activeGame.bannerTitle}
+                </h2>
                 <p className="text-[11px] sm:text-xs text-muted-foreground mt-0.5">
-                  {availableRegions.length > 1
-                    ? "أدخل بيانات حسابك أولاً لعرض اسم اللاعب ومنطقة السيرفر وفلترة الباقات المتوافقة قبل الشراء."
-                    : "أدخل معرف حسابك للتحقق من اسم اللاعب والتأكد منه قبل اختيار الباقة."}
+                  أدخل معرف حسابك للتحقق من اسم اللاعب والتأكد منه قبل اختيار الباقة.
                 </p>
               </div>
             </div>
-            <button
-              type="button"
-              onClick={() => setGuideOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-500/30 bg-cyan-500/10 hover:bg-cyan-500/15 px-3 py-1.5 text-xs font-bold text-cyan-600 dark:text-cyan-300 self-start sm:self-auto transition-colors"
-            >
-              <HelpCircle className="h-4 w-4" /> {activeGame.guideTitle}
-            </button>
           </div>
-
-          {recentAccounts.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1.5 text-xs">
-              <span className="text-[11px] text-muted-foreground font-semibold flex items-center gap-1 shrink-0">
-                <Clock className="w-3.5 h-3.5 text-cyan-500" /> حسابات سابقة:
-              </span>
-              {recentAccounts.slice(0, 4).map((acc) => (
-                <button
-                  key={`${acc.id}-${acc.zoneId || ""}`}
-                  type="button"
-                  onClick={() => {
-                    const next = { ...player, id: acc.id, zoneId: acc.zoneId || "" };
-                    if (acc.name) next.name = acc.name;
-                    if (acc.region) next.region = acc.region;
-                    setPlayer(next);
-                    if (acc.name) setDetectedPlayer(acc.name);
-                    if (acc.region) {
-                      setRegion(acc.region);
-                      setSelectedPkgRegion(acc.region);
-                      setRegionLocked(true);
-                      setNeedsManualRegion(false);
-                    }
-                  }}
-                  className="inline-flex items-center gap-1 rounded-lg border border-border bg-muted/60 hover:bg-muted hover:border-primary/50 px-2.5 py-1 text-[11px] text-foreground transition-all font-mono active:scale-95"
-                  title="تعبئة بيانات الحساب تلقائياً"
-                >
-                  {acc.name ? <span className="font-sans font-bold text-foreground">{acc.name}</span> : null}
-                  <span className="text-primary">
-                    ({acc.id}
-                    {acc.zoneId ? `:${acc.zoneId}` : ""})
-                  </span>
-                  {acc.region && (
-                    <span className="rounded bg-card border border-border px-1 text-[9px] uppercase text-muted-foreground">
-                      {acc.region}
-                    </span>
-                  )}
-                </button>
-              ))}
-            </div>
-          )}
 
           <form
             onSubmit={(e) => {
@@ -1019,6 +1065,8 @@ function GamePackagesPage() {
             </div>
           )}
         </section>
+          </>
+        )}
 
         <ScrollReveal delayMs={80}>
           <GameTipsSection gameId={selectedGameId} />
@@ -1090,7 +1138,6 @@ function GamePackagesPage() {
         onClear={clearCart}
         onOrderSuccess={() => loadStore(true)}
       />
-      <PlayerIdGuideModal open={guideOpen} onOpenChange={setGuideOpen} gameId={selectedGameId} />
     </div>
   );
 }

@@ -1,5 +1,5 @@
-import React from "react";
-import { Zap, ArrowLeft, Check } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import { ArrowLeft, Check, ChevronDown } from "lucide-react";
 import { STORE_GAMES, type GameItem } from "../lib/games";
 import genericGems from "../assets/icons/generic-gems.webp";
 
@@ -12,6 +12,7 @@ interface GamesSectionProps {
   getGameHref?: (gameId: string) => string;
   games?: GameItem[];
   hideHeader?: boolean;
+  pageSize?: number;
 }
 
 export function GamesSection({
@@ -21,7 +22,32 @@ export function GamesSection({
   getGameHref,
   games = STORE_GAMES,
   hideHeader = false,
+  pageSize = 12,
 }: GamesSectionProps) {
+  const [visibleCount, setVisibleCount] = useState(pageSize);
+  const sentinelRef = useRef<HTMLDivElement | null>(null);
+
+  const hasMore = visibleCount < games.length;
+  const visibleGames = games.slice(0, visibleCount);
+
+  useEffect(() => {
+    if (!hasMore) return;
+    const el = sentinelRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setVisibleCount((prev) => Math.min(games.length, prev + pageSize));
+        }
+      },
+      { rootMargin: "320px 0px" },
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [hasMore, games.length, pageSize]);
+
   const handleGameClick = (gameId: string) => {
     onSelectGame?.(gameId);
   };
@@ -49,13 +75,13 @@ export function GamesSection({
       )}
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        {games.map((game, idx) => {
+        {visibleGames.map((game, idx) => {
           const isSelected = Boolean(selectedGameId && selectedGameId === game.id);
           const pkgCount = packageCounts?.[game.id];
           const href = getGameHref?.(game.id);
 
           const cardStyle: React.CSSProperties = {
-            animationDelay: `${idx * 70}ms`,
+            animationDelay: `${(idx % pageSize) * 40}ms`,
             ...(isSelected
               ? {
                   boxShadow: `0 0 0 2px var(--background), 0 0 0 4px ${game.ringColor}, 0 18px 40px -18px ${game.ringColor}`,
@@ -90,11 +116,6 @@ export function GamesSection({
                   }}
                 />
                 <div aria-hidden className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/55 via-black/15 to-transparent" />
-
-                <span className="absolute top-2 right-2 inline-flex items-center gap-1 rounded-full bg-white/20 backdrop-blur-md border border-white/30 px-2 py-0.5 text-[9px] sm:text-[10px] font-bold text-white">
-                  <Zap className="h-2.5 w-2.5 fill-current" />
-                  <span className="truncate max-w-[90px] sm:max-w-none">{game.statusText}</span>
-                </span>
 
                 {isSelected && (
                   <span className="absolute top-2 left-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-white text-emerald-600 shadow-lg">
@@ -177,6 +198,19 @@ export function GamesSection({
           );
         })}
       </div>
+
+      {hasMore && (
+        <div ref={sentinelRef} className="flex justify-center pt-2">
+          <button
+            type="button"
+            onClick={() => setVisibleCount((prev) => Math.min(games.length, prev + pageSize))}
+            className="inline-flex items-center gap-2 rounded-xl border border-border bg-card hover:border-primary/50 hover:text-primary px-4 py-2 text-xs font-bold text-muted-foreground transition-colors shadow-sm"
+          >
+            <span>عرض المزيد من الألعاب ({games.length - visibleCount} متبقي)</span>
+            <ChevronDown className="h-4 w-4" />
+          </button>
+        </div>
+      )}
     </section>
   );
 }
