@@ -30,7 +30,6 @@ export function FloatingWhatsAppButton({ liftForCart = false }: FloatingWhatsApp
       </span>
       <span className="hidden sm:flex flex-col leading-tight text-right">
         <span className="text-xs font-extrabold tracking-tight">دعم واتساب</span>
-        <span className="text-[10px] text-white/85 font-medium">متاح الآن 24/7</span>
       </span>
     </a>
   );

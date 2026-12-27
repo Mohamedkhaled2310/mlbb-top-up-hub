@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Check, CheckCircle2, Info, KeyRound, Lock, ShieldCheck, Sparkles, Zap } from "lucide-react";
+import { Check, CheckCircle2, Info, KeyRound, Sparkles } from "lucide-react";
 import type { GameItem } from "../../lib/games";
 import { DIGITAL_SERVICES, type DigitalServiceMeta } from "../ServicesHubSection";
 
@@ -147,52 +147,29 @@ const GAME_TIPS: Record<string, { title: string; points: string[] }> = {
 
 export function GameTipsSection({ gameId }: { gameId: string }) {
   const tips = GAME_TIPS[gameId] || {
-    title: "إرشادات الشحن الآمن والفوري",
+    title: "إرشادات الشحن",
     points: [
       "أدخل معرف اللاعب بدقة وتأكد من اختيار السيرفر الصحيح.",
-      "جميع الباقات رسمية 100% ولا نطلب كلمة سر الحساب إطلاقاً.",
-      "الشحن يتم آلياً خلال ثوانٍ بعد تأكيد الطلب.",
+      "لا يُطلب إدخال كلمة سر الحساب.",
     ],
   };
 
   return (
-    <section className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-      <div className="md:col-span-2 rounded-2xl border border-border bg-card p-4 sm:p-5 space-y-3">
-        <div className="flex items-center gap-2">
-          <div className="h-8 w-8 rounded-xl bg-primary/15 border border-primary/25 flex items-center justify-center text-primary">
-            <Info className="h-4 w-4" />
-          </div>
-          <h3 className="text-sm sm:text-base font-black text-foreground">{tips.title}</h3>
+    <section className="rounded-2xl border border-border bg-card p-4 sm:p-5 space-y-3">
+      <div className="flex items-center gap-2">
+        <div className="h-8 w-8 rounded-xl bg-primary/15 border border-primary/25 flex items-center justify-center text-primary">
+          <Info className="h-4 w-4" />
         </div>
-        <ul className="space-y-2">
-          {tips.points.map((pt) => (
-            <li key={pt} className="flex items-start gap-2 text-xs text-muted-foreground leading-relaxed">
-              <CheckCircle2 className="h-4 w-4 text-primary shrink-0 mt-0.5" />
-              <span>{pt}</span>
-            </li>
-          ))}
-        </ul>
+        <h3 className="text-sm sm:text-base font-black text-foreground">{tips.title}</h3>
       </div>
-
-      <div className="rounded-2xl border border-primary/30 bg-gradient-to-br from-primary/10 via-card to-card p-4 sm:p-5 flex flex-col justify-between gap-3">
-        <div className="space-y-2">
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-primary/15 px-2.5 py-0.5 text-[10px] font-extrabold text-primary">
-            <ShieldCheck className="h-3.5 w-3.5" /> ضمان METO STORE
-          </div>
-          <h3 className="text-sm sm:text-base font-black text-foreground">شحن رسمي ومضمون 100%</h3>
-          <p className="text-xs text-muted-foreground leading-relaxed">
-            شحن مباشر عبر مزودين معتمدين بدون أي خطر على الحساب، مع متابعة فورية لكل طلب حتى وصوله.
-          </p>
-        </div>
-        <div className="flex items-center gap-3 text-[11px] font-bold text-foreground">
-          <span className="inline-flex items-center gap-1">
-            <Zap className="h-3.5 w-3.5 text-primary" /> تسليم فوري
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <Lock className="h-3.5 w-3.5 text-primary" /> بدون باسورد
-          </span>
-        </div>
-      </div>
+      <ul className="space-y-2">
+        {tips.points.map((pt) => (
+          <li key={pt} className="flex items-start gap-2 text-xs text-muted-foreground leading-relaxed">
+            <CheckCircle2 className="h-4 w-4 text-primary shrink-0 mt-0.5" />
+            <span>{pt}</span>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
@@ -245,7 +222,6 @@ const SERVICE_GUIDES: Record<DigitalServiceMeta["id"], { title: string; items: s
     items: [
       "قبل الشراء تحقق من منطقة التفعيل (Global أو منطقة محددة) والمنصة (Steam / Xbox / PC).",
       "لتفعيل كود Steam: افتح Steam ← قائمة Games ← Activate a Product on Steam ← الصق الكود.",
-      "جميع المفاتيح أصلية ومضمونة 100% وتسليمها فوري.",
     ],
   },
   "steam-topup": {
@@ -299,12 +275,9 @@ export function ServiceGuideCards({ serviceId }: { serviceId: DigitalServiceMeta
 
       <div className="rounded-2xl border border-primary/25 bg-gradient-to-br from-primary/10 via-card to-card p-4 sm:p-5 flex flex-col justify-between gap-3">
         <div className="space-y-1.5">
-          <span className="inline-flex items-center gap-1 rounded-full bg-primary/15 px-2.5 py-0.5 text-[10px] font-extrabold text-primary">
-            <ShieldCheck className="h-3.5 w-3.5" /> تنفيذ موثوق
-          </span>
           <h3 className="text-sm sm:text-base font-black text-foreground">محتاج مساعدة في اختيار الباقة؟</h3>
           <p className="text-xs text-muted-foreground leading-relaxed">
-            فريق خدمة عملاء METO STORE موجود معاك على واتساب 24/7 للرد الفوري وتنفيذ طلبك.
+            تواصل مع فريق خدمة عملاء METO STORE عبر واتساب للمساعدة في طلبك.
           </p>
         </div>
         <a

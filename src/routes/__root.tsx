@@ -85,14 +85,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { name: "theme-color", content: "#f8f8f8" },
       { name: "color-scheme", content: "light dark" },
-      { title: "METO STORE | متجر شحن الألعاب الرسمي — شحن فوري وآمن" },
+      { title: "METO STORE | متجر شحن الألعاب" },
       {
         name: "description",
         content:
-          "متجر METO STORE لشحن جواهر Mobile Legends وشدات PUBG Mobile وجواهر Free Fire وتوكنز Honor of Kings مع تنفيذ آلي فوري على مدار 24 ساعة.",
+          "متجر METO STORE لشحن جواهر Mobile Legends وشدات PUBG Mobile وجواهر Free Fire وتوكنز Honor of Kings.",
       },
       { name: "author", content: "METO STORE" },
-      { property: "og:title", content: "METO STORE - متجر شحن الألعاب الفوري" },
+      { property: "og:title", content: "METO STORE - متجر شحن الألعاب" },
       { property: "og:description", content: "MLBB • PUBG Mobile • Free Fire • Honor of Kings" },
       { property: "og:type", content: "website" },
       { property: "og:image", content: "/meto-logo.png" },

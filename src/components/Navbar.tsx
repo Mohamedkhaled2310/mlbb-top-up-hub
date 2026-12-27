@@ -44,7 +44,6 @@ export function Navbar() {
                     <img src={metoLogo} alt="METO" className="h-10 w-10 rounded-xl object-cover bg-white ring-1 ring-border" />
                     <div className="text-right">
                       <SheetTitle className="text-foreground font-black text-base">METO <span className="text-primary">STORE</span></SheetTitle>
-                      <p className="text-[11px] text-muted-foreground">شحن فوري وآمن</p>
                     </div>
                   </div>
                 </SheetHeader>

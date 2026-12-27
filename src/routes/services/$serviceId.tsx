@@ -12,7 +12,6 @@ import {
   MessageCircle,
   Search,
   Send,
-  ShieldCheck,
   Sparkles,
   Star,
   Crown,
@@ -173,7 +172,6 @@ function ServiceDetailPage() {
     );
   }
 
-  const ServiceIcon = service.icon;
   const deliveredCodes = extractCodesFromOrder(orderResult?.order);
 
   return (
@@ -211,16 +209,6 @@ function ServiceDetailPage() {
           <div aria-hidden className="absolute inset-0 bg-gradient-to-l from-black/35 via-black/15 to-black/25" />
           <div className="relative z-10 flex flex-col sm:flex-row items-center justify-between gap-5 sm:gap-8 px-5 py-6 sm:px-8 sm:py-7">
             <div className="flex-1 text-center sm:text-right space-y-2.5 max-w-2xl order-2 sm:order-1">
-              <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/20 backdrop-blur-md border border-white/30 px-2.5 py-0.5 text-[11px] font-bold text-white">
-                  <ServiceIcon className="h-3 w-3" />
-                  {service.badge}
-                </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-black/25 border border-white/20 px-2.5 py-0.5 text-[11px] font-bold text-white/95">
-                  <ShieldCheck className="h-3.5 w-3.5 text-emerald-300" />
-                  <span>{isMerchant ? "شراء فوري من محفظة التاجر" : "طلب سريع عبر واتساب"}</span>
-                </span>
-              </div>
               <h1 className="text-2xl sm:text-4xl font-black tracking-tight drop-shadow-sm">{service.title}</h1>
               <p className="text-xs sm:text-sm text-white/90 leading-relaxed max-w-xl mx-auto sm:mx-0">
                 {service.subtitle}

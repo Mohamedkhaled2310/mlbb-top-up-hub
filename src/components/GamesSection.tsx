@@ -65,12 +65,8 @@ export function GamesSection({
             <h2 id="games-heading" className="text-lg sm:text-2xl font-black text-foreground tracking-tight">
               شحن الألعاب
             </h2>
-            <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">اختر لعبتك لعرض الباقات واشحن بأفضل الأسعار وتسليم فوري</p>
+            <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">اختر لعبتك لعرض الباقات</p>
           </div>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-1 text-[10px] sm:text-xs font-semibold text-primary shrink-0">
-            <span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />
-            الشحن الآلي نشط
-          </span>
         </div>
       )}
 

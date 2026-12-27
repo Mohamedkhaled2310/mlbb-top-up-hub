@@ -3,7 +3,6 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import {
   ArrowUp,
   ShoppingCart,
-  Sparkles,
 } from "lucide-react";
 import { Navbar } from "../components/Navbar";
 import { Footer } from "../components/Footer";
@@ -196,10 +195,6 @@ function CustomerStorePage() {
                   alt="METO STORE"
                   className="h-10 w-10 sm:h-12 sm:w-12 rounded-xl object-cover bg-white ring-2 ring-white/40 shadow-lg"
                 />
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 border border-white/25 backdrop-blur px-3 py-1 text-[10px] sm:text-xs font-semibold">
-                  <Sparkles className="h-3.5 w-3.5" />
-                  شحن فوري وآمن • أسعار محدّثة تلقائياً
-                </span>
               </div>
               <h1 className="text-[26px] leading-[1.25] sm:text-5xl sm:leading-[1.15] font-black tracking-tight">
                 اشحن لعبتك في ثوانٍ

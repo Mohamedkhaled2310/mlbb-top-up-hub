@@ -15,7 +15,6 @@ import {
   MapPin,
   Plus,
   Search,
-  ShieldCheck,
   ShoppingCart,
   UserCheck,
   X,
@@ -735,8 +734,8 @@ function GamePackagesPage() {
                   <div className="rounded-xl bg-card/85 border border-border px-3 py-2">
                     <div className="text-[10px] text-muted-foreground font-semibold">حالة الباقات</div>
                     <div className="text-xs font-bold text-primary flex items-center gap-1">
-                      <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
-                      <span className="truncate">جاهز للشحن الفوري</span>
+                      <BadgeCheck className="h-3.5 w-3.5 shrink-0" />
+                      <span className="truncate">متاح للطلب</span>
                     </div>
                   </div>
                 </div>

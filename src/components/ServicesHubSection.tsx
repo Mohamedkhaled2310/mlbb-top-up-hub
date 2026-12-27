@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, Gift, KeyRound, Send, Wallet, Wrench, Gamepad2, Zap } from "lucide-react";
+import { ArrowLeft, Gift, KeyRound, Send, Wallet, Wrench, Gamepad2 } from "lucide-react";
 import telegramArt from "../assets/art/service-telegram.webp";
 import steamTopupArt from "../assets/art/service-steam-topup.webp";
 import steamGiftsArt from "../assets/art/service-steam-gifts.webp";
@@ -97,7 +97,7 @@ export function ServicesHubSection() {
             الخدمات الرقمية والبطاقات
           </h2>
           <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
-            اختر القسم لعرض الباقات والبطاقات المتاحة بتسليم فوري
+            اختر القسم لعرض الباقات والبطاقات المتاحة
           </p>
         </div>
       </div>
@@ -121,11 +121,6 @@ export function ServicesHubSection() {
                 className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-[1.06]"
               />
               <div aria-hidden className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
-
-              <span className="absolute top-2 right-2 inline-flex items-center gap-1 rounded-full bg-white/20 backdrop-blur-md border border-white/30 px-2 py-0.5 text-[9px] sm:text-[10px] font-bold text-white">
-                <Zap className="h-2.5 w-2.5 fill-current" />
-                <span className="truncate max-w-[90px] sm:max-w-none">{svc.badge}</span>
-              </span>
 
               <div className="absolute bottom-2 right-2.5 left-2.5 sm:bottom-3 sm:right-3 text-right" dir="ltr">
                 <span className="block text-[8px] sm:text-[10px] font-semibold uppercase tracking-widest text-white/80">

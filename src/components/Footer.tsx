@@ -1,4 +1,4 @@
-import { CreditCard, Globe2, Headphones, Lock, ShieldCheck, Sparkles, Zap } from "lucide-react";
+import { CreditCard, Globe2, Headphones, ShieldCheck, Sparkles } from "lucide-react";
 import metoLogo from "../assets/meto-logo.webp";
 
 type FooterProps = {
@@ -43,17 +43,11 @@ export function Footer({ className = "" }: FooterProps) {
               />
               <div>
                 <h2 className="font-black text-foreground text-base sm:text-lg tracking-wide">METO STORE</h2>
-                <p className="text-[11px] text-muted-foreground font-semibold">شحن فوري وآمن • ثقة وسرعة</p>
               </div>
             </div>
             <p className="text-xs leading-relaxed text-muted-foreground">
-              منصة شحن الألعاب والبطاقات الرقمية المعتمدة بالتكامل المباشر مع مزودي الخدمة الرسميين لتسليم فوري على مدار
-              الساعة.
+              منصة شحن الألعاب والبطاقات الرقمية.
             </p>
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-[11px] font-semibold text-primary">
-              <Zap className="w-3.5 h-3.5 text-primary" />
-              <span>شحن آلي فوري ومشفر 100%</span>
-            </div>
           </div>
 
           {/* Supported Games */}
@@ -123,10 +117,6 @@ export function Footer({ className = "" }: FooterProps) {
               >
                 <span>واتساب: 01070459339</span>
               </a>
-              <div className="flex items-center justify-center gap-2 text-[10px] text-muted-foreground">
-                <Lock className="h-3 w-3 text-primary" />
-                <span>بدون طلب كلمة سر الحساب إطلاقاً</span>
-              </div>
             </div>
           </div>
         </div>
