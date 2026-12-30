@@ -25,7 +25,7 @@ import { Footer } from "../../components/Footer";
 import { OfflineIndicator } from "../../components/OfflineIndicator";
 import { CopyButton } from "../../components/CopyButton";
 import { DIGITAL_SERVICES } from "../../components/ServicesHubSection";
-import { FloatingWhatsAppButton } from "../../components/storefront/FloatingWhatsAppButton";
+import { ServiceHeroLogo } from "../../components/ServiceBrandIcon";
 import { QuickServiceSwitcher, ServiceGuideCards } from "../../components/storefront/PageSwitchersAndGuides";
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
@@ -214,11 +214,8 @@ function ServiceDetailPage() {
               </p>
             </div>
 
-            <div className="relative shrink-0 order-1 sm:order-2">
-              <div aria-hidden className="absolute -inset-2 rounded-3xl bg-white/20 blur-xl opacity-55 pointer-events-none" />
-              <div className="relative w-52 h-36 sm:w-64 sm:h-44 overflow-hidden rounded-2xl border-2 border-white/40 bg-black/25 shadow-2xl shadow-black/40">
-                <img src={service.coverImage} alt={service.title} className="h-full w-full object-cover object-center" />
-              </div>
+            <div className="relative shrink-0 order-1 sm:order-2 flex items-center justify-center py-1">
+              <ServiceHeroLogo serviceId={service.id} />
             </div>
           </div>
         </section>
@@ -245,8 +242,6 @@ function ServiceDetailPage() {
 
         <ServiceGuideCards serviceId={service.id} />
       </main>
-
-      <FloatingWhatsAppButton />
 
       <Footer />
 

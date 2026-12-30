@@ -11,7 +11,6 @@ import { GamesSection } from "../components/GamesSection";
 import { ScrollReveal } from "../components/ScrollReveal";
 import { OfflineIndicator } from "../components/OfflineIndicator";
 import { QuickSearchSpotlight } from "../components/storefront/QuickSearchSpotlight";
-import { FloatingWhatsAppButton } from "../components/storefront/FloatingWhatsAppButton";
 import { buildAllGames } from "../lib/games";
 import {
   loadGamesSummaryCache,
@@ -293,8 +292,6 @@ function CustomerStorePage() {
           </ScrollReveal>
         )}
       </main>
-
-      <FloatingWhatsAppButton liftForCart={cart.length > 0} />
 
       {showScrollTop && (
         <button

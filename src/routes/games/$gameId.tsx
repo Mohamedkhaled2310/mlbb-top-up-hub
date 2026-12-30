@@ -25,7 +25,6 @@ import CheckoutModal from "../../components/CheckoutModal";
 import { ScrollReveal } from "../../components/ScrollReveal";
 import { OfflineIndicator } from "../../components/OfflineIndicator";
 import { PackageCardSkeleton } from "../../components/PackageCardSkeleton";
-import { FloatingWhatsAppButton } from "../../components/storefront/FloatingWhatsAppButton";
 import { GameTipsSection } from "../../components/storefront/PageSwitchersAndGuides";
 import genericGems from "../../assets/icons/generic-gems.webp";
 import { findCachedPlayer, saveRecentAccount } from "../../lib/recent-players";
@@ -943,8 +942,6 @@ function GamePackagesPage() {
           <GameTipsSection gameId={selectedGameId} />
         </ScrollReveal>
       </main>
-
-      <FloatingWhatsAppButton liftForCart={cart.length > 0} />
 
       {showScrollTop && (
         <button

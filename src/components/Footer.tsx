@@ -1,4 +1,4 @@
-import { CreditCard, Globe2, Headphones, ShieldCheck, Sparkles } from "lucide-react";
+import { CreditCard, Globe2, Headphones, Landmark, ShieldCheck, Sparkles, Wallet } from "lucide-react";
 import { BrandLogo } from "./BrandLogo";
 
 type FooterProps = {
@@ -21,7 +21,59 @@ const SERVICE_LINKS = [
   { href: "/services/manual", label: "الخدمات الخاصة واليدوية" },
 ];
 
-const PAYMENT_BADGES = ["Vodafone Cash", "InstaPay", "Orange Cash", "e& Cash", "Bank Transfer", "Merchant Wallet"];
+const OFFICIAL_PAYMENT_PATHS = {
+  vodafone:
+    "M12 0A12 12 0 0 0 0 12A12 12 0 0 0 12 24A12 12 0 0 0 24 12A12 12 0 0 0 12 0M16.25 1.12C16.57 1.12 16.9 1.15 17.11 1.22C14.94 1.67 13.21 3.69 13.22 6C13.22 6.05 13.22 6.11 13.23 6.17C16.87 7.06 18.5 9.25 18.5 12.28C18.54 15.31 16.14 18.64 12.09 18.65C8.82 18.66 5.41 15.86 5.39 11.37C5.38 8.4 7 5.54 9.04 3.85C11.04 2.19 13.77 1.13 16.25 1.12Z",
+  orange: "M0 0h24v24H0V0Zm3.43 20.572h17.143v-3.429H3.43v3.429Z",
+  binance:
+    "M16.624 13.9202l2.7175 2.7154-7.353 7.353-7.353-7.352 2.7175-2.7164 4.6355 4.6595 4.6356-4.6595zm4.6366-4.6366L24 12l-2.7154 2.7164L18.5682 12l2.6924-2.7164zm-9.272.001l2.7163 2.6914-2.7164 2.7174v-.001L9.2721 12l2.7164-2.7154zm-9.2722-.001L5.4088 12l-2.6914 2.6924L0 12l2.7164-2.7164zM11.9885.0115l7.353 7.329-2.7174 2.7154-4.6356-4.6356-4.6355 4.6595-2.7174-2.7154 7.353-7.353z",
+};
+
+function PaymentLogos() {
+  const box =
+    "h-8 w-8 rounded-lg flex items-center justify-center shadow-sm ring-1 ring-black/10 dark:ring-white/15 shrink-0 transition-transform hover:scale-105";
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <span title="Vodafone Cash" aria-label="Vodafone Cash" className={`${box} bg-white`}>
+        <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden>
+          <path d={OFFICIAL_PAYMENT_PATHS.vodafone} fill="#E60000" />
+        </svg>
+      </span>
+      <span
+        title="InstaPay"
+        aria-label="InstaPay"
+        className={`${box} text-white font-black text-[10px] tracking-tighter`}
+        style={{ background: "linear-gradient(135deg, #6D28D9 0%, #9333EA 55%, #F97316 100%)" }}
+      >
+        IP
+      </span>
+      <span title="Orange Cash" aria-label="Orange Cash" className={`${box} bg-[#FF7900]`}>
+        <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden>
+          <path d={OFFICIAL_PAYMENT_PATHS.orange} fill="#FF7900" />
+          <rect x="3.43" y="17.14" width="17.14" height="3.43" fill="#FFFFFF" />
+        </svg>
+      </span>
+      <span
+        title="e& Cash"
+        aria-label="e& Cash"
+        className={`${box} bg-[#E00800] text-white font-black text-[11px] leading-none`}
+      >
+        e&amp;
+      </span>
+      <span title="Binance Pay" aria-label="Binance Pay" className={`${box} bg-[#181A20]`}>
+        <svg viewBox="0 0 24 24" className="h-4.5 w-4.5" aria-hidden>
+          <path d={OFFICIAL_PAYMENT_PATHS.binance} fill="#F0B90B" />
+        </svg>
+      </span>
+      <span title="Bank Transfer" aria-label="Bank Transfer" className={`${box} bg-[#004c92] text-white`}>
+        <Landmark className="h-4 w-4" aria-hidden />
+      </span>
+      <span title="Merchant Wallet" aria-label="Merchant Wallet" className={`${box} bg-primary text-primary-foreground`}>
+        <Wallet className="h-4 w-4" aria-hidden />
+      </span>
+    </div>
+  );
+}
 
 export function Footer({ className = "" }: FooterProps) {
   const year = new Date().getFullYear();
@@ -121,22 +173,13 @@ export function Footer({ className = "" }: FooterProps) {
           </div>
         </div>
 
-        {/* Payment badges strip */}
+        {/* Payment logos strip */}
         <div className="mt-7 pt-5 border-t border-border/70 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-1.5 text-[11px] font-bold text-foreground">
             <CreditCard className="h-3.5 w-3.5 text-primary" />
             <span>طرق الدفع:</span>
           </div>
-          <div className="flex flex-wrap items-center gap-1.5">
-            {PAYMENT_BADGES.map((b) => (
-              <span
-                key={b}
-                className="rounded-md border border-border bg-muted/60 px-2 py-0.5 text-[10px] font-bold font-mono text-muted-foreground"
-              >
-                {b}
-              </span>
-            ))}
-          </div>
+          <PaymentLogos />
         </div>
 
         {/* Bottom Copyright Strip */}
