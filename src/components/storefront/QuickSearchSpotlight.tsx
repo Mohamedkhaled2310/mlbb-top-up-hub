@@ -1,16 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { ArrowLeft, Gamepad2, Search, Sparkles, X, Zap } from "lucide-react";
+import { ArrowLeft, Gamepad2, Loader2, Search, Sparkles, X, Zap } from "lucide-react";
 import type { GameItem } from "../../lib/games";
 import { DIGITAL_SERVICES } from "../ServicesHubSection";
 import type { TopUpPackage } from "../../types/store";
 import { formatDecimals3 } from "../../lib/pricing";
+import { searchStorePackagesApi } from "../../lib/api-client";
 
 interface QuickSearchSpotlightProps {
   games: GameItem[];
   packages: TopUpPackage[];
   getDisplayPrice: (pkg: TopUpPackage) => number;
   onQuickAdd?: (pkg: TopUpPackage) => void;
+  /** When true, fetches matching packages on-demand from /api/store/search so homepage stays tiny. */
+  remoteSearch?: boolean;
 }
 
 export function QuickSearchSpotlight({
@@ -18,11 +21,40 @@ export function QuickSearchSpotlight({
   packages,
   getDisplayPrice,
   onQuickAdd,
+  remoteSearch = false,
 }: QuickSearchSpotlightProps) {
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
+  const [remotePackages, setRemotePackages] = useState<TopUpPackage[]>([]);
+  const [searchingRemote, setSearchingRemote] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!remoteSearch) return;
+    const q = query.trim();
+    if (q.length < 2) {
+      setRemotePackages([]);
+      setSearchingRemote(false);
+      return;
+    }
+    const controller = new AbortController();
+    setSearchingRemote(true);
+    const timer = setTimeout(() => {
+      searchStorePackagesApi(q, 6, controller.signal)
+        .then((res) => {
+          if (res?.success && Array.isArray(res.packages)) {
+            setRemotePackages(res.packages);
+          }
+        })
+        .catch(() => {})
+        .finally(() => setSearchingRemote(false));
+    }, 220);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [query, remoteSearch]);
 
   useEffect(() => {
     const onDocClick = (e: MouseEvent) => {
@@ -55,16 +87,18 @@ export function QuickSearchSpotlight({
       `${s.title} ${s.bannerTitle} ${s.subtitle} ${s.publisher} ${s.id}`.toLowerCase().includes(q),
     ).slice(0, 4);
 
-    const matchedPackages = packages
-      .filter((p) => {
-        if (!p.active) return false;
-        const hay = `${p.name} ${p.gameId || ""} ${p.currencyName || ""} ${p.category || ""}`.toLowerCase();
-        return hay.includes(q);
-      })
-      .slice(0, 6);
+    const matchedPackages = remoteSearch
+      ? remotePackages.slice(0, 6)
+      : packages
+          .filter((p) => {
+            if (!p.active) return false;
+            const hay = `${p.name} ${p.gameId || ""} ${p.currencyName || ""} ${p.category || ""}`.toLowerCase();
+            return hay.includes(q);
+          })
+          .slice(0, 6);
 
     return { games: matchedGames, services: matchedServices, packages: matchedPackages };
-  }, [query, games, packages]);
+  }, [query, games, packages, remoteSearch, remotePackages]);
 
   const totalMatches = results.games.length + results.services.length + results.packages.length;
 
@@ -100,8 +134,17 @@ export function QuickSearchSpotlight({
       {open && query.trim().length > 0 && (
         <div className="absolute top-[52px] sm:top-[58px] inset-x-0 z-50 rounded-2xl border border-border bg-card/98 backdrop-blur-xl shadow-2xl overflow-hidden animate-meto-card">
           {totalMatches === 0 ? (
-            <div className="p-6 text-center text-xs sm:text-sm text-muted-foreground">
-              لا توجد نتائج مطابقة لـ <b className="text-foreground">"{query}"</b> — جرّب اسم لعبة أو خدمة أخرى.
+            <div className="p-6 text-center text-xs sm:text-sm text-muted-foreground flex items-center justify-center gap-2">
+              {searchingRemote ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                  <span>جاري البحث في الباقات...</span>
+                </>
+              ) : (
+                <span>
+                  لا توجد نتائج مطابقة لـ <b className="text-foreground">"{query}"</b> — جرّب اسم لعبة أو خدمة أخرى.
+                </span>
+              )}
             </div>
           ) : (
             <div className="max-h-[380px] overflow-y-auto divide-y divide-border/70">

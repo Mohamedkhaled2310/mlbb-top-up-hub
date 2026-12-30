@@ -106,6 +106,57 @@ export interface FazerCatalogProduct {
 // In-memory memory cache for validated players (24 hours TTL)
 const PLAYER_VALIDATION_CACHE = new Map<string, { result: any; expiresAt: number }>();
 
+const CYRILLIC_RE = /[\u0400-\u04FF]/;
+
+const RUSSIAN_ERROR_PHRASE_RE =
+  /(ошибк|не\s*удалос|попробуйт|позже|слишком\s*много|временн|недоступ|тайм[-\s]?аут|занят|сервер\s*не|не\s*найден|неверн|некоррект|несуществующ|запрос|лимит|ожидани|проверьт|истек|доступ\s*запрещ|недостаточн)/i;
+
+const TEMPORARY_ERROR_RE =
+  /(could\s*not\s*validate|try\s*again|gateway|timeout|timed?\s*out|unavailable|busy|rate\s*limit|too\s*many\s*requests|temporar|overloaded|internal\s*error|ошибк|не\s*удалос|попробуйт|позже|слишком\s*много|временн|недоступ|тайм[-\s]?аут|занят|лимит|ожидани|истек)/i;
+
+const INVALID_ID_ERROR_RE =
+  /(not\s*found|invalid\s*(?:id|player|user|zone|server)|wrong\s*(?:id|zone|server)|does\s*not\s*exist|не\s*найден|неверн|некоррект|несуществующ)/i;
+
+export function hasCyrillic(text?: string | null): boolean {
+  return Boolean(text && CYRILLIC_RE.test(text));
+}
+
+export function isTemporaryUpstreamError(msg?: string | null): boolean {
+  return Boolean(msg && TEMPORARY_ERROR_RE.test(msg));
+}
+
+export function translateUpstreamErrorToArabic(msg: string | null | undefined, fallback: string): string {
+  const raw = String(msg || "").trim();
+  if (!raw) return fallback;
+  if (!hasCyrillic(raw)) {
+    return raw;
+  }
+  if (INVALID_ID_ERROR_RE.test(raw)) {
+    return "معرف اللاعب أو السيرفر غير صحيح أو غير موجود";
+  }
+  if (/(слишком\s*много|лимит)/i.test(raw)) {
+    return "طلبات تحقق كثيرة حالياً، يرجى الانتظار لحظة والمحاولة مرة أخرى";
+  }
+  if (/(сервер|зон)/i.test(raw) && /(обязат|укаж|требует|неверн|некоррект)/i.test(raw)) {
+    return "يرجى التأكد من رقم السيرفر (Zone ID)";
+  }
+  if (/(баланс|недостаточн|средств)/i.test(raw)) {
+    return "رصيد المزود غير كافٍ حالياً، يرجى المحاولة لاحقاً أو التواصل مع الدعم";
+  }
+  if (isTemporaryUpstreamError(raw)) {
+    return "خدمة التحقق مزدحمة مؤقتاً، يرجى المحاولة مرة أخرى";
+  }
+  return fallback;
+}
+
+function isErrorLikeUsername(name: unknown): boolean {
+  if (typeof name !== "string") return false;
+  const trimmed = name.trim();
+  if (!trimmed) return true;
+  if (hasCyrillic(trimmed) && RUSSIAN_ERROR_PHRASE_RE.test(trimmed)) return true;
+  return false;
+}
+
 export class FazerCardsService {
   private static categoryTargetsCache: { targets: Array<{ categoryId: string; gameHint: string; categoryName?: string; imageurl?: string | null; note?: string | null }>; expiresAt: number } | null = null;
   private static discoveredCategoriesCache: {
@@ -267,14 +318,22 @@ export class FazerCardsService {
     url: string,
     init: { method: "GET" | "POST"; headers?: Record<string, string>; body?: string; timeoutMs?: number },
   ): Promise<Response> {
-    const requestInit: RequestInit = {
-      method: init.method,
-      headers: init.headers ?? this.headers(),
-    };
-    if (init.body !== undefined) {
-      requestInit.body = init.body;
+    const controller = new AbortController();
+    const timeoutMs = init.timeoutMs ?? 8000;
+    const timer = timeoutMs > 0 ? setTimeout(() => controller.abort(), timeoutMs) : null;
+    try {
+      const requestInit: RequestInit = {
+        method: init.method,
+        headers: init.headers ?? this.headers(),
+        signal: controller.signal,
+      };
+      if (init.body !== undefined) {
+        requestInit.body = init.body;
+      }
+      return await fetch(url, requestInit);
+    } finally {
+      if (timer) clearTimeout(timer);
     }
-    return await fetch(url, requestInit);
   }
 
   static async checkAccount(): Promise<{
@@ -472,26 +531,49 @@ export class FazerCardsService {
       : { player_id: trimmedId };
 
     try {
-      const response = await this.fetchWithTimeout(`${getFazerBaseUrl()}/topups/validate-id`, {
-        method: "POST",
-        body: JSON.stringify({ category_id: targetCategoryId, fields }),
-        timeoutMs: 1800,
-      });
+      const attemptValidate = async (timeoutMs: number) => {
+        const response = await this.fetchWithTimeout(`${getFazerBaseUrl()}/topups/validate-id`, {
+          method: "POST",
+          body: JSON.stringify({ category_id: targetCategoryId, fields }),
+          timeoutMs,
+        });
+        const data = (await response.json().catch(() => null)) as Record<string, any> | null;
+        return { response, data };
+      };
 
-      const data = (await response.json().catch(() => null)) as Record<string, any> | null;
+      let { response, data } = await attemptValidate(3500);
+      let rawErrMsg = String(data?.["message"] || data?.["error"] || data?.["msg"] || "");
+
+      // FazerCards sometimes returns a transient error or Russian cold-cache message on the first call.
+      // Retry once quickly before falling back cleanly.
+      const shouldRetry =
+        !response.ok &&
+        (response.status >= 500 ||
+          response.status === 429 ||
+          isTemporaryUpstreamError(rawErrMsg) ||
+          hasCyrillic(rawErrMsg));
+
+      if (shouldRetry || (data && (data["valid"] === false || data["ok"] === false) && (isTemporaryUpstreamError(rawErrMsg) || hasCyrillic(rawErrMsg)))) {
+        await new Promise((r) => setTimeout(r, 200));
+        try {
+          const second = await attemptValidate(3500);
+          response = second.response;
+          data = second.data;
+          rawErrMsg = String(data?.["message"] || data?.["error"] || data?.["msg"] || "");
+        } catch {
+          // Keep first response for graceful handling below
+        }
+      }
 
       if (!response.ok || !data) {
-        const errMsg = String(data?.["message"] || data?.["error"] || "");
         const isUpstreamOutage =
+          (response.ok && !data) ||
           response.status >= 500 ||
-          errMsg.toLowerCase().includes("could not validate") ||
-          errMsg.toLowerCase().includes("try again later") ||
-          errMsg.toLowerCase().includes("gateway") ||
-          errMsg.toLowerCase().includes("timeout") ||
-          errMsg.toLowerCase().includes("unavailable");
+          response.status === 429 ||
+          isTemporaryUpstreamError(rawErrMsg) ||
+          (hasCyrillic(rawErrMsg) && !INVALID_ID_ERROR_RE.test(rawErrMsg));
 
         if (isUpstreamOutage) {
-          // Fallback gracefully: ID syntax is already validated, allow customer to proceed to order
           return {
             valid: true,
             userId: trimmedId,
@@ -506,18 +588,14 @@ export class FazerCardsService {
           valid: false,
           userId: trimmedId,
           zoneId: effectiveZone,
-          error: errMsg || `تعذر التحقق من الحساب (${response.status})`,
+          error: translateUpstreamErrorToArabic(rawErrMsg, `تعذر التحقق من الحساب (${response.status})`),
         };
       }
 
       const checkMsg = String(data?.["message"] || data?.["error"] || data?.["msg"] || "");
       const isTemporaryAnywhere =
-        checkMsg.toLowerCase().includes("could not validate") ||
-        checkMsg.toLowerCase().includes("try again later") ||
-        checkMsg.toLowerCase().includes("gateway") ||
-        checkMsg.toLowerCase().includes("timeout") ||
-        checkMsg.toLowerCase().includes("unavailable") ||
-        checkMsg.toLowerCase().includes("busy");
+        isTemporaryUpstreamError(checkMsg) ||
+        (hasCyrillic(checkMsg) && !INVALID_ID_ERROR_RE.test(checkMsg) && (data["valid"] === false || data["ok"] === false || data["success"] === false || data["status"] === "error"));
 
       if (isTemporaryAnywhere) {
         return {
@@ -531,23 +609,28 @@ export class FazerCardsService {
       }
 
       if (data["valid"] === false || data["ok"] === false || data["success"] === false || data["status"] === "error") {
-        const msg = checkMsg;
         return {
           valid: false,
           userId: trimmedId,
           zoneId: effectiveZone,
-          error: msg || "معرف اللاعب أو السيرفر غير صحيح أو غير موجود",
+          error: translateUpstreamErrorToArabic(checkMsg, "معرف اللاعب أو السيرفر غير صحيح أو غير موجود"),
         };
       }
 
-      const username =
+      const rawUsername =
         data["player_name"] ||
         data["username"] ||
         data["nickname"] ||
         data["name"] ||
         data["data"]?.["player_name"] ||
-        data["data"]?.["username"] ||
-        (needsZone ? `${trimmedId} (${trimmedZone})` : trimmedId);
+        data["data"]?.["username"];
+
+      const safeUsername =
+        rawUsername && !isErrorLikeUsername(rawUsername)
+          ? String(rawUsername)
+          : needsZone
+            ? `${trimmedId} (${trimmedZone})`
+            : trimmedId;
 
       const rawDetectedRegion =
         data["region"] ||
@@ -565,9 +648,9 @@ export class FazerCardsService {
         valid: true,
         userId: trimmedId,
         zoneId: effectiveZone,
-        username: String(username),
+        username: safeUsername,
         accountRegion: mappedRegion,
-        ...(rawDetectedRegion ? { region: String(rawDetectedRegion) } : {}),
+        ...(rawDetectedRegion && !hasCyrillic(String(rawDetectedRegion)) ? { region: String(rawDetectedRegion) } : {}),
       };
 
       // Cache successful validation in memory for 24 hours
@@ -577,7 +660,7 @@ export class FazerCardsService {
       });
 
       return validationResult;
-    } catch (err: unknown) {
+    } catch {
       // Connection failure / timeout fallback: syntax format is verified, allow customer to proceed
       return {
         valid: true,
@@ -666,17 +749,17 @@ export class FazerCardsService {
         return resp;
       }
 
+      const rawOrderError =
+        data?.["message"] ||
+        data?.["error"] ||
+        data?.["errors"]?.[0]?.["message"] ||
+        `FazerCards order failed (${response.status})`;
       return {
         success: false,
-        error: String(
-          data?.["message"] ||
-            data?.["error"] ||
-            data?.["errors"]?.[0]?.["message"] ||
-            `FazerCards order failed (${response.status})`,
-        ),
+        error: translateUpstreamErrorToArabic(String(rawOrderError), `تعذر تنفيذ الطلب (${response.status})`),
         raw: this.compactRawRecord({
           status_code: response.status,
-          error: data?.["message"] || data?.["error"] || "order_failed",
+          error: translateUpstreamErrorToArabic(String(rawOrderError), "order_failed"),
           category_id: categoryId,
           offer_id: rawOfferId,
         }),
@@ -755,7 +838,10 @@ export class FazerCardsService {
         success: false,
         orderId: cleanId,
         status: "unknown",
-        failReason: String(data?.["message"] || data?.["error"] || `Fazer API error (${response.status})`),
+        failReason: translateUpstreamErrorToArabic(
+          data?.["message"] || data?.["error"],
+          `Fazer API error (${response.status})`,
+        ),
       };
     } catch (err: unknown) {
       return {

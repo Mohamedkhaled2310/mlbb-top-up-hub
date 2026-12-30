@@ -15,12 +15,16 @@ import { HotDealsSection } from "../components/storefront/HotDealsSection";
 import { FaqSection } from "../components/storefront/HowItWorksAndTrust";
 import { FloatingWhatsAppButton } from "../components/storefront/FloatingWhatsAppButton";
 import { buildAllGames } from "../lib/games";
-import { useStore } from "../lib/store/useStore";
+import {
+  loadGamesSummaryCache,
+  saveGamesSummaryCache,
+  useStore,
+} from "../lib/store/useStore";
 import { calcMerchantUnitPriceEgp, round3 } from "../lib/pricing";
 import type { TopUpPackage } from "../types/store";
-import { getStoreApi } from "../lib/api-client";
+import { getStoreGamesApi } from "../lib/api-client";
 import { toast } from "../hooks/use-toast";
-import metoLogo from "../assets/meto-logo.webp";
+import { BrandLogo } from "../components/BrandLogo";
 import heroMlbb from "../assets/art/mlbb-hero.webp";
 import heroPubg from "../assets/art/pubg-hero.webp";
 import heroFreefire from "../assets/art/freefire-hero.webp";
@@ -51,8 +55,6 @@ export const Route = createFileRoute("/")({
 function CustomerStorePage() {
   const navigate = useNavigate();
   const {
-    packages,
-    setPackages,
     topupGames,
     setTopupGames,
     settings,
@@ -66,6 +68,8 @@ function CustomerStorePage() {
     merchant,
   } = useStore();
 
+  const [packageCounts, setPackageCounts] = useState<Record<string, number>>({});
+  const [hotDeals, setHotDeals] = useState<TopUpPackage[]>([]);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0);
   const [showScrollTop, setShowScrollTop] = useState(false);
@@ -98,49 +102,67 @@ function CustomerStorePage() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  const loadStore = useCallback(async () => {
+  // Lightweight homepage load: fetches ONLY games list + package counts + 6 hot deals (~5-12 KB)
+  const loadGamesSummary = useCallback(async () => {
     try {
-      const data = await getStoreApi();
-      if (data?.packages) setPackages(data.packages);
-      if (Array.isArray(data?.topupGames)) setTopupGames(data.topupGames);
-      if (data?.settings) setSettings(data.settings);
+      const data = await getStoreGamesApi();
+      if (!data?.success) return;
+      const nextGames = Array.isArray(data.topupGames) ? data.topupGames : [];
+      const nextCounts = data.packageCounts && typeof data.packageCounts === "object" ? data.packageCounts : {};
+      const nextDeals = Array.isArray(data.hotDeals) ? data.hotDeals : [];
+      setTopupGames(nextGames);
+      setPackageCounts(nextCounts);
+      setHotDeals(nextDeals);
+      if (data.settings) setSettings(data.settings);
+      saveGamesSummaryCache({
+        topupGames: nextGames,
+        packageCounts: nextCounts,
+        hotDeals: nextDeals,
+        ...(data.settings ? { settings: data.settings } : {}),
+      });
     } catch {
       // Ignore transient network hiccups during background refresh
     }
-  }, [setPackages, setTopupGames, setSettings]);
+  }, [setTopupGames, setSettings]);
 
-  // Initial load + automatic periodic & focus refresh (keeps live package counts fresh and preloads store)
+  // Hydrate tiny cached games summary instantly (0ms), then refresh silently
   useEffect(() => {
-    loadStore();
-    const interval = setInterval(() => loadStore(), 30000);
-    const onFocus = () => loadStore();
-    const onVisibility = () => {
-      if (document.visibilityState === "visible") loadStore();
+    const cached = loadGamesSummaryCache();
+    if (cached) {
+      if (cached.topupGames.length) setTopupGames(cached.topupGames);
+      if (Object.keys(cached.packageCounts).length) setPackageCounts(cached.packageCounts);
+      if (cached.hotDeals.length) setHotDeals(cached.hotDeals);
+      if (cached.settings) setSettings(cached.settings);
+    }
+    let lastFetchAt = Date.now();
+    loadGamesSummary();
+    const interval = setInterval(() => {
+      lastFetchAt = Date.now();
+      loadGamesSummary();
+    }, 120_000);
+    const maybeRefresh = () => {
+      if (Date.now() - lastFetchAt > 45_000) {
+        lastFetchAt = Date.now();
+        loadGamesSummary();
+      }
     };
-    window.addEventListener("focus", onFocus);
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") maybeRefresh();
+    };
+    window.addEventListener("focus", maybeRefresh);
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
       clearInterval(interval);
-      window.removeEventListener("focus", onFocus);
+      window.removeEventListener("focus", maybeRefresh);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [loadStore]);
+  }, [loadGamesSummary, setTopupGames, setSettings]);
 
   const handleGameSelect = (gameId: string) => {
     void navigate({ to: "/games/$gameId", params: { gameId } });
   };
 
-  const allGames = useMemo(() => buildAllGames(packages, topupGames), [packages, topupGames]);
-
-  const packageCounts = useMemo(() => {
-    const counts: Record<string, number> = { mlbb: 0, pubg: 0, freefire: 0, hok: 0 };
-    for (const p of packages) {
-      if (!p.active) continue;
-      const g = p.gameId || "mlbb";
-      counts[g] = (counts[g] || 0) + 1;
-    }
-    return counts;
-  }, [packages]);
+  const allGames = useMemo(() => buildAllGames([], topupGames), [topupGames]);
 
   const merchantMargin = Number(merchant?.margin_percent || 0);
   const getDisplayPrice = (pkg: TopUpPackage): number => {
@@ -166,7 +188,7 @@ function CustomerStorePage() {
       <Navbar />
 
       <section className="mx-auto w-full max-w-7xl px-3 sm:px-6 lg:px-8 pt-4 sm:pt-6 space-y-4">
-        <div className="meto-hero relative overflow-hidden rounded-3xl text-white shadow-[0_24px_60px_-28px_rgba(200,16,32,0.55)] animate-meto-enter">
+        <div className="meto-hero relative overflow-hidden rounded-3xl text-white shadow-[0_24px_60px_-28px_rgba(0,152,224,0.55)] animate-meto-enter">
           <div aria-hidden className="absolute inset-0 meto-hero-swirl" />
           <div
             aria-hidden
@@ -190,10 +212,10 @@ function CustomerStorePage() {
           <div className="relative grid items-center gap-4 md:grid-cols-[1.15fr_1fr]">
             <div className="relative z-10 px-5 pt-5 pb-5 sm:px-10 sm:py-10 text-right">
               <div className="flex items-center gap-2.5 mb-3 sm:mb-4">
-                <img
-                  src={metoLogo}
+                <BrandLogo
+                  variant="hero"
                   alt="METO STORE"
-                  className="h-10 w-10 sm:h-12 sm:w-12 rounded-xl object-cover bg-white ring-2 ring-white/40 shadow-lg"
+                  className="h-14 w-14 sm:h-16 sm:w-16 drop-shadow-[0_6px_18px_rgba(0,196,248,0.45)]"
                 />
               </div>
               <h1 className="text-[26px] leading-[1.25] sm:text-5xl sm:leading-[1.15] font-black tracking-tight">
@@ -239,9 +261,10 @@ function CustomerStorePage() {
 
         <QuickSearchSpotlight
           games={allGames}
-          packages={packages}
+          packages={hotDeals}
           getDisplayPrice={getDisplayPrice}
           onQuickAdd={handleQuickAdd}
+          remoteSearch
         />
       </section>
 
@@ -261,7 +284,7 @@ function CustomerStorePage() {
         </ScrollReveal>
 
         <ScrollReveal delayMs={40}>
-          <HotDealsSection packages={packages} getDisplayPrice={getDisplayPrice} onAdd={handleQuickAdd} />
+          <HotDealsSection packages={hotDeals} getDisplayPrice={getDisplayPrice} onAdd={handleQuickAdd} />
         </ScrollReveal>
 
         <ScrollReveal delayMs={60}>
@@ -332,7 +355,7 @@ function CustomerStorePage() {
         onUpdateQty={updateCartQty}
         onRemove={removeFromCart}
         onClear={clearCart}
-        onOrderSuccess={() => loadStore()}
+        onOrderSuccess={() => loadGamesSummary()}
       />
     </div>
   );

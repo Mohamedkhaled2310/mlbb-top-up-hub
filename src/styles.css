@@ -78,171 +78,171 @@ html {
   --color-sidebar-ring: var(--sidebar-ring);
 }
 
-/* ---------- Light theme (default) — Strictly METO Logo Palette (#C81020 Red + White) ---------- */
+/* ---------- Light theme (default) — METO Fox Logo Palette (Deep Navy #001840 + Cyan #00C0F0 + White) ---------- */
 :root {
   --radius: 0.875rem;
-  --background: oklch(0.985 0 0);
-  --foreground: oklch(0.14 0 0);
+  --background: oklch(0.985 0.005 240);
+  --foreground: oklch(0.20 0.068 258);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.14 0 0);
+  --card-foreground: oklch(0.20 0.068 258);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.14 0 0);
-  --primary: oklch(0.515 0.205 24);
+  --popover-foreground: oklch(0.20 0.068 258);
+  --primary: oklch(0.50 0.145 246);
   --primary-foreground: oklch(1 0 0);
-  --secondary: oklch(0.96 0.015 24);
-  --secondary-foreground: oklch(0.44 0.185 24);
-  --muted: oklch(0.955 0 0);
-  --muted-foreground: oklch(0.45 0 0);
-  --accent: oklch(0.96 0.018 24);
-  --accent-foreground: oklch(0.44 0.185 24);
-  --destructive: oklch(0.515 0.205 24);
+  --secondary: oklch(0.955 0.022 230);
+  --secondary-foreground: oklch(0.32 0.105 252);
+  --muted: oklch(0.955 0.008 242);
+  --muted-foreground: oklch(0.45 0.032 252);
+  --accent: oklch(0.95 0.028 228);
+  --accent-foreground: oklch(0.30 0.105 252);
+  --destructive: oklch(0.50 0.145 246);
   --destructive-foreground: oklch(1 0 0);
-  --border: oklch(0.91 0 0);
-  --input: oklch(0.88 0 0);
-  --ring: oklch(0.515 0.205 24);
-  --chart-1: oklch(0.515 0.205 24);
-  --chart-2: oklch(0.42 0.17 24);
-  --chart-3: oklch(0.62 0.19 24);
-  --chart-4: oklch(0.32 0.12 24);
-  --chart-5: oklch(0.74 0.11 24);
+  --border: oklch(0.90 0.014 242);
+  --input: oklch(0.87 0.018 242);
+  --ring: oklch(0.56 0.15 240);
+  --chart-1: oklch(0.56 0.155 243);
+  --chart-2: oklch(0.74 0.145 224);
+  --chart-3: oklch(0.40 0.125 252);
+  --chart-4: oklch(0.24 0.085 258);
+  --chart-5: oklch(0.82 0.105 220);
   --sidebar: oklch(1 0 0);
-  --sidebar-foreground: oklch(0.14 0 0);
-  --sidebar-primary: oklch(0.515 0.205 24);
+  --sidebar-foreground: oklch(0.20 0.068 258);
+  --sidebar-primary: oklch(0.50 0.145 246);
   --sidebar-primary-foreground: oklch(1 0 0);
-  --sidebar-accent: oklch(0.96 0.018 24);
-  --sidebar-accent-foreground: oklch(0.44 0.185 24);
-  --sidebar-border: oklch(0.91 0 0);
-  --sidebar-ring: oklch(0.515 0.205 24);
+  --sidebar-accent: oklch(0.95 0.028 228);
+  --sidebar-accent-foreground: oklch(0.30 0.105 252);
+  --sidebar-border: oklch(0.90 0.014 242);
+  --sidebar-ring: oklch(0.56 0.15 240);
   --header: oklch(1 0 0 / 92%);
-  --shadow-card: 0 1px 2px oklch(0 0 0 / 5%), 0 8px 24px -12px oklch(0 0 0 / 12%);
-  --pattern-ink: oklch(0.515 0.205 24 / 5%);
+  --shadow-card: 0 1px 2px oklch(0.20 0.068 258 / 6%), 0 8px 24px -12px oklch(0.20 0.068 258 / 14%);
+  --pattern-ink: oklch(0.62 0.15 232 / 6%);
   color-scheme: light;
 }
 
-/* ---------- Dark theme — Strictly METO Logo Palette (#C81020 Red + White/Black) ---------- */
+/* ---------- Dark theme — METO Fox Logo Palette (Obsidian Navy + Electric Cyan #00C0F0 + White) ---------- */
 .dark {
-  --background: oklch(0.11 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.155 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.165 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.56 0.215 24);
+  --background: oklch(0.11 0.028 258);
+  --foreground: oklch(0.985 0.004 240);
+  --card: oklch(0.155 0.032 258);
+  --card-foreground: oklch(0.985 0.004 240);
+  --popover: oklch(0.165 0.034 258);
+  --popover-foreground: oklch(0.985 0.004 240);
+  --primary: oklch(0.56 0.155 245);
   --primary-foreground: oklch(1 0 0);
-  --secondary: oklch(0.22 0.055 24);
-  --secondary-foreground: oklch(0.95 0.03 24);
-  --muted: oklch(0.21 0 0);
-  --muted-foreground: oklch(0.72 0 0);
-  --accent: oklch(0.23 0.06 24);
-  --accent-foreground: oklch(0.96 0.025 24);
-  --destructive: oklch(0.56 0.215 24);
+  --secondary: oklch(0.22 0.048 250);
+  --secondary-foreground: oklch(0.92 0.055 224);
+  --muted: oklch(0.205 0.028 255);
+  --muted-foreground: oklch(0.73 0.025 240);
+  --accent: oklch(0.23 0.052 248);
+  --accent-foreground: oklch(0.94 0.045 222);
+  --destructive: oklch(0.56 0.155 245);
   --destructive-foreground: oklch(1 0 0);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.56 0.215 24);
-  --chart-1: oklch(0.56 0.215 24);
-  --chart-2: oklch(0.46 0.18 24);
-  --chart-3: oklch(0.66 0.19 24);
-  --chart-4: oklch(0.36 0.13 24);
-  --chart-5: oklch(0.78 0.1 24);
-  --sidebar: oklch(0.155 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.56 0.215 24);
+  --border: oklch(0.85 0.04 235 / 12%);
+  --input: oklch(0.85 0.04 235 / 18%);
+  --ring: oklch(0.74 0.145 224);
+  --chart-1: oklch(0.74 0.145 224);
+  --chart-2: oklch(0.56 0.155 245);
+  --chart-3: oklch(0.82 0.11 220);
+  --chart-4: oklch(0.42 0.125 250);
+  --chart-5: oklch(0.30 0.085 256);
+  --sidebar: oklch(0.155 0.032 258);
+  --sidebar-foreground: oklch(0.985 0.004 240);
+  --sidebar-primary: oklch(0.56 0.155 245);
   --sidebar-primary-foreground: oklch(1 0 0);
-  --sidebar-accent: oklch(0.23 0.06 24);
-  --sidebar-accent-foreground: oklch(0.96 0.025 24);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.56 0.215 24);
-  --header: oklch(0.13 0 0 / 90%);
-  --shadow-card: 0 1px 2px oklch(0 0 0 / 35%), 0 10px 28px -14px oklch(0 0 0 / 65%);
-  --pattern-ink: oklch(0.56 0.215 24 / 7%);
-  --color-slate-50: oklch(0.985 0 0);
-  --color-slate-100: oklch(0.96 0 0);
-  --color-slate-200: oklch(0.9 0 0);
-  --color-slate-300: oklch(0.8 0 0);
-  --color-slate-400: oklch(0.66 0 0);
-  --color-slate-500: oklch(0.54 0 0);
-  --color-slate-600: oklch(0.42 0 0);
-  --color-slate-700: oklch(0.3 0 0);
-  --color-slate-800: oklch(0.21 0 0);
-  --color-slate-900: oklch(0.155 0 0);
-  --color-slate-950: oklch(0.11 0 0);
-  --meto-50: oklch(0.97 0.015 24);
-  --meto-100: oklch(0.93 0.035 24);
-  --meto-200: oklch(0.87 0.07 24);
-  --meto-300: oklch(0.78 0.13 24);
-  --meto-400: oklch(0.67 0.19 24);
-  --meto-500: oklch(0.54 0.21 24);
-  --meto-600: oklch(0.49 0.2 24);
-  --meto-700: oklch(0.42 0.18 24);
-  --meto-800: oklch(0.3 0.11 24);
-  --meto-900: oklch(0.22 0.075 24);
-  --meto-950: oklch(0.16 0.045 24);
+  --sidebar-accent: oklch(0.23 0.052 248);
+  --sidebar-accent-foreground: oklch(0.94 0.045 222);
+  --sidebar-border: oklch(0.85 0.04 235 / 12%);
+  --sidebar-ring: oklch(0.74 0.145 224);
+  --header: oklch(0.125 0.03 258 / 90%);
+  --shadow-card: 0 1px 2px oklch(0 0 0 / 40%), 0 10px 28px -14px oklch(0 0 0 / 70%);
+  --pattern-ink: oklch(0.74 0.145 224 / 8%);
+  --color-slate-50: oklch(0.985 0.004 240);
+  --color-slate-100: oklch(0.96 0.008 240);
+  --color-slate-200: oklch(0.90 0.014 242);
+  --color-slate-300: oklch(0.80 0.020 244);
+  --color-slate-400: oklch(0.67 0.024 246);
+  --color-slate-500: oklch(0.55 0.026 248);
+  --color-slate-600: oklch(0.43 0.026 250);
+  --color-slate-700: oklch(0.30 0.028 254);
+  --color-slate-800: oklch(0.21 0.030 256);
+  --color-slate-900: oklch(0.155 0.032 258);
+  --color-slate-950: oklch(0.11 0.028 258);
+  --meto-50: oklch(0.97 0.015 220);
+  --meto-100: oklch(0.93 0.04 220);
+  --meto-200: oklch(0.86 0.085 222);
+  --meto-300: oklch(0.80 0.125 222);
+  --meto-400: oklch(0.74 0.145 224);
+  --meto-500: oklch(0.60 0.155 242);
+  --meto-600: oklch(0.52 0.145 246);
+  --meto-700: oklch(0.43 0.125 250);
+  --meto-800: oklch(0.31 0.085 254);
+  --meto-900: oklch(0.22 0.058 256);
+  --meto-950: oklch(0.16 0.04 258);
   color-scheme: dark;
 }
 
 /*
- * Light-mode palette remap — pure neutral grays (0 chroma) + METO logo crimson.
+ * Light-mode palette remap — crisp cool neutrals + METO logo navy (#001840) & cyan/blue (#0078C8 / #00C0F0).
  */
 html:not(.dark) {
-  --meto-50: oklch(0.36 0.16 24);
-  --meto-100: oklch(0.41 0.18 24);
-  --meto-200: oklch(0.43 0.185 24);
-  --meto-300: oklch(0.47 0.195 24);
-  --meto-400: oklch(0.515 0.205 24);
-  --meto-500: oklch(0.515 0.205 24);
-  --meto-600: oklch(0.46 0.195 24);
-  --meto-700: oklch(0.4 0.175 24);
-  --meto-800: oklch(0.9 0.045 24);
-  --meto-900: oklch(0.945 0.025 24);
-  --meto-950: oklch(0.975 0.012 24);
-  --color-slate-50: oklch(0.14 0 0);
-  --color-slate-100: oklch(0.19 0 0);
-  --color-slate-200: oklch(0.26 0 0);
-  --color-slate-300: oklch(0.36 0 0);
-  --color-slate-400: oklch(0.48 0 0);
-  --color-slate-500: oklch(0.55 0 0);
-  --color-slate-600: oklch(0.68 0 0);
-  --color-slate-700: oklch(0.85 0 0);
-  --color-slate-800: oklch(0.91 0 0);
+  --meto-50: oklch(0.24 0.085 258);
+  --meto-100: oklch(0.32 0.105 254);
+  --meto-200: oklch(0.38 0.12 250);
+  --meto-300: oklch(0.44 0.135 248);
+  --meto-400: oklch(0.49 0.145 246);
+  --meto-500: oklch(0.54 0.152 243);
+  --meto-600: oklch(0.48 0.145 246);
+  --meto-700: oklch(0.40 0.125 250);
+  --meto-800: oklch(0.89 0.048 230);
+  --meto-900: oklch(0.945 0.028 228);
+  --meto-950: oklch(0.975 0.014 226);
+  --color-slate-50: oklch(0.20 0.068 258);
+  --color-slate-100: oklch(0.24 0.055 256);
+  --color-slate-200: oklch(0.30 0.042 254);
+  --color-slate-300: oklch(0.39 0.032 252);
+  --color-slate-400: oklch(0.50 0.024 250);
+  --color-slate-500: oklch(0.56 0.020 248);
+  --color-slate-600: oklch(0.69 0.016 246);
+  --color-slate-700: oklch(0.85 0.012 244);
+  --color-slate-800: oklch(0.90 0.010 242);
   --color-slate-900: oklch(1 0 0);
-  --color-slate-950: oklch(0.985 0 0);
-  --color-gray-50: oklch(0.14 0 0);
-  --color-gray-100: oklch(0.19 0 0);
-  --color-gray-200: oklch(0.26 0 0);
-  --color-gray-300: oklch(0.36 0 0);
-  --color-gray-400: oklch(0.48 0 0);
-  --color-gray-500: oklch(0.55 0 0);
-  --color-gray-600: oklch(0.68 0 0);
-  --color-gray-700: oklch(0.85 0 0);
-  --color-gray-800: oklch(0.91 0 0);
+  --color-slate-950: oklch(0.985 0.005 240);
+  --color-gray-50: oklch(0.20 0.068 258);
+  --color-gray-100: oklch(0.24 0.055 256);
+  --color-gray-200: oklch(0.30 0.042 254);
+  --color-gray-300: oklch(0.39 0.032 252);
+  --color-gray-400: oklch(0.50 0.024 250);
+  --color-gray-500: oklch(0.56 0.020 248);
+  --color-gray-600: oklch(0.69 0.016 246);
+  --color-gray-700: oklch(0.85 0.012 244);
+  --color-gray-800: oklch(0.90 0.010 242);
   --color-gray-900: oklch(1 0 0);
-  --color-gray-950: oklch(0.985 0 0);
-  --color-zinc-50: oklch(0.14 0 0);
-  --color-zinc-100: oklch(0.19 0 0);
-  --color-zinc-200: oklch(0.26 0 0);
-  --color-zinc-300: oklch(0.36 0 0);
-  --color-zinc-400: oklch(0.48 0 0);
-  --color-zinc-500: oklch(0.55 0 0);
-  --color-zinc-600: oklch(0.68 0 0);
-  --color-zinc-700: oklch(0.85 0 0);
-  --color-zinc-800: oklch(0.91 0 0);
+  --color-gray-950: oklch(0.985 0.005 240);
+  --color-zinc-50: oklch(0.20 0.068 258);
+  --color-zinc-100: oklch(0.24 0.055 256);
+  --color-zinc-200: oklch(0.30 0.042 254);
+  --color-zinc-300: oklch(0.39 0.032 252);
+  --color-zinc-400: oklch(0.50 0.024 250);
+  --color-zinc-500: oklch(0.56 0.020 248);
+  --color-zinc-600: oklch(0.69 0.016 246);
+  --color-zinc-700: oklch(0.85 0.012 244);
+  --color-zinc-800: oklch(0.90 0.010 242);
   --color-zinc-900: oklch(1 0 0);
-  --color-zinc-950: oklch(0.985 0 0);
-  --color-neutral-50: oklch(0.14 0 0);
-  --color-neutral-100: oklch(0.19 0 0);
-  --color-neutral-200: oklch(0.26 0 0);
-  --color-neutral-300: oklch(0.36 0 0);
-  --color-neutral-400: oklch(0.48 0 0);
-  --color-neutral-500: oklch(0.55 0 0);
-  --color-neutral-600: oklch(0.68 0 0);
-  --color-neutral-700: oklch(0.85 0 0);
-  --color-neutral-800: oklch(0.91 0 0);
+  --color-zinc-950: oklch(0.985 0.005 240);
+  --color-neutral-50: oklch(0.20 0.068 258);
+  --color-neutral-100: oklch(0.24 0.055 256);
+  --color-neutral-200: oklch(0.30 0.042 254);
+  --color-neutral-300: oklch(0.39 0.032 252);
+  --color-neutral-400: oklch(0.50 0.024 250);
+  --color-neutral-500: oklch(0.56 0.020 248);
+  --color-neutral-600: oklch(0.69 0.016 246);
+  --color-neutral-700: oklch(0.85 0.012 244);
+  --color-neutral-800: oklch(0.90 0.010 242);
   --color-neutral-900: oklch(1 0 0);
-  --color-neutral-950: oklch(0.985 0 0);
+  --color-neutral-950: oklch(0.985 0.005 240);
 }
 
-/* Enforce strictly the two METO logo colors (#C81020 crimson + white/neutral) across all Tailwind accent palettes */
+/* Enforce strictly the new METO logo colors (Deep Navy #001840 + Electric Cyan/Blue #00C0F0 / #007AC8 + White) across all Tailwind accent palettes */
 :root,
 .dark {
   --color-red-50: var(--meto-50);
@@ -434,10 +434,10 @@ html:not(.dark) {
   --color-rose-950: var(--meto-950);
 }
 
-/* Dark ink stays pure neutral black in light mode */
+/* Dark ink stays deep logo navy in light mode */
 html:not(.dark) .text-slate-950,
 html:not(.dark) .text-slate-900 {
-  color: oklch(0.14 0 0);
+  color: oklch(0.20 0.068 258);
 }
 
 @layer base {
@@ -493,21 +493,21 @@ html:not(.dark) .text-slate-900 {
 
 .meto-hero {
   background:
-    radial-gradient(120% 140% at 100% 0%, #c81020 0%, transparent 58%),
-    radial-gradient(90% 120% at 0% 100%, #8f0b17 0%, transparent 62%),
-    linear-gradient(135deg, #6e0811 0%, #160406 100%);
+    radial-gradient(120% 140% at 100% 0%, #00a8e8 0%, transparent 56%),
+    radial-gradient(90% 120% at 0% 100%, #005fa3 0%, transparent 62%),
+    linear-gradient(135deg, #001840 0%, #020814 100%);
 }
 
 .meto-hero-swirl {
   background-image:
-    radial-gradient(circle at 85% 120%, oklch(1 0 0 / 7%) 0 120px, transparent 121px),
+    radial-gradient(circle at 85% 120%, oklch(0.82 0.12 220 / 10%) 0 120px, transparent 121px),
     radial-gradient(circle at 85% 120%, transparent 0 160px, oklch(1 0 0 / 5%) 161px 200px, transparent 201px),
-    radial-gradient(circle at 10% -20%, oklch(1 0 0 / 6%) 0 110px, transparent 111px),
-    radial-gradient(circle at 10% -20%, transparent 0 150px, oklch(1 0 0 / 4%) 151px 190px, transparent 191px);
+    radial-gradient(circle at 10% -20%, oklch(1 0 0 / 7%) 0 110px, transparent 111px),
+    radial-gradient(circle at 10% -20%, transparent 0 150px, oklch(0.82 0.12 220 / 7%) 151px 190px, transparent 191px);
 }
 
 .meto-gradient-text {
-  background: linear-gradient(135deg, #c81020 0%, #8f0b17 100%);
+  background: linear-gradient(135deg, #00c0f0 0%, #0070c0 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -753,15 +753,15 @@ html:not(.dark) .text-slate-900 {
 /* Subtle gaming blueprint grid background */
 .meto-grid-bg {
   background-image:
-    linear-gradient(to right, oklch(0.515 0.205 24 / 4%) 1px, transparent 1px),
-    linear-gradient(to bottom, oklch(0.515 0.205 24 / 4%) 1px, transparent 1px);
+    linear-gradient(to right, oklch(0.56 0.155 243 / 5%) 1px, transparent 1px),
+    linear-gradient(to bottom, oklch(0.56 0.155 243 / 5%) 1px, transparent 1px);
   background-size: 36px 36px;
 }
 
 .dark .meto-grid-bg {
   background-image:
-    linear-gradient(to right, oklch(1 0 0 / 3.5%) 1px, transparent 1px),
-    linear-gradient(to bottom, oklch(1 0 0 / 3.5%) 1px, transparent 1px);
+    linear-gradient(to right, oklch(0.74 0.145 224 / 4.5%) 1px, transparent 1px),
+    linear-gradient(to bottom, oklch(0.74 0.145 224 / 4.5%) 1px, transparent 1px);
 }
 
 /* Interactive card glow ring on hover */
@@ -770,7 +770,7 @@ html:not(.dark) .text-slate-900 {
 }
 
 .meto-glow-card:hover {
-  box-shadow: 0 18px 40px -20px oklch(0.515 0.205 24 / 35%), var(--shadow-card);
+  box-shadow: 0 18px 40px -20px oklch(0.62 0.155 234 / 38%), var(--shadow-card);
 }
 
 /* Hide native scrollbar cleanly for horizontal strips */

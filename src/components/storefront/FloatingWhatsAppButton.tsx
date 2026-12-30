@@ -9,7 +9,7 @@ export function FloatingWhatsAppButton({ liftForCart = false }: FloatingWhatsApp
       target="_blank"
       rel="noreferrer"
       aria-label="تواصل مع دعم METO STORE عبر واتساب"
-      className={`group fixed right-4 z-40 inline-flex items-center gap-2.5 rounded-2xl border border-white/25 bg-primary hover:bg-primary/90 text-primary-foreground shadow-[0_12px_30px_-8px_rgba(200,16,32,0.55)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_16px_34px_-8px_rgba(200,16,32,0.7)] active:scale-95 p-3 sm:px-4 sm:py-2.5 ${
+      className={`group fixed right-4 z-40 inline-flex items-center gap-2.5 rounded-2xl border border-white/25 bg-primary hover:bg-primary/90 text-primary-foreground shadow-[0_12px_30px_-8px_rgba(0,152,224,0.55)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_16px_34px_-8px_rgba(0,196,248,0.65)] active:scale-95 p-3 sm:px-4 sm:py-2.5 ${
         liftForCart ? "bottom-20 sm:bottom-24" : "bottom-5"
       }`}
     >

@@ -8,6 +8,7 @@ import {
 } from "./customer-wallet.service";
 import { getLiveUsdRates } from "./fx.service";
 import { curateMlbbPackages } from "./mlbb-packages";
+import { filterPackagesForServer, getExplicitServerRegion } from "../lib/regions";
 import {
   DEFAULT_EGP_RATE,
   DEFAULT_MERCHANT_MARKUP,
@@ -296,7 +297,11 @@ async function fetchAllPackagesPaginated(
       q = q.limit(pageSize);
     }
     const { data, error } = await q;
-    if (error || !Array.isArray(data) || data.length === 0) break;
+    if (error) {
+      console.error(`[store.service] Supabase error fetching fazer_packages (${error.code || "ERR"}): ${error.message}`);
+      break;
+    }
+    if (!Array.isArray(data) || data.length === 0) break;
     all.push(...data);
     if (data.length < pageSize) break;
   }
@@ -439,116 +444,205 @@ export async function persistFazerAccountBalance(account: {
   }
 }
 
-// Global server cache for store packages to serve /api/store instantly (< 10ms)
-let STORE_DATA_CACHE: { data: any; expiresAt: number } | null = null;
+// Global server cache for store packages to serve /api/store instantly (< 5ms) with stale-while-revalidate
+let STORE_DATA_CACHE: { data: any; expiresAt: number; staleUntil: number } | null = null;
+let inFlightStoreRefresh: Promise<any> | null = null;
 let didAttemptFullTopupSync = false;
+let lastCurateAttemptMs = 0;
+let cachedTopupGames: Array<{ id: string; categoryId: string; name: string; note?: string | null; imageurl?: string | null }> = [];
+let lastTopupDiscoveryMs = 0;
+let inFlightTopupDiscovery = false;
+
+const STORE_FRESH_TTL_MS = 60 * 1000; // 60s fresh
+const STORE_STALE_TTL_MS = 10 * 60 * 1000; // 10m stale-while-revalidate
+const SYNC_STALE_TTL_MS = 5 * 60 * 1000; // 5m background Fazer sync interval
+
+const CORE_GAME_IDS = new Set(["mlbb", "pubg", "freefire", "hok"]);
+
+function stripRegionSuffix(name: string): string {
+  return (
+    name
+      .replace(
+        /\s*\((?:global|mena|auto|brazil|turkey|indonesia|malaysia|philippines|singapore|russia|europe|eu|us|usa|united\s*states|tr|br|id|my|ph|sg|ru|th|tw|vn|latam|cis|bd|krjp|my\/sg|my_sg)\)\s*$/i,
+        "",
+      )
+      .trim() || name
+  );
+}
+
+function buildTopupGamesFromPackages(pkgs: any[]) {
+  const seen = new Map<string, { id: string; categoryId: string; name: string; note?: string | null; imageurl?: string | null }>();
+  for (const g of cachedTopupGames) {
+    if (g?.id && !CORE_GAME_IDS.has(g.id)) {
+      seen.set(g.id, { ...g });
+    }
+  }
+  for (const p of pkgs || []) {
+    const gId = String(p.game_id || "").trim().toLowerCase();
+    if (!gId || gId === "config" || CORE_GAME_IDS.has(gId)) continue;
+    const rawName = typeof p.raw?.game_display_name === "string" ? p.raw.game_display_name.trim() : "";
+    const rawImg = typeof p.raw?.game_image_url === "string" ? p.raw.game_image_url.trim() : "";
+    const rawNote = typeof p.raw?.game_note === "string" ? p.raw.game_note.trim() : "";
+    const catId = typeof p.raw?.fazer_category_id === "string" ? p.raw.fazer_category_id : gId;
+    const cleanName = rawName ? stripRegionSuffix(rawName) : gId;
+    const existing = seen.get(gId);
+    if (!existing) {
+      seen.set(gId, {
+        id: gId,
+        categoryId: catId,
+        name: cleanName,
+        note: rawNote || null,
+        imageurl: rawImg || null,
+      });
+    } else {
+      if (!existing.imageurl && rawImg) existing.imageurl = rawImg;
+      if (!existing.note && rawNote) existing.note = rawNote;
+    }
+  }
+  return Array.from(seen.values());
+}
+
+function scheduleTopupDiscoveryBackground() {
+  if (process.env["VITEST"] || !readEnv("FAZER_API_KEY")) return;
+  if (inFlightTopupDiscovery) return;
+  if (lastTopupDiscoveryMs && Date.now() - lastTopupDiscoveryMs < 15 * 60 * 1000) return;
+
+  inFlightTopupDiscovery = true;
+  lastTopupDiscoveryMs = Date.now();
+  FazerCardsService.discoverAllTopupCategories()
+    .then((discovered) => {
+      if (!discovered.ok || !discovered.categories.length) return;
+      const seenGames = new Map<string, { id: string; categoryId: string; name: string; note?: string | null; imageurl?: string | null }>();
+      for (const cat of discovered.categories) {
+        const gId = (cat.game_id || "").trim().toLowerCase();
+        if (!gId || CORE_GAME_IDS.has(gId)) continue;
+        const existing = seenGames.get(gId);
+        const cleanName = stripRegionSuffix(cat.name);
+        if (!existing) {
+          seenGames.set(gId, {
+            id: gId,
+            categoryId: cat.category_id,
+            name: cleanName,
+            note: cat.note,
+            imageurl: cat.imageurl,
+          });
+        } else if (!existing.imageurl && cat.imageurl) {
+          existing.imageurl = cat.imageurl;
+        }
+      }
+      cachedTopupGames = Array.from(seenGames.values());
+      // Update cached payload's topupGames in-place without invalidating packages
+      if (STORE_DATA_CACHE?.data) {
+        STORE_DATA_CACHE.data = {
+          ...STORE_DATA_CACHE.data,
+          topupGames: buildTopupGamesFromPackages(STORE_DATA_CACHE.data.packages),
+        };
+      }
+    })
+    .catch(() => {})
+    .finally(() => {
+      inFlightTopupDiscovery = false;
+    });
+}
+
+function filterStorePayloadByGame(payload: any, gameId?: string) {
+  if (!gameId) return payload;
+  const target = gameId.trim().toLowerCase();
+  return {
+    ...payload,
+    packages: (payload.packages || []).filter(
+      (p: any) => String(p.gameId || "mlbb").toLowerCase() === target,
+    ),
+  };
+}
 
 export function invalidateStoreDataCache() {
   STORE_DATA_CACHE = null;
 }
 
-export async function getStoreData(gameId?: string, forceRefresh = false) {
-  if (forceRefresh) {
-    STORE_DATA_CACHE = null;
-  }
-  // If no game filter, use cached store payload if fresher than 15 seconds
-  if (!forceRefresh && !gameId && STORE_DATA_CACHE && STORE_DATA_CACHE.expiresAt > Date.now()) {
-    return STORE_DATA_CACHE.data;
-  }
-
+async function fetchStoreDataFromDb(forceRefresh = false) {
   const sb = getAdminClient() as any;
-  const { data: initialSettingsRow } = await sb.from("store_settings").select("*").eq("id", 1).maybeSingle();
+  const [{ data: initialSettingsRow }, initialPkgs] = await Promise.all([
+    sb.from("store_settings").select("*").eq("id", 1).maybeSingle(),
+    fetchAllPackagesPaginated(sb, { activeOnly: true }),
+  ]);
+
   let settingsRow = initialSettingsRow;
   let egpRate = Number(settingsRow?.egp_rate || DEFAULT_EGP_RATE);
+  let pkgs = initialPkgs || [];
 
-  let pkgs = await fetchAllPackagesPaginated(sb, { activeOnly: true, gameId });
-
-  // Check if packages are empty OR missing games OR stale (auto-sync packages & balance)
   const lastSyncMs = settingsRow?.packages_synced_at ? Date.parse(settingsRow.packages_synced_at) : 0;
-  // Live Fazer sync is considered stale when older than 45 seconds or when forceRefresh is requested
-  const syncStale = Boolean(forceRefresh || !lastSyncMs || Date.now() - lastSyncMs > 45 * 1000);
+  const syncStale = Boolean(forceRefresh || !lastSyncMs || Date.now() - lastSyncMs > SYNC_STALE_TTL_MS);
   const hasMlbb = pkgs.some((p: any) => p.game_id === "mlbb");
   const missingCompositeMlbb = hasMlbb && !pkgs.some((p: any) => p.raw?.is_composite);
   const missingMonthlyPack = hasMlbb && !pkgs.some((p: any) => p.offer_id === "mobile_legends_global:monthly_elite_pack");
   const missingWeeklyPass = hasMlbb && !pkgs.some((p: any) => p.offer_id === "mobile_legends_global:weekly_pass");
 
-  if (!process.env["VITEST"] && (missingCompositeMlbb || missingMonthlyPack || missingWeeklyPass || forceRefresh)) {
-    try {
-      await curateMlbbPackages(sb);
-      const refreshed = await fetchAllPackagesPaginated(sb, { activeOnly: true, gameId });
-      if (refreshed.length) pkgs = refreshed;
-    } catch {
-      // Ignore curate error
-    }
-  }
+  const hasDynamicGames = pkgs.some((p: any) => !CORE_GAME_IDS.has(String(p.game_id || "mlbb").toLowerCase()));
+  const needsInitialDynamicSync = !hasDynamicGames && !didAttemptFullTopupSync;
 
-  const CORE_GAMES = new Set(["mlbb", "pubg", "freefire", "hok"]);
-  const hasDynamicGames = (pkgs || []).some((p: any) => !CORE_GAMES.has(String(p.game_id || "mlbb").toLowerCase()));
-  const needsInitialDynamicSync = !gameId && !hasDynamicGames && !didAttemptFullTopupSync;
+  const canUseFazer = Boolean(readEnv("FAZER_API_KEY") && !process.env["VITEST"]);
 
-  if ((!pkgs || pkgs.length === 0 || syncStale || needsInitialDynamicSync) && readEnv("FAZER_API_KEY") && !process.env["VITEST"]) {
+  // CRITICAL PERFORMANCE FIX:
+  // Only block the user's request if DB has NO packages at all or caller explicitly asked for forceRefresh.
+  // Otherwise, serve existing DB packages INSTANTLY and run Fazer sync / curation in the background!
+  const mustWaitForSync = forceRefresh || pkgs.length === 0;
+
+  if (canUseFazer && mustWaitForSync) {
     try {
       didAttemptFullTopupSync = true;
       await syncFazerInternal();
-      const s2 = await sb.from("store_settings").select("*").eq("id", 1).maybeSingle();
+      const [s2, synced] = await Promise.all([
+        sb.from("store_settings").select("*").eq("id", 1).maybeSingle(),
+        fetchAllPackagesPaginated(sb, { activeOnly: true }),
+      ]);
       settingsRow = s2.data || settingsRow;
       egpRate = Number(settingsRow?.egp_rate || DEFAULT_EGP_RATE);
-      const synced = await fetchAllPackagesPaginated(sb, { activeOnly: true, gameId });
       if (synced.length) pkgs = synced;
-      STORE_DATA_CACHE = null;
     } catch (syncErr) {
       console.error("Auto Fazer sync error:", syncErr);
     }
-  } else if (
-    !process.env["VITEST"] &&
-    readEnv("FAZER_API_KEY") &&
-    (!settingsRow?.fazer_balance_updated_at ||
-      Date.now() - Date.parse(settingsRow.fazer_balance_updated_at) > 45 * 1000)
-  ) {
-    // Keep Fazer wallet balance auto-refreshed when > 45s old
-    FazerCardsService.checkAccount().then(persistFazerAccountBalance).catch(() => {});
-  }
+  } else {
+    // Non-blocking background sync when stale or missing dynamic games
+    if (canUseFazer && (syncStale || needsInitialDynamicSync)) {
+      didAttemptFullTopupSync = true;
+      syncFazerInternal()
+        .then(() => {
+          STORE_DATA_CACHE = null;
+        })
+        .catch((err) => {
+          console.error("Background Fazer sync error:", err);
+        });
+    } else if (
+      canUseFazer &&
+      (!settingsRow?.fazer_balance_updated_at ||
+        Date.now() - Date.parse(settingsRow.fazer_balance_updated_at) > 2 * 60 * 1000)
+    ) {
+      FazerCardsService.checkAccount().then(persistFazerAccountBalance).catch(() => {});
+    }
 
-  // Fetch cached top-up game metadata from FazerCards `/topups` so all API games appear on homepage
-  let topupGames: Array<{ id: string; categoryId: string; name: string; note?: string | null; imageurl?: string | null }> = [];
-  if (!process.env["VITEST"] && readEnv("FAZER_API_KEY")) {
-    try {
-      const discovered = await FazerCardsService.discoverAllTopupCategories();
-      if (discovered.ok && discovered.categories.length) {
-        const seenGames = new Map<string, { id: string; categoryId: string; name: string; note?: string | null; imageurl?: string | null }>();
-        for (const cat of discovered.categories) {
-          const gId = (cat.game_id || "").trim().toLowerCase();
-          if (!gId || CORE_GAMES.has(gId)) continue;
-          const existing = seenGames.get(gId);
-          const cleanName =
-            cat.name
-              .replace(
-                /\s*\((?:global|mena|auto|brazil|turkey|indonesia|malaysia|philippines|singapore|russia|europe|eu|us|usa|united\s*states|tr|br|id|my|ph|sg|ru|th|tw|vn|latam|cis|bd|krjp|my\/sg|my_sg)\)\s*$/i,
-                "",
-              )
-              .trim() || cat.name;
-          if (!existing) {
-            seenGames.set(gId, {
-              id: gId,
-              categoryId: cat.category_id,
-              name: cleanName,
-              note: cat.note,
-              imageurl: cat.imageurl,
-            });
-          } else if (!existing.imageurl && cat.imageurl) {
-            existing.imageurl = cat.imageurl;
-          }
-        }
-        topupGames = Array.from(seenGames.values());
-      }
-    } catch {
-      // Non-fatal: packages still provide dynamic games
+    // Non-blocking background curation (cooldown 5 minutes so it never thrashes)
+    if (
+      !process.env["VITEST"] &&
+      (missingCompositeMlbb || missingMonthlyPack || missingWeeklyPass) &&
+      Date.now() - lastCurateAttemptMs > 5 * 60 * 1000
+    ) {
+      lastCurateAttemptMs = Date.now();
+      curateMlbbPackages(sb)
+        .then(() => {
+          STORE_DATA_CACHE = null;
+        })
+        .catch(() => {});
     }
   }
 
+  // Non-blocking background discovery of Fazer top-up category metadata (instant from pkgs + cached list)
+  scheduleTopupDiscoveryBackground();
+  const topupGames = buildTopupGamesFromPackages(pkgs);
+
   const NOISY_MLBB_TIERS = new Set<string>();
 
-  const packages = (pkgs || [])
+  const packages = pkgs
     .filter((p: any) => {
       const g = String(p.game_id || "mlbb").toLowerCase();
       if (!g || g === "config") return false;
@@ -560,50 +654,53 @@ export async function getStoreData(gameId?: string, forceRefresh = false) {
       return true;
     })
     .map((p: any) => {
-    let costUsd = Number(p.cost_usd || 0);
-    const hasAdminCustom = p.raw?.cost_edited_by_admin && typeof p.raw.custom_cost_usd === "number" && p.offer_id !== "mobile_legends_global:78_8_diamonds";
-    if (hasAdminCustom) {
-      costUsd = Number(p.raw.custom_cost_usd);
-    } else {
-      const rawFazerCost = Number(p.raw?.price_usd ?? p.raw?.cost_usd ?? 0);
-      if (rawFazerCost > 0) {
-        costUsd = rawFazerCost;
+      let costUsd = Number(p.cost_usd || 0);
+      const hasAdminCustom =
+        p.raw?.cost_edited_by_admin &&
+        typeof p.raw.custom_cost_usd === "number" &&
+        p.offer_id !== "mobile_legends_global:78_8_diamonds";
+      if (hasAdminCustom) {
+        costUsd = Number(p.raw.custom_cost_usd);
+      } else {
+        const rawFazerCost = Number(p.raw?.price_usd ?? p.raw?.cost_usd ?? 0);
+        if (rawFazerCost > 0) {
+          costUsd = rawFazerCost;
+        }
       }
-    }
-    if (costUsd <= 0) {
-      if (p.offer_id === "mobile_legends_global:weekly_pass") costUsd = 1.319;
-      else if (p.offer_id === "mobile_legends_brazil:weekly_pass") costUsd = 1.21;
-      else if (p.offer_id === "mobile_legends_global:monthly_elite_pack") costUsd = 3.43;
-      else if (p.offer_id === "mobile_legends_brazil:monthly_elite_pack") costUsd = 3.25;
-      else if (p.offer_id === "mobile_legends_global:weekly_elite_pack") costUsd = 0.69;
-      else if (p.offer_id === "mobile_legends_brazil:weekly_elite_pack") costUsd = 0.65;
-      else if (p.offer_id === "mobile_legends_global:twilight_pass") costUsd = 7.50;
-      else if (p.offer_id === "mobile_legends_brazil:twilight_pass") costUsd = 7.50;
-    }
-    const retail = costUsd > 0 ? calcRetailPriceEgp(costUsd, egpRate, DEFAULT_RETAIL_MARKUP) : 0;
-    const merchantBase = costUsd > 0 ? calcMerchantBasePriceEgp(costUsd, egpRate, DEFAULT_MERCHANT_MARKUP) : 0;
-    const rawCategoryId =
-      p.raw && typeof p.raw === "object" && typeof p.raw.fazer_category_id === "string"
-        ? p.raw.fazer_category_id
-        : undefined;
-    return {
-      id: p.offer_id,
-      offerId: p.offer_id,
-      gameId: p.game_id,
-      fazerCategoryId: rawCategoryId,
-      name: p.name,
-      category: p.category || "diamonds",
-      diamonds: Number(p.diamonds || 0),
-      bonusDiamonds: Number(p.bonus_diamonds || 0),
-      currencyName: p.currency_name || undefined,
-      costUsd,
-      retailPriceEgp: retail,
-      merchantBasePriceEgp: merchantBase,
-      regions: Array.isArray(p.regions) ? p.regions : null,
-      active: !!p.active,
-      raw: p.raw || null,
-    };
-  });
+      if (costUsd <= 0) {
+        if (p.offer_id === "mobile_legends_global:weekly_pass") costUsd = 1.319;
+        else if (p.offer_id === "mobile_legends_brazil:weekly_pass") costUsd = 1.21;
+        else if (p.offer_id === "mobile_legends_global:monthly_elite_pack") costUsd = 3.43;
+        else if (p.offer_id === "mobile_legends_brazil:monthly_elite_pack") costUsd = 3.25;
+        else if (p.offer_id === "mobile_legends_global:weekly_elite_pack") costUsd = 0.69;
+        else if (p.offer_id === "mobile_legends_brazil:weekly_elite_pack") costUsd = 0.65;
+        else if (p.offer_id === "mobile_legends_global:twilight_pass") costUsd = 7.5;
+        else if (p.offer_id === "mobile_legends_brazil:twilight_pass") costUsd = 7.5;
+      }
+      const retail = costUsd > 0 ? calcRetailPriceEgp(costUsd, egpRate, DEFAULT_RETAIL_MARKUP) : 0;
+      const merchantBase = costUsd > 0 ? calcMerchantBasePriceEgp(costUsd, egpRate, DEFAULT_MERCHANT_MARKUP) : 0;
+      const rawCategoryId =
+        p.raw && typeof p.raw === "object" && typeof p.raw.fazer_category_id === "string"
+          ? p.raw.fazer_category_id
+          : undefined;
+      return {
+        id: p.offer_id,
+        offerId: p.offer_id,
+        gameId: p.game_id,
+        fazerCategoryId: rawCategoryId,
+        name: p.name,
+        category: p.category || "diamonds",
+        diamonds: Number(p.diamonds || 0),
+        bonusDiamonds: Number(p.bonus_diamonds || 0),
+        currencyName: p.currency_name || undefined,
+        costUsd,
+        retailPriceEgp: retail,
+        merchantBasePriceEgp: merchantBase,
+        regions: Array.isArray(p.regions) ? p.regions : null,
+        active: !!p.active,
+        raw: p.raw || null,
+      };
+    });
 
   packages.sort((a: any, b: any) => {
     const totalA = (a.diamonds || 0) + (a.bonusDiamonds || 0);
@@ -646,14 +743,471 @@ export async function getStoreData(gameId?: string, forceRefresh = false) {
     },
   };
 
-  if (!gameId) {
+  // Never cache an empty package list (prevents masking transient DB/env errors for 10 minutes)
+  if (packages.length > 0) {
     STORE_DATA_CACHE = {
       data: payload,
-      expiresAt: Date.now() + 15 * 1000, // 15 seconds fast in-memory cache
+      expiresAt: Date.now() + STORE_FRESH_TTL_MS,
+      staleUntil: Date.now() + STORE_STALE_TTL_MS,
     };
   }
 
   return payload;
+}
+
+const PUBLIC_RAW_KEYS = new Set([
+  "fazer_category_id",
+  "fazer_offer_id",
+  "is_composite",
+  "needs_zone",
+  "game_display_name",
+  "game_image_url",
+  "game_note",
+  "popular",
+  "badge",
+  "bonus_text",
+  "is_double",
+  "is_pass",
+]);
+
+const REGION_SORT_ORDER = [
+  "global",
+  "mena",
+  "eu",
+  "my",
+  "id",
+  "br",
+  "tr",
+  "ph",
+  "sg",
+  "ru",
+  "us",
+  "bd",
+  "cis",
+  "latam",
+  "th",
+  "tw",
+  "vn",
+];
+
+function slimPublicPackage(p: any) {
+  let slimRaw: Record<string, any> | null = null;
+  if (p.raw && typeof p.raw === "object") {
+    const out: Record<string, any> = {};
+    for (const k of PUBLIC_RAW_KEYS) {
+      if (p.raw[k] !== undefined && p.raw[k] !== null && p.raw[k] !== "") {
+        out[k] = p.raw[k];
+      }
+    }
+    if (Object.keys(out).length > 0) slimRaw = out;
+  }
+  return {
+    id: p.id,
+    offerId: p.offerId,
+    gameId: p.gameId,
+    ...(p.fazerCategoryId ? { fazerCategoryId: p.fazerCategoryId } : {}),
+    name: p.name,
+    category: p.category,
+    diamonds: p.diamonds,
+    bonusDiamonds: p.bonusDiamonds,
+    ...(p.currencyName ? { currencyName: p.currencyName } : {}),
+    costUsd: p.costUsd,
+    retailPriceEgp: p.retailPriceEgp,
+    merchantBasePriceEgp: p.merchantBasePriceEgp,
+    regions: p.regions,
+    active: p.active,
+    ...(slimRaw ? { raw: slimRaw } : { raw: null }),
+  };
+}
+
+function slimPublicSettings(settings: any) {
+  return {
+    egp_rate: Number(settings?.egp_rate || DEFAULT_EGP_RATE),
+    packages_synced_at: settings?.packages_synced_at ?? null,
+    global_retail_markup_percent: settings?.global_retail_markup_percent ?? DEFAULT_RETAIL_MARKUP * 100,
+    ...(settings?.fx_rates ? { fx_rates: settings.fx_rates } : {}),
+  };
+}
+
+function mapDbPackageRow(p: any, egpRate: number) {
+  let costUsd = Number(p.cost_usd || 0);
+  const hasAdminCustom =
+    p.raw?.cost_edited_by_admin &&
+    typeof p.raw.custom_cost_usd === "number" &&
+    p.offer_id !== "mobile_legends_global:78_8_diamonds";
+  if (hasAdminCustom) {
+    costUsd = Number(p.raw.custom_cost_usd);
+  } else {
+    const rawFazerCost = Number(p.raw?.price_usd ?? p.raw?.cost_usd ?? 0);
+    if (rawFazerCost > 0) {
+      costUsd = rawFazerCost;
+    }
+  }
+  if (costUsd <= 0) {
+    if (p.offer_id === "mobile_legends_global:weekly_pass") costUsd = 1.319;
+    else if (p.offer_id === "mobile_legends_brazil:weekly_pass") costUsd = 1.21;
+    else if (p.offer_id === "mobile_legends_global:monthly_elite_pack") costUsd = 3.43;
+    else if (p.offer_id === "mobile_legends_brazil:monthly_elite_pack") costUsd = 3.25;
+    else if (p.offer_id === "mobile_legends_global:weekly_elite_pack") costUsd = 0.69;
+    else if (p.offer_id === "mobile_legends_brazil:weekly_elite_pack") costUsd = 0.65;
+    else if (p.offer_id === "mobile_legends_global:twilight_pass") costUsd = 7.5;
+    else if (p.offer_id === "mobile_legends_brazil:twilight_pass") costUsd = 7.5;
+  }
+  const retail = costUsd > 0 ? calcRetailPriceEgp(costUsd, egpRate, DEFAULT_RETAIL_MARKUP) : 0;
+  const merchantBase = costUsd > 0 ? calcMerchantBasePriceEgp(costUsd, egpRate, DEFAULT_MERCHANT_MARKUP) : 0;
+  const rawCategoryId =
+    p.raw && typeof p.raw === "object" && typeof p.raw.fazer_category_id === "string"
+      ? p.raw.fazer_category_id
+      : undefined;
+  return {
+    id: p.offer_id,
+    offerId: p.offer_id,
+    gameId: p.game_id,
+    fazerCategoryId: rawCategoryId,
+    name: p.name,
+    category: p.category || "diamonds",
+    diamonds: Number(p.diamonds || 0),
+    bonusDiamonds: Number(p.bonus_diamonds || 0),
+    currencyName: p.currency_name || undefined,
+    costUsd,
+    retailPriceEgp: retail,
+    merchantBasePriceEgp: merchantBase,
+    regions: Array.isArray(p.regions) ? p.regions : null,
+    active: !!p.active,
+    raw: p.raw || null,
+  };
+}
+
+function pickHotDeals(packages: any[]) {
+  const active = (packages || []).filter((p: any) => p.active && Number(p.retailPriceEgp || 0) > 0);
+  if (!active.length) return [];
+  const picked: any[] = [];
+  const seen = new Set<string>();
+  const addIfFound = (pred: (p: any) => boolean) => {
+    const found = active.find((p: any) => !seen.has(p.id) && pred(p));
+    if (found) {
+      seen.add(found.id);
+      picked.push(found);
+    }
+  };
+  addIfFound((p) => p.gameId === "mlbb" && String(p.offerId || "").includes("mobile_legends_global:weekly_pass"));
+  addIfFound((p) => p.gameId === "mlbb" && p.category === "weekly_pass");
+  addIfFound((p) => p.gameId === "mlbb" && (p.diamonds === 257 || p.diamonds + (p.bonusDiamonds || 0) === 257));
+  addIfFound((p) => p.gameId === "mlbb" && (p.diamonds === 86 || p.diamonds + (p.bonusDiamonds || 0) === 86));
+  addIfFound((p) => p.gameId === "pubg" && p.diamonds >= 300 && p.diamonds <= 700);
+  addIfFound((p) => p.gameId === "pubg" && p.diamonds >= 60);
+  addIfFound((p) => p.gameId === "freefire" && (p.regions?.includes("mena") ?? true) && p.diamonds >= 100);
+  addIfFound((p) => p.gameId === "hok" && p.diamonds >= 80);
+  for (const p of active) {
+    if (picked.length >= 6) break;
+    if (!seen.has(p.id) && p.diamonds >= 50) {
+      seen.add(p.id);
+      picked.push(p);
+    }
+  }
+  return picked.slice(0, 6).map(slimPublicPackage);
+}
+
+function computeRegionsForPackages(gamePackages: any[], gameId: string) {
+  const counts = new Map<string, number>();
+  for (const p of gamePackages) {
+    if (!p.active) continue;
+    const explicit = getExplicitServerRegion(p);
+    const r =
+      explicit || (Array.isArray(p.regions) && p.regions[0]) || (gameId === "freefire" ? "mena" : "global");
+    counts.set(r, (counts.get(r) || 0) + 1);
+  }
+  return Array.from(counts.entries())
+    .sort((a, b) => {
+      const ia = REGION_SORT_ORDER.indexOf(a[0]);
+      const ib = REGION_SORT_ORDER.indexOf(b[0]);
+      return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+    })
+    .map(([region, count]) => ({ region, count }));
+}
+
+function extractGameMetaFromPackages(gameId: string, gamePackages: any[], topupGames: any[] = []) {
+  const gId = gameId.trim().toLowerCase();
+  if (CORE_GAME_IDS.has(gId)) return null;
+  const fromCatalog = (topupGames || []).find((g: any) => String(g.id || "").toLowerCase() === gId);
+  const sample = gamePackages[0];
+  const rawName = typeof sample?.raw?.game_display_name === "string" ? sample.raw.game_display_name.trim() : "";
+  const rawImg = typeof sample?.raw?.game_image_url === "string" ? sample.raw.game_image_url.trim() : "";
+  const rawNote = typeof sample?.raw?.game_note === "string" ? sample.raw.game_note.trim() : "";
+  const needsZone = gamePackages.some((p: any) => Boolean(p?.raw?.needs_zone));
+  const defReg = (Array.isArray(sample?.regions) && sample.regions[0]) || "global";
+  const name = rawName ? stripRegionSuffix(rawName) : fromCatalog?.name || "";
+  if (!name && !sample && !fromCatalog) return null;
+  return {
+    id: gId,
+    categoryId: sample?.fazerCategoryId || fromCatalog?.categoryId || gId,
+    name: name || gId,
+    note: rawNote || fromCatalog?.note || null,
+    imageurl: rawImg || fromCatalog?.imageurl || null,
+    needsZone,
+    defaultRegion: defReg,
+  };
+}
+
+/**
+ * Ultra-fast helper to load a SINGLE game's active packages directly from DB
+ * when the full in-memory store cache is cold.
+ */
+async function loadSingleGameFromDb(gameId: string) {
+  const cleanGameId = gameId.trim().toLowerCase();
+  const sb = getAdminClient() as any;
+  const [{ data: settingsRow }, rows] = await Promise.all([
+    sb.from("store_settings").select("egp_rate, packages_synced_at, fx_rates").eq("id", 1).maybeSingle(),
+    fetchAllPackagesPaginated(sb, { activeOnly: true, gameId: cleanGameId }),
+  ]);
+  const egpRate = Number(settingsRow?.egp_rate || DEFAULT_EGP_RATE);
+  const packages = (rows || []).map((r: any) => mapDbPackageRow(r, egpRate));
+  packages.sort((a: any, b: any) => {
+    const totalA = (a.diamonds || 0) + (a.bonusDiamonds || 0);
+    const totalB = (b.diamonds || 0) + (b.bonusDiamonds || 0);
+    if (totalA !== totalB) return totalA - totalB;
+    return (a.costUsd || 0) - (b.costUsd || 0);
+  });
+  return {
+    packages,
+    settings: slimPublicSettings({
+      egp_rate: egpRate,
+      packages_synced_at: settingsRow?.packages_synced_at ?? null,
+      fx_rates: settingsRow?.fx_rates,
+    }),
+  };
+}
+
+/**
+ * Lightweight homepage payload: ONLY games metadata, package counts, and 6 hot deals (~5-12 KB).
+ */
+export async function getStoreGamesSummary() {
+  const full = await getStoreData(undefined, false);
+  const packageCounts: Record<string, number> = {};
+  const dynamicMetaMap = new Map<string, any>();
+
+  for (const g of full.topupGames || []) {
+    const gId = String(g.id || "").toLowerCase();
+    if (!gId || CORE_GAME_IDS.has(gId)) continue;
+    dynamicMetaMap.set(gId, {
+      id: gId,
+      categoryId: g.categoryId || gId,
+      name: g.name,
+      note: g.note || null,
+      imageurl: g.imageurl || null,
+      needsZone: false,
+      defaultRegion: "global",
+    });
+  }
+
+  for (const p of full.packages || []) {
+    if (!p.active) continue;
+    const gId = String(p.gameId || "mlbb").toLowerCase();
+    packageCounts[gId] = (packageCounts[gId] || 0) + 1;
+
+    if (!CORE_GAME_IDS.has(gId)) {
+      const existing = dynamicMetaMap.get(gId);
+      const rawName = typeof p.raw?.game_display_name === "string" ? p.raw.game_display_name.trim() : "";
+      const rawImg = typeof p.raw?.game_image_url === "string" ? p.raw.game_image_url.trim() : "";
+      const rawNote = typeof p.raw?.game_note === "string" ? p.raw.game_note.trim() : "";
+      const needsZone = Boolean(p.raw?.needs_zone);
+      const defReg = (Array.isArray(p.regions) && p.regions[0]) || "global";
+      if (!existing) {
+        dynamicMetaMap.set(gId, {
+          id: gId,
+          categoryId: p.fazerCategoryId || gId,
+          name: rawName ? stripRegionSuffix(rawName) : gId,
+          note: rawNote || null,
+          imageurl: rawImg || null,
+          needsZone,
+          defaultRegion: defReg,
+        });
+      } else {
+        if (!existing.imageurl && rawImg) existing.imageurl = rawImg;
+        if (!existing.note && rawNote) existing.note = rawNote;
+        if (needsZone) existing.needsZone = true;
+        if (existing.defaultRegion === "global" && defReg !== "global") existing.defaultRegion = defReg;
+      }
+    }
+  }
+
+  return {
+    success: true,
+    topupGames: Array.from(dynamicMetaMap.values()),
+    packageCounts,
+    hotDeals: pickHotDeals(full.packages || []),
+    settings: slimPublicSettings(full.settings),
+  };
+}
+
+/**
+ * Lightweight per-game regions endpoint (< 1 KB for multi-region games).
+ * If the game only has 1 region, returns its slim packages inline to avoid an extra round-trip!
+ */
+export async function getStoreGameRegions(gameId: string) {
+  const cleanGameId = (gameId || "").trim().toLowerCase();
+  if (!cleanGameId) {
+    return { success: false, error: "معرف اللعبة مطلوب" };
+  }
+
+  let gamePackages: any[] = [];
+  let topupGames: any[] = [];
+  let settings: any;
+
+  if (STORE_DATA_CACHE && STORE_DATA_CACHE.staleUntil > Date.now() && (STORE_DATA_CACHE.data?.packages?.length || 0) > 0) {
+    const cached = STORE_DATA_CACHE.data;
+    gamePackages = (cached.packages || []).filter(
+      (p: any) =>
+        p.active &&
+        (String(p.gameId || "mlbb").toLowerCase() === cleanGameId ||
+          (cleanGameId === "mlbb" && !p.gameId)),
+    );
+    topupGames = cached.topupGames || [];
+    settings = slimPublicSettings(cached.settings);
+    // Warm in background if stale
+    if (STORE_DATA_CACHE.expiresAt <= Date.now() && !inFlightStoreRefresh) {
+      inFlightStoreRefresh = fetchStoreDataFromDb(false)
+        .catch(() => STORE_DATA_CACHE?.data)
+        .finally(() => {
+          inFlightStoreRefresh = null;
+        });
+    }
+  } else {
+    const single = await loadSingleGameFromDb(cleanGameId);
+    gamePackages = single.packages;
+    topupGames = cachedTopupGames;
+    settings = single.settings;
+    // Trigger full cache warmup non-blocking so subsequent requests are < 1ms
+    if (!inFlightStoreRefresh) {
+      inFlightStoreRefresh = fetchStoreDataFromDb(false)
+        .catch(() => null)
+        .finally(() => {
+          inFlightStoreRefresh = null;
+        });
+    }
+  }
+
+  const regions = computeRegionsForPackages(gamePackages, cleanGameId);
+  const game = extractGameMetaFromPackages(cleanGameId, gamePackages, topupGames);
+  const isSingleRegion = regions.length === 1;
+  const singleRegionCode = isSingleRegion ? regions[0]!.region : null;
+  const singlePackages =
+    isSingleRegion && singleRegionCode
+      ? filterPackagesForServer(gamePackages, singleRegionCode, "").map(slimPublicPackage)
+      : undefined;
+
+  return {
+    success: true,
+    gameId: cleanGameId,
+    game,
+    regions,
+    totalPackages: gamePackages.length,
+    ...(singlePackages ? { region: singleRegionCode, packages: singlePackages } : {}),
+    settings,
+  };
+}
+
+/**
+ * Lightweight per-game + per-region packages endpoint (~3-20 KB).
+ */
+export async function getStoreGamePackages(gameId: string, region?: string) {
+  const cleanGameId = (gameId || "").trim().toLowerCase();
+  const cleanRegion = (region || "").trim().toLowerCase();
+  if (!cleanGameId) {
+    return { success: false, error: "معرف اللعبة مطلوب" };
+  }
+
+  let gamePackages: any[] = [];
+  let settings: any;
+
+  if (STORE_DATA_CACHE && STORE_DATA_CACHE.staleUntil > Date.now() && (STORE_DATA_CACHE.data?.packages?.length || 0) > 0) {
+    const cached = STORE_DATA_CACHE.data;
+    gamePackages = (cached.packages || []).filter(
+      (p: any) =>
+        p.active &&
+        (String(p.gameId || "mlbb").toLowerCase() === cleanGameId ||
+          (cleanGameId === "mlbb" && !p.gameId)),
+    );
+    settings = slimPublicSettings(cached.settings);
+    if (STORE_DATA_CACHE.expiresAt <= Date.now() && !inFlightStoreRefresh) {
+      inFlightStoreRefresh = fetchStoreDataFromDb(false)
+        .catch(() => STORE_DATA_CACHE?.data)
+        .finally(() => {
+          inFlightStoreRefresh = null;
+        });
+    }
+  } else {
+    const single = await loadSingleGameFromDb(cleanGameId);
+    gamePackages = single.packages;
+    settings = single.settings;
+  }
+
+  const filtered =
+    cleanRegion && cleanRegion !== "all"
+      ? filterPackagesForServer(gamePackages, cleanRegion, "")
+      : gamePackages;
+
+  return {
+    success: true,
+    gameId: cleanGameId,
+    region: cleanRegion || "all",
+    packages: filtered.map(slimPublicPackage),
+    settings,
+  };
+}
+
+/**
+ * Lightweight search endpoint for homepage QuickSearchSpotlight (max 6 slim matches).
+ */
+export async function searchStorePackages(query: string, limit = 6) {
+  const q = (query || "").trim().toLowerCase();
+  if (!q) return { success: true, packages: [] };
+  const full = await getStoreData(undefined, false);
+  const max = Math.min(20, Math.max(1, limit));
+  const matches = (full.packages || [])
+    .filter((p: any) => {
+      if (!p.active) return false;
+      const hay = `${p.name} ${p.gameId || ""} ${p.currencyName || ""} ${p.category || ""}`.toLowerCase();
+      return hay.includes(q);
+    })
+    .slice(0, max)
+    .map(slimPublicPackage);
+  return { success: true, packages: matches };
+}
+
+export async function getStoreData(gameId?: string, forceRefresh = false) {
+  const now = Date.now();
+  if (forceRefresh) {
+    STORE_DATA_CACHE = null;
+    const fresh = await fetchStoreDataFromDb(true);
+    return filterStorePayloadByGame(fresh, gameId);
+  }
+
+  // Fresh cache hit: instant < 1ms response!
+  if (STORE_DATA_CACHE && STORE_DATA_CACHE.expiresAt > now) {
+    return filterStorePayloadByGame(STORE_DATA_CACHE.data, gameId);
+  }
+
+  // Stale-while-revalidate hit: return cached data instantaneously & refresh DB in background!
+  if (STORE_DATA_CACHE && STORE_DATA_CACHE.staleUntil > now) {
+    if (!inFlightStoreRefresh) {
+      inFlightStoreRefresh = fetchStoreDataFromDb(false)
+        .catch(() => STORE_DATA_CACHE?.data)
+        .finally(() => {
+          inFlightStoreRefresh = null;
+        });
+    }
+    return filterStorePayloadByGame(STORE_DATA_CACHE.data, gameId);
+  }
+
+  // Cold cache: deduplicate concurrent requests so only 1 DB load runs
+  if (!inFlightStoreRefresh) {
+    inFlightStoreRefresh = fetchStoreDataFromDb(false).finally(() => {
+      inFlightStoreRefresh = null;
+    });
+  }
+  const payload = await inFlightStoreRefresh;
+  return filterStorePayloadByGame(payload, gameId);
 }
 
 export async function syncFazerPackagesAndBalance(opts: { token?: string | null | undefined; secret?: string | null | undefined }) {

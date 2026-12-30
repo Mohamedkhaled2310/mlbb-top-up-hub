@@ -44,8 +44,8 @@ export const STORE_GAMES: GameItem[] = [
     currencyName: "Diamonds & Passes",
     currency: "جوهرة",
     coverImage: mlbbArt,
-    bannerGradient: "linear-gradient(125deg, #c81020 0%, #8f0b17 55%, #1a0406 100%)",
-    ringColor: "#c81020",
+    bannerGradient: "linear-gradient(125deg, #0098e0 0%, #004c92 55%, #001840 100%)",
+    ringColor: "#00b8f0",
     description:
       "المتجر الرسمي المعتمد لشحن جواهر MLBB وبطاقات الويكلي وعروض الدبل x2 المزدوجة مباشرة إلى حسابك خلال ثوانٍ.",
     idLabel: "معرف اللاعب (User ID)",
@@ -66,8 +66,8 @@ export const STORE_GAMES: GameItem[] = [
     currencyName: "Unknown Cash (UC)",
     currency: "UC",
     coverImage: pubgArt,
-    bannerGradient: "linear-gradient(125deg, #b80e1d 0%, #7c0913 55%, #180305 100%)",
-    ringColor: "#c81020",
+    bannerGradient: "linear-gradient(125deg, #0084d4 0%, #003e7d 55%, #001433 100%)",
+    ringColor: "#00b8f0",
     description:
       "شحن شدات ببجي موبايل (UC) الرسمية العالمية والكورية بأفضل أسعار السوق للتجار والزبائن بالـ Character ID.",
     idLabel: "معرف اللاعب (Character ID)",
@@ -86,8 +86,8 @@ export const STORE_GAMES: GameItem[] = [
     currencyName: "Garena Diamonds",
     currency: "جوهرة",
     coverImage: freefireArt,
-    bannerGradient: "linear-gradient(125deg, #c81020 0%, #850a15 55%, #1a0406 100%)",
-    ringColor: "#c81020",
+    bannerGradient: "linear-gradient(125deg, #00a8e8 0%, #004a8c 55%, #001840 100%)",
+    ringColor: "#00b8f0",
     description:
       "شحن جواهر فري فاير بالـ Player ID فوري لحسابات الشرق الأوسط وسيرفرات أفريقيا بتخفيضات وعضويات حصرية.",
     idLabel: "معرف اللاعب (Player ID)",
@@ -106,8 +106,8 @@ export const STORE_GAMES: GameItem[] = [
     currencyName: "Tokens",
     currency: "Tokens",
     coverImage: hokArt,
-    bannerGradient: "linear-gradient(125deg, #a80d1b 0%, #700811 55%, #160305 100%)",
-    ringColor: "#c81020",
+    bannerGradient: "linear-gradient(125deg, #0078c8 0%, #00366e 55%, #00122e 100%)",
+    ringColor: "#00b8f0",
     description: "باقات شحن توكنز Honor of Kings الرسمية وبطاقات التحدي الأسبوعية بالمعرف مباشرة.",
     idLabel: "معرف اللاعب (Player ID)",
     idPlaceholder: "مثال: 987654321",
@@ -118,10 +118,10 @@ export const STORE_GAMES: GameItem[] = [
 ];
 
 const DYNAMIC_THEMES = [
-  { gradient: "linear-gradient(125deg, #c81020 0%, #8f0b17 55%, #1a0406 100%)", ring: "#c81020" },
-  { gradient: "linear-gradient(125deg, #b50e1c 0%, #7a0913 55%, #160305 100%)", ring: "#c81020" },
-  { gradient: "linear-gradient(125deg, #c81020 0%, #6e0811 55%, #140304 100%)", ring: "#c81020" },
-  { gradient: "linear-gradient(125deg, #9e0c19 0%, #660710 55%, #160305 100%)", ring: "#c81020" },
+  { gradient: "linear-gradient(125deg, #0098e0 0%, #004c92 55%, #001840 100%)", ring: "#00b8f0" },
+  { gradient: "linear-gradient(125deg, #0084d4 0%, #003e7d 55%, #001433 100%)", ring: "#00b8f0" },
+  { gradient: "linear-gradient(125deg, #00a8e8 0%, #004a8c 55%, #001840 100%)", ring: "#00b8f0" },
+  { gradient: "linear-gradient(125deg, #0078c8 0%, #00366e 55%, #00122e 100%)", ring: "#00b8f0" },
 ];
 
 function prettifyGameId(slug: string): string {

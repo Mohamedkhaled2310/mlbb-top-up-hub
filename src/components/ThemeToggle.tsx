@@ -4,7 +4,7 @@ import { Moon, Sun } from "lucide-react";
 type Theme = "light" | "dark";
 
 const STORAGE_KEY = "meto-theme";
-const THEME_COLORS: Record<Theme, string> = { light: "#f8f8f8", dark: "#111111" };
+const THEME_COLORS: Record<Theme, string> = { light: "#f6f9fc", dark: "#050d1c" };
 
 function readTheme(): Theme {
   if (typeof document === "undefined") return "light";

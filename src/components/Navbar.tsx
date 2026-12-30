@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { Store, Zap, MessageCircle, Menu, Image as ImageIcon, ChevronLeft, Wallet, User } from "lucide-react";
-import metoLogo from "../assets/meto-logo.webp";
+import { BrandLogo } from "./BrandLogo";
 import metoPoster from "../assets/meto-poster.webp";
 import { ThemeToggle } from "./ThemeToggle";
 import { DIGITAL_SERVICES } from "./ServicesHubSection";
@@ -41,7 +41,11 @@ export function Navbar() {
               <SheetContent side="right" className="w-[85vw] max-w-sm bg-card border-l border-border text-foreground p-0 flex flex-col">
                 <SheetHeader className="p-4 pe-12 border-b border-border text-right shrink-0">
                   <div className="flex items-center gap-3 pe-1">
-                    <img src={metoLogo} alt="METO" className="h-10 w-10 rounded-xl object-cover bg-white ring-1 ring-border" />
+                    <BrandLogo
+                      variant="auto"
+                      alt="METO"
+                      className="h-10 w-10 rounded-xl ring-1 ring-border"
+                    />
                     <div className="text-right">
                       <SheetTitle className="text-foreground font-black text-base">METO <span className="text-primary">STORE</span></SheetTitle>
                     </div>
@@ -129,10 +133,10 @@ export function Navbar() {
 
           {/* Centre: brand logo only */}
           <Link to="/" aria-label="METO STORE" className="group flex items-center justify-center justify-self-center">
-            <img
-              src={metoLogo}
+            <BrandLogo
+              variant="auto"
               alt="METO STORE"
-              className="h-12 w-12 sm:h-14 sm:w-14 rounded-xl object-cover bg-white ring-1 ring-border shadow-sm transition-transform group-hover:scale-105"
+              className="h-12 w-12 sm:h-14 sm:w-14 rounded-xl ring-1 ring-border shadow-sm transition-transform group-hover:scale-105"
             />
           </Link>
 

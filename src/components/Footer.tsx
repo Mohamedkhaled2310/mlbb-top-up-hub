@@ -1,5 +1,5 @@
 import { CreditCard, Globe2, Headphones, ShieldCheck, Sparkles } from "lucide-react";
-import metoLogo from "../assets/meto-logo.webp";
+import { BrandLogo } from "./BrandLogo";
 
 type FooterProps = {
   className?: string;
@@ -36,10 +36,10 @@ export function Footer({ className = "" }: FooterProps) {
           {/* Brand Column */}
           <div className="space-y-3 col-span-2 lg:col-span-1">
             <div className="flex items-center gap-3">
-              <img
-                src={metoLogo}
+              <BrandLogo
+                variant="auto"
                 alt="METO STORE"
-                className="h-11 w-11 rounded-xl object-contain bg-white ring-1 ring-border shadow-sm shrink-0"
+                className="h-11 w-11 rounded-xl ring-1 ring-border shadow-sm shrink-0"
               />
               <div>
                 <h2 className="font-black text-foreground text-base sm:text-lg tracking-wide">METO STORE</h2>

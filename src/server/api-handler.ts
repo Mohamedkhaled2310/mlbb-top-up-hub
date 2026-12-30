@@ -31,10 +31,14 @@ import {
   getOrderStatus,
   getPublicAuthConfig,
   getStoreData,
+  getStoreGamePackages,
+  getStoreGameRegions,
+  getStoreGamesSummary,
   loginWithPasswordServer,
   persistFazerAccountBalance,
   refreshSessionServer,
   requireAdmin,
+  searchStorePackages,
   submitCustomerOrder,
   syncFazerPackagesAndBalance,
   syncOrderWithFazer,
@@ -209,6 +213,60 @@ export async function handleApiRoute(request: Request): Promise<Response | null>
     }
   }
 
+  // Lightweight per-page store endpoints (games only, game regions only, game+region packages only, live search)
+  if (path === "/api/store/games" && request.method === "GET") {
+    try {
+      const data = await getStoreGamesSummary();
+      const response = json(data);
+      response.headers.set("Cache-Control", "public, max-age=30, s-maxage=60, stale-while-revalidate=300");
+      return response;
+    } catch (e: any) {
+      return json({ success: false, error: e?.message || "Failed to load games" }, 500);
+    }
+  }
+
+  if (path === "/api/store/regions" && request.method === "GET") {
+    try {
+      const gameId = url.searchParams.get("gameId") || url.searchParams.get("game_id") || "";
+      const data = await getStoreGameRegions(gameId);
+      const response = json(data, data.success ? 200 : 400);
+      if (data.success) {
+        response.headers.set("Cache-Control", "public, max-age=30, s-maxage=60, stale-while-revalidate=300");
+      }
+      return response;
+    } catch (e: any) {
+      return json({ success: false, error: e?.message || "Failed to load game regions" }, 500);
+    }
+  }
+
+  if (path === "/api/store/packages" && request.method === "GET") {
+    try {
+      const gameId = url.searchParams.get("gameId") || url.searchParams.get("game_id") || "";
+      const region = url.searchParams.get("region") || undefined;
+      const data = await getStoreGamePackages(gameId, region);
+      const response = json(data, data.success ? 200 : 400);
+      if (data.success) {
+        response.headers.set("Cache-Control", "public, max-age=30, s-maxage=60, stale-while-revalidate=300");
+      }
+      return response;
+    } catch (e: any) {
+      return json({ success: false, error: e?.message || "Failed to load packages" }, 500);
+    }
+  }
+
+  if (path === "/api/store/search" && request.method === "GET") {
+    try {
+      const q = url.searchParams.get("q") || "";
+      const limit = Number(url.searchParams.get("limit") || 6);
+      const data = await searchStorePackages(q, Number.isFinite(limit) ? limit : 6);
+      const response = json(data);
+      response.headers.set("Cache-Control", "public, max-age=15, s-maxage=30, stale-while-revalidate=120");
+      return response;
+    } catch (e: any) {
+      return json({ success: false, error: e?.message || "Search failed" }, 500);
+    }
+  }
+
   // Public store data (packages from Fazer cache + egp rate) with no-store to guarantee live prices for all users
   if (path === "/api/store" && request.method === "GET") {
     try {
@@ -219,7 +277,7 @@ export async function handleApiRoute(request: Request): Promise<Response | null>
       if (forceRefresh) {
         response.headers.set("Cache-Control", "no-cache, no-store, must-revalidate");
       } else {
-        response.headers.set("Cache-Control", "public, s-maxage=10, stale-while-revalidate=30");
+        response.headers.set("Cache-Control", "public, max-age=15, s-maxage=60, stale-while-revalidate=300");
       }
       return response;
     } catch (e: any) {

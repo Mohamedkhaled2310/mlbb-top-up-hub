@@ -83,7 +83,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { name: "theme-color", content: "#f8f8f8" },
+      { name: "theme-color", content: "#f6f9fc" },
       { name: "color-scheme", content: "light dark" },
       { title: "METO STORE | متجر شحن الألعاب" },
       {
@@ -126,7 +126,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
  * Applies the saved theme before first paint so there is no light/dark flash.
  * Light is the default; "dark" is stored by the ThemeToggle.
  */
-const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem("meto-theme");if(t==="dark"){document.documentElement.classList.add("dark");var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content","#111111");}}catch(e){}})();`;
+const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem("meto-theme");if(t==="dark"){document.documentElement.classList.add("dark");var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content","#050d1c");}}catch(e){}})();`;
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
@@ -136,7 +136,7 @@ function RootShell({ children }: { children: ReactNode }) {
         <HeadContent />
       </head>
       <body
-        className="min-h-full min-h-dvh flex flex-col bg-background text-foreground antialiased selection:bg-rose-500/25 selection:text-rose-900 dark:selection:text-rose-100"
+        className="min-h-full min-h-dvh flex flex-col bg-background text-foreground antialiased selection:bg-primary/25 selection:text-foreground"
         suppressHydrationWarning
       >
         {children}

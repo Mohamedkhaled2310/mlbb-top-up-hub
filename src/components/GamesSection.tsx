@@ -22,7 +22,7 @@ export function GamesSection({
   getGameHref,
   games = STORE_GAMES,
   hideHeader = false,
-  pageSize = 12,
+  pageSize = 24,
 }: GamesSectionProps) {
   const [visibleCount, setVisibleCount] = useState(pageSize);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
@@ -41,7 +41,7 @@ export function GamesSection({
           setVisibleCount((prev) => Math.min(games.length, prev + pageSize));
         }
       },
-      { rootMargin: "320px 0px" },
+      { rootMargin: "600px 0px" },
     );
 
     observer.observe(el);
@@ -77,7 +77,7 @@ export function GamesSection({
           const href = getGameHref?.(game.id);
 
           const cardStyle: React.CSSProperties = {
-            animationDelay: `${(idx % pageSize) * 40}ms`,
+            animationDelay: `${Math.min((idx % pageSize) * 15, 120)}ms`,
             ...(isSelected
               ? {
                   boxShadow: `0 0 0 2px var(--background), 0 0 0 4px ${game.ringColor}, 0 18px 40px -18px ${game.ringColor}`,

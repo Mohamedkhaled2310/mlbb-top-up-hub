@@ -40,7 +40,7 @@ import { ServicesHubSection } from "../components/ServicesHubSection";
 import { ScrollReveal } from "../components/ScrollReveal";
 import { StarlightGiftsSection } from "../components/StarlightGiftsSection";
 import { MerchantBottomNav } from "../components/MerchantBottomNav";
-import { getFreshAuthToken, loadStoredAuth, supabase, useStore } from "../lib/store/useStore";
+import { getFreshAuthToken, hydrateStoreCache, loadStoredAuth, supabase, useStore } from "../lib/store/useStore";
 import { calcConvertedPrice, calcMerchantUnitPriceEgp, convertEgpToCurrency, formatDecimals3, round3 } from "../lib/pricing";
 import { filterPackagesForServer, getExplicitServerRegion, getGameServers, getServerLabel } from "../lib/regions";
 import { buildAllGames, resolveGameItem } from "../lib/games";
@@ -162,8 +162,9 @@ function MerchantPage() {
     [store],
   );
 
-  // Restore stored session and load packages safely on mount
+  // Restore stored session and hydrate cached packages instantly on mount
   useEffect(() => {
+    hydrateStoreCache();
     loadStore();
     (async () => {
       const freshToken = await getFreshAuthToken();

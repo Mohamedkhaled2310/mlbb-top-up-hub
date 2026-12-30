@@ -1,5 +1,6 @@
 import { calcMerchantBasePriceEgp, calcMerchantUnitPriceEgp, calcRetailPriceEgp, DEFAULT_EGP_RATE, DEFAULT_MERCHANT_MARKUP, DEFAULT_RETAIL_MARKUP, round3 } from "../lib/pricing";
 import { getAdminClient, requireUser } from "./store.service";
+import { translateUpstreamErrorToArabic } from "./fazercards.service";
 
 function getFazerBaseUrl(): string {
   return (process.env["FAZER_API_BASE_URL"] || "https://api.fzr.cards/api/v2").replace(/\/+$/, "");
@@ -50,10 +51,13 @@ async function fazerFetchJson(
     };
   }
   const url = `${getFazerBaseUrl()}${path.startsWith("/") ? path : `/${path}`}`;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 12000);
   try {
     const reqInit: RequestInit = {
       method: init.method || "GET",
       headers: headers(init.extraHeaders),
+      signal: controller.signal,
     };
     if (init.body !== undefined) {
       reqInit.body = JSON.stringify(init.body);
@@ -67,7 +71,12 @@ async function fazerFetchJson(
         (res.status === 403
           ? "هذه الخدمة غير مفعّلة حالياً في خطة حساب FazerCards الخاص بك"
           : `FazerCards API error (${res.status})`);
-      return { ok: false, status: res.status, data, error: String(msg) };
+      return {
+        ok: false,
+        status: res.status,
+        data,
+        error: translateUpstreamErrorToArabic(String(msg), `تعذر تنفيذ العملية (${res.status})`),
+      };
     }
     return { ok: true, status: res.status, data };
   } catch (err: unknown) {
@@ -77,6 +86,8 @@ async function fazerFetchJson(
       data: null,
       error: err instanceof Error ? err.message : "تعذر الاتصال بخادم FazerCards",
     };
+  } finally {
+    clearTimeout(timer);
   }
 }
 

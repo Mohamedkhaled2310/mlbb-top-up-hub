@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   ArrowDown,
@@ -31,10 +31,14 @@ import genericGems from "../../assets/icons/generic-gems.webp";
 import { findCachedPlayer, saveRecentAccount } from "../../lib/recent-players";
 import { useStore } from "../../lib/store/useStore";
 import { calcMerchantUnitPriceEgp, formatDecimals3, round3 } from "../../lib/pricing";
-import { filterPackagesForServer, getExplicitServerRegion, getServerLabel } from "../../lib/regions";
+import { filterPackagesForServer, getServerLabel } from "../../lib/regions";
 import { getGameById, resolveGameItem } from "../../lib/games";
 import type { TopUpPackage } from "../../types/store";
-import { getStoreApi, validatePlayerApi } from "../../lib/api-client";
+import {
+  getStoreGamePackagesApi,
+  getStoreGameRegionsApi,
+  validatePlayerApi,
+} from "../../lib/api-client";
 import { Button } from "../../components/ui/button";
 import { toast } from "../../hooks/use-toast";
 
@@ -60,9 +64,7 @@ function GamePackagesPage() {
 
   const {
     packages,
-    setPackages,
     topupGames,
-    setTopupGames,
     settings,
     setSettings,
     player,
@@ -76,9 +78,20 @@ function GamePackagesPage() {
     merchant,
   } = useStore();
 
-  const activeGame = useMemo(() => resolveGameItem(gameId, packages, topupGames), [gameId, packages, topupGames]);
+  const [gameMeta, setGameMeta] = useState<any | null>(null);
+  const [regionsData, setRegionsData] = useState<Array<[string, number]>>([]);
+  const [regionPackages, setRegionPackages] = useState<TopUpPackage[]>([]);
+  const [totalGamePackages, setTotalGamePackages] = useState(0);
+  const [loadingRegions, setLoadingRegions] = useState(true);
+  const [loadingPkgs, setLoadingPkgs] = useState(false);
+  const regionPkgCacheRef = useRef<Map<string, TopUpPackage[]>>(new Map());
 
-  const selectedGameId = activeGame?.id || "mlbb";
+  const activeGame = useMemo(() => {
+    const mergedTopup = gameMeta ? [...topupGames.filter((g) => g.id !== gameMeta.id), gameMeta] : topupGames;
+    return resolveGameItem(gameId, packages, mergedTopup);
+  }, [gameId, packages, topupGames, gameMeta]);
+
+  const selectedGameId = activeGame?.id || (gameId || "mlbb").toLowerCase();
   const [cartBump, setCartBump] = useState(false);
   const [selectedPkgRegion, setSelectedPkgRegion] = useState(activeGame?.defaultRegion || "global");
   const [regionPicked, setRegionPicked] = useState(false);
@@ -86,7 +99,6 @@ function GamePackagesPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [checkoutOpen, setCheckoutOpen] = useState(false);
-  const [loadingPkgs, setLoadingPkgs] = useState(packages.length === 0);
   const [detectingRegion, setDetectingRegion] = useState(false);
   const [detectedPlayer, setDetectedPlayer] = useState<string | null>(null);
   const [rawDetectedRegion, setRawDetectedRegion] = useState<string | null>(null);
@@ -102,8 +114,12 @@ function GamePackagesPage() {
     window.scrollTo(0, 0);
     setSearchQuery("");
     setRegionPicked(false);
+    setRegionsData([]);
+    setRegionPackages([]);
+    setTotalGamePackages(0);
+    setGameMeta(null);
     setSelectedPkgRegion(activeGame?.defaultRegion || "global");
-  }, [gameId, activeGame?.defaultRegion]);
+  }, [gameId]);
 
   // Smooth scroll listener throttled with requestAnimationFrame
   useEffect(() => {
@@ -125,40 +141,79 @@ function GamePackagesPage() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  const loadStore = useCallback(
-    async (silent = false) => {
-      if (!silent) setLoadingPkgs(true);
+  // Step 1: Load ONLY this game's regions (< 1 KB). For 1-region games, server sends packages inline!
+  const loadGameRegions = useCallback(async () => {
+    const cleanId = (gameId || "").trim().toLowerCase();
+    if (!cleanId) return;
+    setLoadingRegions(true);
+    try {
+      const data = await getStoreGameRegionsApi(cleanId);
+      if (!data?.success) return;
+      if (data.settings) setSettings(data.settings);
+      if (data.game) setGameMeta(data.game);
+      if (typeof data.totalPackages === "number") setTotalGamePackages(data.totalPackages);
+      const list: Array<[string, number]> = Array.isArray(data.regions)
+        ? data.regions.map((r: any) => [String(r.region), Number(r.count || 0)])
+        : [];
+      setRegionsData(list);
+
+      // Single-region game: packages came inline in the same tiny response — render immediately!
+      if (list.length === 1 && Array.isArray(data.packages)) {
+        const singleReg = list[0]![0];
+        regionPkgCacheRef.current.set(`${cleanId}:${singleReg}`, data.packages);
+        setSelectedPkgRegion(singleReg);
+        setRegionPackages(data.packages);
+        setRegionPicked(true);
+      } else if (list.length === 0 && Array.isArray(data.packages)) {
+        setRegionPackages(data.packages);
+      }
+    } catch {
+      // Ignore transient network hiccup
+    } finally {
+      setLoadingRegions(false);
+    }
+  }, [gameId, setSettings]);
+
+  // Step 2: Load ONLY the selected region's packages (~3-20 KB), with instant 0ms memory cache!
+  const loadRegionPackages = useCallback(
+    async (reg: string, force = false) => {
+      const cleanId = (gameId || "").trim().toLowerCase();
+      const cleanReg = (reg || "global").trim().toLowerCase();
+      if (!cleanId) return;
+      const cacheKey = `${cleanId}:${cleanReg}`;
+      if (!force && regionPkgCacheRef.current.has(cacheKey)) {
+        setRegionPackages(regionPkgCacheRef.current.get(cacheKey)!);
+        setLoadingPkgs(false);
+        return;
+      }
+      setLoadingPkgs(true);
+      setRegionPackages([]);
       try {
-        const data = await getStoreApi();
-        if (data?.packages) setPackages(data.packages);
-        if (Array.isArray(data?.topupGames)) setTopupGames(data.topupGames);
+        const data = await getStoreGamePackagesApi(cleanId, cleanReg);
+        if (data?.success && Array.isArray(data.packages)) {
+          regionPkgCacheRef.current.set(cacheKey, data.packages);
+          setRegionPackages(data.packages);
+        }
         if (data?.settings) setSettings(data.settings);
       } catch {
-        // Ignore transient network hiccups during background refresh
+        // Ignore transient network hiccup
       } finally {
-        if (!silent) setLoadingPkgs(false);
+        setLoadingPkgs(false);
       }
     },
-    [setPackages, setTopupGames, setSettings],
+    [gameId, setSettings],
   );
 
-  // Initial load + automatic periodic & focus refresh
   useEffect(() => {
-    const hasPackagesAlready = useStore.getState().packages.length > 0;
-    loadStore(hasPackagesAlready);
-    const interval = setInterval(() => loadStore(true), 30000);
-    const onFocus = () => loadStore(true);
-    const onVisibility = () => {
-      if (document.visibilityState === "visible") loadStore(true);
-    };
-    window.addEventListener("focus", onFocus);
-    document.addEventListener("visibilitychange", onVisibility);
-    return () => {
-      clearInterval(interval);
-      window.removeEventListener("focus", onFocus);
-      document.removeEventListener("visibilitychange", onVisibility);
-    };
-  }, [loadStore]);
+    void loadGameRegions();
+  }, [loadGameRegions]);
+
+  // Fetch packages only when a region is actually picked (or auto-picked for single-region games)
+  useEffect(() => {
+    if (!regionPicked) return;
+    if (regionsData.length <= 1 && regionPackages.length > 0) return;
+    void loadRegionPackages(selectedPkgRegion);
+  }, [regionPicked, selectedPkgRegion, regionsData.length, loadRegionPackages]);
 
   useEffect(() => {
     setRegionLocked(false);
@@ -268,53 +323,11 @@ function GamePackagesPage() {
 
     const t = setTimeout(() => {
       detectRegion(true);
-    }, 1500);
+    }, 700);
     return () => clearTimeout(t);
   }, [player.id, player.zoneId, selectedGameId, activeGame?.needsZone]);
 
-  const gamePackages = useMemo(
-    () =>
-      packages.filter(
-        (p) =>
-          p.active &&
-          (p.gameId === selectedGameId || (selectedGameId === "mlbb" && (!p.gameId || p.gameId === "mlbb"))),
-      ),
-    [packages, selectedGameId],
-  );
-
-  const availableRegions = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const p of gamePackages) {
-      const explicit = getExplicitServerRegion(p);
-      const r =
-        explicit || (Array.isArray(p.regions) && p.regions[0]) || (selectedGameId === "freefire" ? "mena" : "global");
-      counts.set(r, (counts.get(r) || 0) + 1);
-    }
-    const order = [
-      "global",
-      "mena",
-      "eu",
-      "my",
-      "id",
-      "br",
-      "tr",
-      "ph",
-      "sg",
-      "ru",
-      "us",
-      "bd",
-      "cis",
-      "latam",
-      "th",
-      "tw",
-      "vn",
-    ];
-    return Array.from(counts.entries()).sort((a, b) => {
-      const ia = order.indexOf(a[0]);
-      const ib = order.indexOf(b[0]);
-      return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
-    });
-  }, [gamePackages, selectedGameId]);
+  const availableRegions = regionsData;
 
   const effectivePkgRegion = useMemo(() => {
     if (!availableRegions.length) return "all";
@@ -322,9 +335,11 @@ function GamePackagesPage() {
     return availableRegions[0]![0];
   }, [availableRegions, selectedPkgRegion]);
 
+  const gamePackages = regionPackages;
+
   const filteredPackages = useMemo(
-    () => filterPackagesForServer(gamePackages, effectivePkgRegion, searchQuery),
-    [gamePackages, effectivePkgRegion, searchQuery],
+    () => filterPackagesForServer(regionPackages, effectivePkgRegion, searchQuery),
+    [regionPackages, effectivePkgRegion, searchQuery],
   );
 
   const merchantMargin = Number(merchant?.margin_percent || 0);
@@ -347,7 +362,7 @@ function GamePackagesPage() {
   };
 
   if (!activeGame) {
-    if (loadingPkgs) {
+    if (loadingRegions || loadingPkgs) {
       return (
         <div className="min-h-screen min-h-dvh bg-background text-foreground flex flex-col font-sans flex-1">
           <Navbar />
@@ -445,7 +460,11 @@ function GamePackagesPage() {
           </nav>
         </div>
 
-        {availableRegions.length > 1 && !regionPicked ? (
+        {loadingRegions && availableRegions.length === 0 ? (
+          <section className="space-y-4">
+            <PackageCardSkeleton count={4} viewMode="grid" />
+          </section>
+        ) : availableRegions.length > 1 && !regionPicked ? (
           <section id="region-selector-section" className="space-y-4 animate-meto-card">
             <div className="flex items-end justify-between gap-3">
               <div>
@@ -552,9 +571,9 @@ function GamePackagesPage() {
                 <span className="inline-flex items-center gap-1 rounded-full bg-black/25 backdrop-blur-md border border-white/20 px-2.5 py-0.5 text-[10px] sm:text-xs font-semibold text-white/95">
                   {activeGame.publisher}
                 </span>
-                {gamePackages.length > 0 && (
+                {totalGamePackages > 0 && (
                   <span className="inline-flex items-center gap-1 rounded-full bg-white/15 backdrop-blur-md border border-white/25 px-2.5 py-0.5 text-[10px] sm:text-xs font-bold text-white font-mono">
-                    {gamePackages.length} باقة متاحة
+                    {totalGamePackages} باقة متاحة
                   </span>
                 )}
               </div>
@@ -823,7 +842,7 @@ function GamePackagesPage() {
             </div>
           </div>
 
-          {loadingPkgs && filteredPackages.length === 0 ? (
+          {loadingPkgs ? (
             <PackageCardSkeleton count={8} viewMode={viewMode} />
           ) : viewMode === "list" ? (
             <div className="space-y-2">
@@ -988,7 +1007,7 @@ function GamePackagesPage() {
         onUpdateQty={updateCartQty}
         onRemove={removeFromCart}
         onClear={clearCart}
-        onOrderSuccess={() => loadStore(true)}
+        onOrderSuccess={() => loadRegionPackages(effectivePkgRegion, true)}
       />
     </div>
   );

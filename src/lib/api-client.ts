@@ -91,12 +91,87 @@ export async function refreshSessionApi(refreshToken: string): Promise<any> {
   return await res.json();
 }
 
+const inFlightStoreRequests = new Map<string, Promise<any>>();
+
 export async function getStoreApi(gameId?: string, refresh?: boolean): Promise<any> {
   const params = new URLSearchParams();
   if (gameId) params.set("gameId", gameId);
   if (refresh) params.set("refresh", "1");
   const qs = params.toString() ? `?${params.toString()}` : "";
-  const res = await fetch(`/api/store${qs}`, { method: "GET", cache: "no-store" });
+  const reqKey = `/api/store${qs}`;
+
+  if (!refresh) {
+    const existing = inFlightStoreRequests.get(reqKey);
+    if (existing) return existing;
+  }
+
+  const p = fetch(reqKey, {
+    method: "GET",
+    cache: refresh ? "no-store" : "default",
+  })
+    .then((res) => res.json())
+    .finally(() => {
+      if (inFlightStoreRequests.get(reqKey) === p) {
+        inFlightStoreRequests.delete(reqKey);
+      }
+    });
+
+  if (!refresh) {
+    inFlightStoreRequests.set(reqKey, p);
+  }
+  return p;
+}
+
+/** Lightweight homepage loader: ONLY games metadata, package counts, and 6 hot deals (~5-12 KB). */
+export async function getStoreGamesApi(): Promise<any> {
+  const reqKey = "/api/store/games";
+  const existing = inFlightStoreRequests.get(reqKey);
+  if (existing) return existing;
+  const p = fetch(reqKey, { method: "GET", cache: "default" })
+    .then((res) => res.json())
+    .finally(() => {
+      if (inFlightStoreRequests.get(reqKey) === p) inFlightStoreRequests.delete(reqKey);
+    });
+  inFlightStoreRequests.set(reqKey, p);
+  return p;
+}
+
+/** Lightweight game-regions loader (< 1 KB for multi-region games; includes packages inline for 1-region games). */
+export async function getStoreGameRegionsApi(gameId: string): Promise<any> {
+  const reqKey = `/api/store/regions?gameId=${encodeURIComponent(gameId)}`;
+  const existing = inFlightStoreRequests.get(reqKey);
+  if (existing) return existing;
+  const p = fetch(reqKey, { method: "GET", cache: "default" })
+    .then((res) => res.json())
+    .finally(() => {
+      if (inFlightStoreRequests.get(reqKey) === p) inFlightStoreRequests.delete(reqKey);
+    });
+  inFlightStoreRequests.set(reqKey, p);
+  return p;
+}
+
+/** Lightweight game+region packages loader (~3-20 KB). */
+export async function getStoreGamePackagesApi(gameId: string, region?: string): Promise<any> {
+  const sp = new URLSearchParams({ gameId });
+  if (region) sp.set("region", region);
+  const reqKey = `/api/store/packages?${sp.toString()}`;
+  const existing = inFlightStoreRequests.get(reqKey);
+  if (existing) return existing;
+  const p = fetch(reqKey, { method: "GET", cache: "default" })
+    .then((res) => res.json())
+    .finally(() => {
+      if (inFlightStoreRequests.get(reqKey) === p) inFlightStoreRequests.delete(reqKey);
+    });
+  inFlightStoreRequests.set(reqKey, p);
+  return p;
+}
+
+/** Lightweight search endpoint returning max 6 matching packages. */
+export async function searchStorePackagesApi(q: string, limit = 6, signal?: AbortSignal): Promise<any> {
+  const sp = new URLSearchParams({ q, limit: String(limit) });
+  const init: RequestInit = { method: "GET", cache: "default" };
+  if (signal) init.signal = signal;
+  const res = await fetch(`/api/store/search?${sp.toString()}`, init);
   return await res.json();
 }
 

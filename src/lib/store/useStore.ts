@@ -39,6 +39,105 @@ const supabaseAnon =
 export const supabase = supabaseUrl && supabaseAnon ? createClient<Database>(supabaseUrl, supabaseAnon) : null;
 
 const AUTH_STORAGE_KEY = "meto_auth_session_v1";
+const STORE_CACHE_KEY = "meto_store_cache_v1";
+const GAMES_CACHE_KEY = "meto_games_cache_v1";
+const STORE_CACHE_TTL_MS = 30 * 60 * 1000; // 30 minutes client-side instant cache
+
+export interface GamesSummaryCache {
+  topupGames: TopupCatalogGame[];
+  packageCounts: Record<string, number>;
+  hotDeals: TopUpPackage[];
+  settings?: Partial<Settings>;
+}
+
+let storeCacheHydrated = false;
+let cacheWriteTimer: ReturnType<typeof setTimeout> | null = null;
+
+/** Saves the ultra-lightweight homepage summary (~5-12 KB) to localStorage for 0ms return visits. */
+export function saveGamesSummaryCache(summary: GamesSummaryCache): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(
+      GAMES_CACHE_KEY,
+      JSON.stringify({ savedAt: Date.now(), ...summary }),
+    );
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+/** Reads the ultra-lightweight homepage summary from localStorage (never during SSR). */
+export function loadGamesSummaryCache(): GamesSummaryCache | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(GAMES_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as GamesSummaryCache & { savedAt?: number };
+    if (!parsed?.savedAt || Date.now() - parsed.savedAt > STORE_CACHE_TTL_MS) return null;
+    return {
+      topupGames: Array.isArray(parsed.topupGames) ? parsed.topupGames : [],
+      packageCounts: parsed.packageCounts && typeof parsed.packageCounts === "object" ? parsed.packageCounts : {},
+      hotDeals: Array.isArray(parsed.hotDeals) ? parsed.hotDeals : [],
+      ...(parsed.settings ? { settings: parsed.settings } : {}),
+    };
+  } catch {
+    return null;
+  }
+}
+
+function saveStoreCacheDebounced() {
+  if (typeof window === "undefined") return;
+  if (cacheWriteTimer) clearTimeout(cacheWriteTimer);
+  cacheWriteTimer = setTimeout(() => {
+    try {
+      const s = state;
+      if (!s.packages.length && !s.topupGames.length) return;
+      const payload = {
+        savedAt: Date.now(),
+        packages: s.packages,
+        topupGames: s.topupGames,
+        settings: s.settings,
+      };
+      window.localStorage.setItem(STORE_CACHE_KEY, JSON.stringify(payload));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, 150);
+}
+
+/**
+ * Hydrates cached packages, games, and settings from localStorage on client mount
+ * (never during SSR) so returning visitors see ALL games instantaneously (0ms).
+ */
+export function hydrateStoreCache(): boolean {
+  if (typeof window === "undefined" || storeCacheHydrated) return false;
+  storeCacheHydrated = true;
+  if (state.packages.length > 0) return true;
+  try {
+    const raw = window.localStorage.getItem(STORE_CACHE_KEY);
+    if (!raw) return false;
+    const parsed = JSON.parse(raw) as {
+      savedAt?: number;
+      packages?: TopUpPackage[];
+      topupGames?: TopupCatalogGame[];
+      settings?: Partial<Settings>;
+    };
+    if (!parsed?.savedAt || Date.now() - parsed.savedAt > STORE_CACHE_TTL_MS) return false;
+    const patch: Partial<StoreState> = {};
+    if (Array.isArray(parsed.packages) && parsed.packages.length > 0) patch.packages = parsed.packages;
+    if (Array.isArray(parsed.topupGames) && parsed.topupGames.length > 0) patch.topupGames = parsed.topupGames;
+    if (parsed.settings && typeof parsed.settings === "object") {
+      patch.settings = { ...state.settings, ...parsed.settings };
+    }
+    if (Object.keys(patch).length > 0) {
+      setState(patch);
+      return true;
+    }
+  } catch {
+    // Ignore corrupted cache
+  }
+  return false;
+}
 
 export type Settings = {
   egp_rate: number;
@@ -170,10 +269,19 @@ state = {
   merchant: (initialAuth?.merchant as any) || null,
   profile: (initialAuth?.profile as any) || null,
   customerBalanceEgp: Number((initialAuth as any)?.customerBalanceEgp || 0),
-  setPackages: (packages) => setState({ packages }),
-  setTopupGames: (topupGames) => setState({ topupGames }),
+  setPackages: (packages) => {
+    setState({ packages });
+    saveStoreCacheDebounced();
+  },
+  setTopupGames: (topupGames) => {
+    setState({ topupGames });
+    saveStoreCacheDebounced();
+  },
   setCustomerBalanceEgp: (customerBalanceEgp) => setState({ customerBalanceEgp }),
-  setSettings: (s) => setState({ settings: { ...getState().settings, ...s } }),
+  setSettings: (s) => {
+    setState({ settings: { ...getState().settings, ...s } });
+    saveStoreCacheDebounced();
+  },
   setPlayer: (player) => setState({ player }),
   addToCart: (pkg) =>
     setState((st) => {
