@@ -66,7 +66,7 @@ function CustomerStorePage() {
     merchant,
   } = useStore();
 
-  const [packageCounts, setPackageCounts] = useState<Record<string, number>>({});
+  const [loadingGames, setLoadingGames] = useState(true);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0);
   const [showScrollTop, setShowScrollTop] = useState(false);
@@ -99,35 +99,34 @@ function CustomerStorePage() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  // Lightweight homepage load: fetches ALL top-up games + package counts (~5-20 KB)
+  // Ultra-lightweight homepage load: fetches ALL top-up games metadata ONLY (zero package loading!)
   const loadGamesSummary = useCallback(async () => {
     try {
       const data = await getStoreGamesApi();
       if (!data?.success) return;
       const nextGames = Array.isArray(data.topupGames) ? data.topupGames : [];
-      const nextCounts = data.packageCounts && typeof data.packageCounts === "object" ? data.packageCounts : {};
       setTopupGames(nextGames);
-      setPackageCounts(nextCounts);
       if (data.settings) setSettings(data.settings);
-      if (nextGames.length > 0 || Object.keys(nextCounts).length > 0) {
+      if (nextGames.length > 0) {
         saveGamesSummaryCache({
           topupGames: nextGames,
-          packageCounts: nextCounts,
           ...(data.settings ? { settings: data.settings } : {}),
         });
       }
     } catch {
       // Ignore transient network hiccups during background refresh
+    } finally {
+      setLoadingGames(false);
     }
   }, [setTopupGames, setSettings]);
 
-  // Hydrate tiny cached games summary instantly (0ms), then refresh silently
+  // Hydrate cached games list immediately if available; otherwise keep full loading skeleton until ALL games arrive
   useEffect(() => {
     const cached = loadGamesSummaryCache();
-    if (cached) {
-      if (cached.topupGames.length) setTopupGames(cached.topupGames);
-      if (Object.keys(cached.packageCounts).length) setPackageCounts(cached.packageCounts);
+    if (cached && cached.topupGames.length > 0) {
+      setTopupGames(cached.topupGames);
       if (cached.settings) setSettings(cached.settings);
+      setLoadingGames(false);
     }
     let lastFetchAt = Date.now();
     loadGamesSummary();
@@ -268,15 +267,31 @@ function CustomerStorePage() {
           cart.length > 0 ? "pb-24 sm:pb-28" : "pb-10 sm:pb-14"
         }`}
       >
-        <ScrollReveal>
-          <GamesSection
-            games={allGames}
-            onSelectGame={handleGameSelect}
-            getGameHref={(id) => `/games/${id}`}
-            packageCounts={packageCounts}
-            hideHeader
-          />
-        </ScrollReveal>
+        {loadingGames ? (
+          <section aria-label="جاري تحميل الألعاب" className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            {Array.from({ length: 12 }).map((_, i) => (
+              <div
+                key={i}
+                className="flex flex-col overflow-hidden rounded-2xl border border-border bg-card animate-pulse"
+              >
+                <div className="aspect-[16/11] w-full bg-muted" />
+                <div className="px-3 py-2.5 space-y-1.5">
+                  <div className="h-3.5 w-2/3 rounded bg-muted" />
+                  <div className="h-2.5 w-1/2 rounded bg-muted/70" />
+                </div>
+              </div>
+            ))}
+          </section>
+        ) : (
+          <ScrollReveal>
+            <GamesSection
+              games={allGames}
+              onSelectGame={handleGameSelect}
+              getGameHref={(id) => `/games/${id}`}
+              hideHeader
+            />
+          </ScrollReveal>
+        )}
       </main>
 
       <FloatingWhatsAppButton liftForCart={cart.length > 0} />

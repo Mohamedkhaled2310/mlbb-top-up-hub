@@ -997,6 +997,89 @@ export class FazerCardsService {
   }
 
   /**
+   * Fetches live offers for a SINGLE game only (used as instant fallback when DB doesn't
+   * yet have packages synced for a dynamic /api/v2/topups game).
+   */
+  static async fetchOffersForGame(gameId: string): Promise<FazerCatalogProduct[]> {
+    const apiKey = this.getApiKey();
+    const targetGame = this.normalizeGameId(gameId, "");
+    if (!apiKey || !targetGame) return [];
+
+    const baseUrl = getFazerBaseUrl();
+    const targetMap = new Map<
+      string,
+      { categoryId: string; gameHint: string; categoryName?: string; imageurl?: string | null; note?: string | null }
+    >();
+
+    for (const t of KNOWN_GAME_TARGETS) {
+      if (t.gameHint === targetGame) {
+        targetMap.set(t.categoryId, t);
+      }
+    }
+
+    try {
+      const discovered = await this.discoverAllTopupCategories(false);
+      if (discovered.ok && discovered.categories.length) {
+        for (const cat of discovered.categories) {
+          const gId = (cat.game_id || "").trim().toLowerCase();
+          if (gId === targetGame || cat.category_id.toLowerCase() === targetGame) {
+            targetMap.set(cat.category_id, {
+              categoryId: cat.category_id,
+              gameHint: targetGame,
+              categoryName: this.cleanDisplayName(cat.name),
+              imageurl: cat.imageurl,
+              note: cat.note,
+            });
+          }
+        }
+      }
+    } catch {
+      // Fall back to known targets / direct category_id below
+    }
+
+    if (targetMap.size === 0) {
+      targetMap.set(gameId.trim(), { categoryId: gameId.trim(), gameHint: targetGame });
+    }
+
+    const targets = Array.from(targetMap.values());
+    const collected: FazerCatalogProduct[] = [];
+    const results = await Promise.allSettled(
+      targets.map(async (t) => {
+        const url = `${baseUrl}/topups/offers?category_id=${encodeURIComponent(t.categoryId)}&include_ui=1`;
+        const res = await this.fetchWithTimeout(url, { method: "GET", timeoutMs: 6000 });
+        if (!res.ok) return [] as FazerCatalogProduct[];
+        const data = (await res.json().catch(() => null)) as Record<string, any> | null;
+        const items = this.extractItems(data);
+        if (!items || !items.length) return [] as FazerCatalogProduct[];
+        const catFields = Array.isArray(data?.["fields"]) ? data["fields"] : undefined;
+        const catMeta = {
+          categoryName:
+            t.categoryName ||
+            (typeof data?.["name"] === "string" ? this.cleanDisplayName(data["name"]) : undefined),
+          imageurl:
+            t.imageurl || this.resolveImageUrl(data?.["imageurl"] ?? data?.["image_url"] ?? data?.["icon"]),
+          note: t.note || (typeof data?.["note"] === "string" ? data["note"] : null),
+          fields: catFields,
+        };
+        return items
+          .map((item) => this.normalizeProduct(item, t.gameHint, t.categoryId, catMeta))
+          .filter((x): x is FazerCatalogProduct => x !== null);
+      }),
+    );
+    for (const r of results) {
+      if (r.status === "fulfilled" && r.value.length) {
+        collected.push(...r.value);
+      }
+    }
+
+    const byKey = new Map<string, FazerCatalogProduct>();
+    for (const p of collected) {
+      if (!byKey.has(p.offer_id)) byKey.set(p.offer_id, p);
+    }
+    return Array.from(byKey.values());
+  }
+
+  /**
    * 1) Discover active topup categories dynamically from `GET /topups?limit=500` via `meta.next_cursor`
    * 2) Keep clean canonical categories for MLBB, PUBG Mobile, Free Fire, and Honor of Kings
    * 3) Fetch offers per category concurrently with regional tagging and collision-free composite `offer_id`

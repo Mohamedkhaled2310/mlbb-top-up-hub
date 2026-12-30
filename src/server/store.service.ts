@@ -588,6 +588,7 @@ function filterStorePayloadByGame(payload: any, gameId?: string) {
 
 export function invalidateStoreDataCache() {
   STORE_DATA_CACHE = null;
+  SINGLE_GAME_CACHE.clear();
 }
 
 async function fetchStoreDataFromDb(forceRefresh = false) {
@@ -949,45 +950,133 @@ function extractGameMetaFromPackages(gameId: string, gamePackages: any[], topupG
   };
 }
 
+const SINGLE_GAME_CACHE = new Map<string, { packages: any[]; settings: any; expiresAt: number }>();
+const SINGLE_GAME_CACHE_TTL_MS = 5 * 60 * 1000;
+
 /**
- * Ultra-fast helper to load a SINGLE game's active packages directly from DB
- * when the full in-memory store cache is cold.
+ * Ultra-fast helper to load a SINGLE game's active packages:
+ * 1) In-memory per-game cache (< 1ms)
+ * 2) Supabase DB filtered by `.eq("game_id", cleanGameId)` (~40ms)
+ * 3) Live FazerCards API fallback for that ONE game only if DB has 0 rows (guarantees every /topups game works!)
  */
-async function loadSingleGameFromDb(gameId: string) {
+async function loadSingleGamePackages(gameId: string) {
   const cleanGameId = gameId.trim().toLowerCase();
+
+  // 1) Check warm full cache first if it already contains this game
+  if (STORE_DATA_CACHE && STORE_DATA_CACHE.staleUntil > Date.now() && (STORE_DATA_CACHE.data?.packages?.length || 0) > 0) {
+    const cached = STORE_DATA_CACHE.data;
+    const matched = (cached.packages || []).filter(
+      (p: any) =>
+        p.active &&
+        (String(p.gameId || "mlbb").toLowerCase() === cleanGameId ||
+          (cleanGameId === "mlbb" && !p.gameId)),
+    );
+    if (matched.length > 0) {
+      if (STORE_DATA_CACHE.expiresAt <= Date.now() && !inFlightStoreRefresh) {
+        inFlightStoreRefresh = fetchStoreDataFromDb(false)
+          .catch(() => STORE_DATA_CACHE?.data)
+          .finally(() => {
+            inFlightStoreRefresh = null;
+          });
+      }
+      return {
+        packages: matched,
+        topupGames: cached.topupGames || cachedTopupGames,
+        settings: slimPublicSettings(cached.settings),
+      };
+    }
+  }
+
+  // 2) Check per-game in-memory cache
+  const cachedSingle = SINGLE_GAME_CACHE.get(cleanGameId);
+  if (cachedSingle && cachedSingle.expiresAt > Date.now()) {
+    return {
+      packages: cachedSingle.packages,
+      topupGames: cachedTopupGames,
+      settings: cachedSingle.settings,
+    };
+  }
+
+  // 3) Query ONLY this game from Supabase DB
   const sb = getAdminClient() as any;
   const [{ data: settingsRow }, rows] = await Promise.all([
     sb.from("store_settings").select("egp_rate, packages_synced_at, fx_rates").eq("id", 1).maybeSingle(),
     fetchAllPackagesPaginated(sb, { activeOnly: true, gameId: cleanGameId }),
   ]);
   const egpRate = Number(settingsRow?.egp_rate || DEFAULT_EGP_RATE);
-  const packages = (rows || []).map((r: any) => mapDbPackageRow(r, egpRate));
+  let packages = (rows || []).map((r: any) => mapDbPackageRow(r, egpRate));
+
+  // 4) Live FazerCards fallback if this game isn't synced in Supabase yet!
+  if (packages.length === 0 && readEnv("FAZER_API_KEY") && !process.env["VITEST"]) {
+    try {
+      const liveOffers = await FazerCardsService.fetchOffersForGame(cleanGameId);
+      if (liveOffers.length > 0) {
+        packages = liveOffers.map((p) =>
+          mapDbPackageRow(
+            {
+              offer_id: p.offer_id,
+              game_id: p.game_id,
+              category: p.category || "diamonds",
+              name: p.name,
+              diamonds: p.diamonds || 0,
+              bonus_diamonds: p.bonus_diamonds || 0,
+              currency_name: p.currency_name || null,
+              cost_usd: p.cost_usd ?? null,
+              regions: p.regions ?? null,
+              active: p.active !== false,
+              raw: p.raw ?? null,
+            },
+            egpRate,
+          ),
+        );
+      }
+    } catch (err) {
+      console.error(`[store.service] Live Fazer fallback failed for game ${cleanGameId}:`, err);
+    }
+  }
+
   packages.sort((a: any, b: any) => {
     const totalA = (a.diamonds || 0) + (a.bonusDiamonds || 0);
     const totalB = (b.diamonds || 0) + (b.bonusDiamonds || 0);
     if (totalA !== totalB) return totalA - totalB;
     return (a.costUsd || 0) - (b.costUsd || 0);
   });
+
+  const settings = slimPublicSettings({
+    egp_rate: egpRate,
+    packages_synced_at: settingsRow?.packages_synced_at ?? null,
+    fx_rates: settingsRow?.fx_rates,
+  });
+
+  if (packages.length > 0) {
+    SINGLE_GAME_CACHE.set(cleanGameId, {
+      packages,
+      settings,
+      expiresAt: Date.now() + SINGLE_GAME_CACHE_TTL_MS,
+    });
+  }
+
   return {
     packages,
-    settings: slimPublicSettings({
-      egp_rate: egpRate,
-      packages_synced_at: settingsRow?.packages_synced_at ?? null,
-      fx_rates: settingsRow?.fx_rates,
-    }),
+    topupGames: cachedTopupGames,
+    settings,
   };
 }
 
 /**
- * Lightweight homepage payload: ONLY ALL top-up games metadata + package counts (~5-20 KB).
- * Guarantees all games from FazerCards /api/v2/topups appear on the very first load!
+ * Ultra-lightweight homepage payload: ONLY ALL top-up games metadata!
+ * Makes ZERO package queries to Supabase so the homepage loads blazingly fast.
  */
 export async function getStoreGamesSummary() {
-  const [full] = await Promise.all([
-    getStoreData(undefined, false),
+  const sb = getAdminClient() as any;
+
+  // Run lightweight settings fetch + cached /topups discovery in parallel (NO fazer_packages query!)
+  const [settingsResult] = await Promise.all([
+    sb.from("store_settings").select("egp_rate, packages_synced_at, fx_rates").eq("id", 1).maybeSingle(),
     ensureTopupCategoriesLoaded(true),
   ]);
-  const packageCounts: Record<string, number> = {};
+  const settingsRow = settingsResult?.data || null;
+
   const dynamicMetaMap = new Map<string, any>();
 
   for (const g of cachedTopupGames) {
@@ -1004,56 +1093,60 @@ export async function getStoreGamesSummary() {
     });
   }
 
-  for (const g of full.topupGames || []) {
-    const gId = String(g.id || "").toLowerCase();
-    if (!gId || CORE_GAME_IDS.has(gId) || dynamicMetaMap.has(gId)) continue;
-    dynamicMetaMap.set(gId, {
-      id: gId,
-      categoryId: g.categoryId || gId,
-      name: g.name,
-      note: g.note || null,
-      imageurl: g.imageurl || null,
-      needsZone: false,
-      defaultRegion: "global",
-    });
-  }
-
-  for (const p of full.packages || []) {
-    if (!p.active) continue;
-    const gId = String(p.gameId || "mlbb").toLowerCase();
-    packageCounts[gId] = (packageCounts[gId] || 0) + 1;
-
-    if (!CORE_GAME_IDS.has(gId)) {
-      const existing = dynamicMetaMap.get(gId);
+  // Fallback ONLY if FAZER_API_KEY isn't configured or /topups discovery returned nothing:
+  // read distinct game metadata from cached STORE_DATA_CACHE if already warm (zero extra DB load).
+  if (dynamicMetaMap.size === 0 && STORE_DATA_CACHE?.data?.packages?.length) {
+    for (const p of STORE_DATA_CACHE.data.packages) {
+      if (!p.active) continue;
+      const gId = String(p.gameId || "mlbb").toLowerCase();
+      if (!gId || gId === "config" || CORE_GAME_IDS.has(gId) || dynamicMetaMap.has(gId)) continue;
       const rawName = typeof p.raw?.game_display_name === "string" ? p.raw.game_display_name.trim() : "";
       const rawImg = typeof p.raw?.game_image_url === "string" ? p.raw.game_image_url.trim() : "";
       const rawNote = typeof p.raw?.game_note === "string" ? p.raw.game_note.trim() : "";
-      const needsZone = Boolean(p.raw?.needs_zone);
-      const defReg = (Array.isArray(p.regions) && p.regions[0]) || "global";
-      if (!existing) {
-        dynamicMetaMap.set(gId, {
-          id: gId,
-          categoryId: p.fazerCategoryId || gId,
-          name: rawName ? stripRegionSuffix(rawName) : gId,
-          note: rawNote || null,
-          imageurl: rawImg || null,
-          needsZone,
-          defaultRegion: defReg,
-        });
-      } else {
-        if (!existing.imageurl && rawImg) existing.imageurl = rawImg;
-        if (!existing.note && rawNote) existing.note = rawNote;
-        if (needsZone) existing.needsZone = true;
-        if (existing.defaultRegion === "global" && defReg !== "global") existing.defaultRegion = defReg;
-      }
+      dynamicMetaMap.set(gId, {
+        id: gId,
+        categoryId: p.fazerCategoryId || gId,
+        name: rawName ? stripRegionSuffix(rawName) : gId,
+        note: rawNote || null,
+        imageurl: rawImg || null,
+        needsZone: Boolean(p.raw?.needs_zone),
+        defaultRegion: (Array.isArray(p.regions) && p.regions[0]) || "global",
+      });
+    }
+  }
+
+  // Fallback if running in tests or without FAZER_API_KEY (still read distinct games from DB cleanly)
+  if (dynamicMetaMap.size === 0 && (!readEnv("FAZER_API_KEY") || process.env["VITEST"])) {
+    const fallbackRows = await fetchAllPackagesPaginated(sb, {
+      activeOnly: true,
+      columns: "game_id, regions, raw",
+    });
+    for (const p of fallbackRows) {
+      const gId = String(p.game_id || "mlbb").toLowerCase();
+      if (!gId || gId === "config" || CORE_GAME_IDS.has(gId) || dynamicMetaMap.has(gId)) continue;
+      const rawName = typeof p.raw?.game_display_name === "string" ? p.raw.game_display_name.trim() : "";
+      const rawImg = typeof p.raw?.game_image_url === "string" ? p.raw.game_image_url.trim() : "";
+      const rawNote = typeof p.raw?.game_note === "string" ? p.raw.game_note.trim() : "";
+      dynamicMetaMap.set(gId, {
+        id: gId,
+        categoryId: typeof p.raw?.fazer_category_id === "string" ? p.raw.fazer_category_id : gId,
+        name: rawName ? stripRegionSuffix(rawName) : gId,
+        note: rawNote || null,
+        imageurl: rawImg || null,
+        needsZone: Boolean(p.raw?.needs_zone),
+        defaultRegion: (Array.isArray(p.regions) && p.regions[0]) || "global",
+      });
     }
   }
 
   return {
     success: true,
     topupGames: Array.from(dynamicMetaMap.values()),
-    packageCounts,
-    settings: slimPublicSettings(full.settings),
+    settings: slimPublicSettings({
+      egp_rate: Number(settingsRow?.egp_rate || DEFAULT_EGP_RATE),
+      packages_synced_at: settingsRow?.packages_synced_at ?? null,
+      fx_rates: settingsRow?.fx_rates,
+    }),
   };
 }
 
@@ -1067,43 +1160,7 @@ export async function getStoreGameRegions(gameId: string) {
     return { success: false, error: "معرف اللعبة مطلوب" };
   }
 
-  let gamePackages: any[] = [];
-  let topupGames: any[] = [];
-  let settings: any;
-
-  if (STORE_DATA_CACHE && STORE_DATA_CACHE.staleUntil > Date.now() && (STORE_DATA_CACHE.data?.packages?.length || 0) > 0) {
-    const cached = STORE_DATA_CACHE.data;
-    gamePackages = (cached.packages || []).filter(
-      (p: any) =>
-        p.active &&
-        (String(p.gameId || "mlbb").toLowerCase() === cleanGameId ||
-          (cleanGameId === "mlbb" && !p.gameId)),
-    );
-    topupGames = cached.topupGames || [];
-    settings = slimPublicSettings(cached.settings);
-    // Warm in background if stale
-    if (STORE_DATA_CACHE.expiresAt <= Date.now() && !inFlightStoreRefresh) {
-      inFlightStoreRefresh = fetchStoreDataFromDb(false)
-        .catch(() => STORE_DATA_CACHE?.data)
-        .finally(() => {
-          inFlightStoreRefresh = null;
-        });
-    }
-  } else {
-    const single = await loadSingleGameFromDb(cleanGameId);
-    gamePackages = single.packages;
-    topupGames = cachedTopupGames;
-    settings = single.settings;
-    // Trigger full cache warmup non-blocking so subsequent requests are < 1ms
-    if (!inFlightStoreRefresh) {
-      inFlightStoreRefresh = fetchStoreDataFromDb(false)
-        .catch(() => null)
-        .finally(() => {
-          inFlightStoreRefresh = null;
-        });
-    }
-  }
-
+  const { packages: gamePackages, topupGames, settings } = await loadSingleGamePackages(cleanGameId);
   const regions = computeRegionsForPackages(gamePackages, cleanGameId);
   const game = extractGameMetaFromPackages(cleanGameId, gamePackages, topupGames);
   const isSingleRegion = regions.length === 1;
@@ -1134,31 +1191,7 @@ export async function getStoreGamePackages(gameId: string, region?: string) {
     return { success: false, error: "معرف اللعبة مطلوب" };
   }
 
-  let gamePackages: any[] = [];
-  let settings: any;
-
-  if (STORE_DATA_CACHE && STORE_DATA_CACHE.staleUntil > Date.now() && (STORE_DATA_CACHE.data?.packages?.length || 0) > 0) {
-    const cached = STORE_DATA_CACHE.data;
-    gamePackages = (cached.packages || []).filter(
-      (p: any) =>
-        p.active &&
-        (String(p.gameId || "mlbb").toLowerCase() === cleanGameId ||
-          (cleanGameId === "mlbb" && !p.gameId)),
-    );
-    settings = slimPublicSettings(cached.settings);
-    if (STORE_DATA_CACHE.expiresAt <= Date.now() && !inFlightStoreRefresh) {
-      inFlightStoreRefresh = fetchStoreDataFromDb(false)
-        .catch(() => STORE_DATA_CACHE?.data)
-        .finally(() => {
-          inFlightStoreRefresh = null;
-        });
-    }
-  } else {
-    const single = await loadSingleGameFromDb(cleanGameId);
-    gamePackages = single.packages;
-    settings = single.settings;
-  }
-
+  const { packages: gamePackages, settings } = await loadSingleGamePackages(cleanGameId);
   const filtered =
     cleanRegion && cleanRegion !== "all"
       ? filterPackagesForServer(gamePackages, cleanRegion, "")

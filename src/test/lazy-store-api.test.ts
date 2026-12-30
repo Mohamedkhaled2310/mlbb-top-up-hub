@@ -97,15 +97,14 @@ describe("Lightweight per-page store endpoints", () => {
     invalidateStoreDataCache();
   });
 
-  it("GET /api/store/games returns counts and games without full package blobs or hotDeals", async () => {
+  it("GET /api/store/games returns ONLY games metadata without packageCounts, packages, or hotDeals", async () => {
     const { handleApiRoute } = await import("../server/api-handler");
     const res = await handleApiRoute(new Request("http://localhost/api/store/games"));
     expect(res?.status).toBe(200);
     const json = await res!.json();
     expect(json.success).toBe(true);
-    expect(json.packageCounts.mlbb).toBe(2);
-    expect(json.packageCounts.pubg).toBe(1);
     expect(json.packages).toBeUndefined();
+    expect(json.packageCounts).toBeUndefined();
     expect(json.hotDeals).toBeUndefined();
     expect(Array.isArray(json.topupGames)).toBe(true);
   });
