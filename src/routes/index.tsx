@@ -11,8 +11,6 @@ import { GamesSection } from "../components/GamesSection";
 import { ScrollReveal } from "../components/ScrollReveal";
 import { OfflineIndicator } from "../components/OfflineIndicator";
 import { QuickSearchSpotlight } from "../components/storefront/QuickSearchSpotlight";
-import { HotDealsSection } from "../components/storefront/HotDealsSection";
-import { FaqSection } from "../components/storefront/HowItWorksAndTrust";
 import { FloatingWhatsAppButton } from "../components/storefront/FloatingWhatsAppButton";
 import { buildAllGames } from "../lib/games";
 import {
@@ -69,7 +67,6 @@ function CustomerStorePage() {
   } = useStore();
 
   const [packageCounts, setPackageCounts] = useState<Record<string, number>>({});
-  const [hotDeals, setHotDeals] = useState<TopUpPackage[]>([]);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0);
   const [showScrollTop, setShowScrollTop] = useState(false);
@@ -102,24 +99,23 @@ function CustomerStorePage() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  // Lightweight homepage load: fetches ONLY games list + package counts + 6 hot deals (~5-12 KB)
+  // Lightweight homepage load: fetches ALL top-up games + package counts (~5-20 KB)
   const loadGamesSummary = useCallback(async () => {
     try {
       const data = await getStoreGamesApi();
       if (!data?.success) return;
       const nextGames = Array.isArray(data.topupGames) ? data.topupGames : [];
       const nextCounts = data.packageCounts && typeof data.packageCounts === "object" ? data.packageCounts : {};
-      const nextDeals = Array.isArray(data.hotDeals) ? data.hotDeals : [];
       setTopupGames(nextGames);
       setPackageCounts(nextCounts);
-      setHotDeals(nextDeals);
       if (data.settings) setSettings(data.settings);
-      saveGamesSummaryCache({
-        topupGames: nextGames,
-        packageCounts: nextCounts,
-        hotDeals: nextDeals,
-        ...(data.settings ? { settings: data.settings } : {}),
-      });
+      if (nextGames.length > 0 || Object.keys(nextCounts).length > 0) {
+        saveGamesSummaryCache({
+          topupGames: nextGames,
+          packageCounts: nextCounts,
+          ...(data.settings ? { settings: data.settings } : {}),
+        });
+      }
     } catch {
       // Ignore transient network hiccups during background refresh
     }
@@ -131,7 +127,6 @@ function CustomerStorePage() {
     if (cached) {
       if (cached.topupGames.length) setTopupGames(cached.topupGames);
       if (Object.keys(cached.packageCounts).length) setPackageCounts(cached.packageCounts);
-      if (cached.hotDeals.length) setHotDeals(cached.hotDeals);
       if (cached.settings) setSettings(cached.settings);
     }
     let lastFetchAt = Date.now();
@@ -261,7 +256,7 @@ function CustomerStorePage() {
 
         <QuickSearchSpotlight
           games={allGames}
-          packages={hotDeals}
+          packages={[]}
           getDisplayPrice={getDisplayPrice}
           onQuickAdd={handleQuickAdd}
           remoteSearch
@@ -281,14 +276,6 @@ function CustomerStorePage() {
             packageCounts={packageCounts}
             hideHeader
           />
-        </ScrollReveal>
-
-        <ScrollReveal delayMs={40}>
-          <HotDealsSection packages={hotDeals} getDisplayPrice={getDisplayPrice} onAdd={handleQuickAdd} />
-        </ScrollReveal>
-
-        <ScrollReveal delayMs={60}>
-          <FaqSection />
         </ScrollReveal>
       </main>
 

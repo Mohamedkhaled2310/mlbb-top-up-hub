@@ -478,12 +478,17 @@ function buildTopupGamesFromPackages(pkgs: any[]) {
     }
   }
   for (const p of pkgs || []) {
-    const gId = String(p.game_id || "").trim().toLowerCase();
+    const gId = String(p.gameId ?? p.game_id ?? "").trim().toLowerCase();
     if (!gId || gId === "config" || CORE_GAME_IDS.has(gId)) continue;
     const rawName = typeof p.raw?.game_display_name === "string" ? p.raw.game_display_name.trim() : "";
     const rawImg = typeof p.raw?.game_image_url === "string" ? p.raw.game_image_url.trim() : "";
     const rawNote = typeof p.raw?.game_note === "string" ? p.raw.game_note.trim() : "";
-    const catId = typeof p.raw?.fazer_category_id === "string" ? p.raw.fazer_category_id : gId;
+    const catId =
+      typeof p.fazerCategoryId === "string"
+        ? p.fazerCategoryId
+        : typeof p.raw?.fazer_category_id === "string"
+          ? p.raw.fazer_category_id
+          : gId;
     const cleanName = rawName ? stripRegionSuffix(rawName) : gId;
     const existing = seen.get(gId);
     if (!existing) {
@@ -502,47 +507,72 @@ function buildTopupGamesFromPackages(pkgs: any[]) {
   return Array.from(seen.values());
 }
 
-function scheduleTopupDiscoveryBackground() {
-  if (process.env["VITEST"] || !readEnv("FAZER_API_KEY")) return;
-  if (inFlightTopupDiscovery) return;
-  if (lastTopupDiscoveryMs && Date.now() - lastTopupDiscoveryMs < 15 * 60 * 1000) return;
+const TOPUP_DISCOVERY_TTL_MS = 30 * 60 * 1000; // 30m cache for Fazer /topups catalog metadata
+let inFlightDiscoveryPromise: Promise<void> | null = null;
 
-  inFlightTopupDiscovery = true;
-  lastTopupDiscoveryMs = Date.now();
-  FazerCardsService.discoverAllTopupCategories()
-    .then((discovered) => {
-      if (!discovered.ok || !discovered.categories.length) return;
-      const seenGames = new Map<string, { id: string; categoryId: string; name: string; note?: string | null; imageurl?: string | null }>();
-      for (const cat of discovered.categories) {
-        const gId = (cat.game_id || "").trim().toLowerCase();
-        if (!gId || CORE_GAME_IDS.has(gId)) continue;
-        const existing = seenGames.get(gId);
-        const cleanName = stripRegionSuffix(cat.name);
-        if (!existing) {
-          seenGames.set(gId, {
-            id: gId,
-            categoryId: cat.category_id,
-            name: cleanName,
-            note: cat.note,
-            imageurl: cat.imageurl,
-          });
-        } else if (!existing.imageurl && cat.imageurl) {
-          existing.imageurl = cat.imageurl;
+async function ensureTopupCategoriesLoaded(waitIfEmpty = true): Promise<void> {
+  if (process.env["VITEST"] || !readEnv("FAZER_API_KEY")) return;
+  const hasCached = cachedTopupGames.length > 0;
+  const isFresh = hasCached && lastTopupDiscoveryMs > 0 && Date.now() - lastTopupDiscoveryMs < TOPUP_DISCOVERY_TTL_MS;
+  if (isFresh) return;
+
+  if (!inFlightDiscoveryPromise) {
+    inFlightTopupDiscovery = true;
+    lastTopupDiscoveryMs = Date.now();
+    inFlightDiscoveryPromise = FazerCardsService.discoverAllTopupCategories()
+      .then((discovered) => {
+        if (!discovered.ok || !discovered.categories.length) {
+          // Allow retry soon if upstream returned empty/error
+          if (cachedTopupGames.length === 0) lastTopupDiscoveryMs = 0;
+          return;
         }
-      }
-      cachedTopupGames = Array.from(seenGames.values());
-      // Update cached payload's topupGames in-place without invalidating packages
-      if (STORE_DATA_CACHE?.data) {
-        STORE_DATA_CACHE.data = {
-          ...STORE_DATA_CACHE.data,
-          topupGames: buildTopupGamesFromPackages(STORE_DATA_CACHE.data.packages),
-        };
-      }
-    })
-    .catch(() => {})
-    .finally(() => {
-      inFlightTopupDiscovery = false;
-    });
+        const seenGames = new Map<
+          string,
+          { id: string; categoryId: string; name: string; note?: string | null; imageurl?: string | null }
+        >();
+        for (const cat of discovered.categories) {
+          const gId = (cat.game_id || "").trim().toLowerCase();
+          if (!gId || CORE_GAME_IDS.has(gId)) continue;
+          const existing = seenGames.get(gId);
+          const cleanName = stripRegionSuffix(cat.name);
+          if (!existing) {
+            seenGames.set(gId, {
+              id: gId,
+              categoryId: cat.category_id,
+              name: cleanName,
+              note: cat.note,
+              imageurl: cat.imageurl,
+            });
+          } else if (!existing.imageurl && cat.imageurl) {
+            existing.imageurl = cat.imageurl;
+          }
+        }
+        cachedTopupGames = Array.from(seenGames.values());
+        if (STORE_DATA_CACHE?.data) {
+          STORE_DATA_CACHE.data = {
+            ...STORE_DATA_CACHE.data,
+            topupGames: buildTopupGamesFromPackages(STORE_DATA_CACHE.data.packages),
+          };
+        }
+      })
+      .catch(() => {
+        if (cachedTopupGames.length === 0) lastTopupDiscoveryMs = 0;
+      })
+      .finally(() => {
+        inFlightTopupDiscovery = false;
+        inFlightDiscoveryPromise = null;
+      });
+  }
+
+  // On cold start (when cachedTopupGames is empty), await the lightweight /topups call
+  // so ALL API games appear immediately on the very first homepage load (and never get killed on serverless).
+  if (waitIfEmpty && !hasCached) {
+    await inFlightDiscoveryPromise;
+  }
+}
+
+function scheduleTopupDiscoveryBackground() {
+  void ensureTopupCategoriesLoaded(false);
 }
 
 function filterStorePayloadByGame(payload: any, gameId?: string) {
@@ -878,36 +908,6 @@ function mapDbPackageRow(p: any, egpRate: number) {
   };
 }
 
-function pickHotDeals(packages: any[]) {
-  const active = (packages || []).filter((p: any) => p.active && Number(p.retailPriceEgp || 0) > 0);
-  if (!active.length) return [];
-  const picked: any[] = [];
-  const seen = new Set<string>();
-  const addIfFound = (pred: (p: any) => boolean) => {
-    const found = active.find((p: any) => !seen.has(p.id) && pred(p));
-    if (found) {
-      seen.add(found.id);
-      picked.push(found);
-    }
-  };
-  addIfFound((p) => p.gameId === "mlbb" && String(p.offerId || "").includes("mobile_legends_global:weekly_pass"));
-  addIfFound((p) => p.gameId === "mlbb" && p.category === "weekly_pass");
-  addIfFound((p) => p.gameId === "mlbb" && (p.diamonds === 257 || p.diamonds + (p.bonusDiamonds || 0) === 257));
-  addIfFound((p) => p.gameId === "mlbb" && (p.diamonds === 86 || p.diamonds + (p.bonusDiamonds || 0) === 86));
-  addIfFound((p) => p.gameId === "pubg" && p.diamonds >= 300 && p.diamonds <= 700);
-  addIfFound((p) => p.gameId === "pubg" && p.diamonds >= 60);
-  addIfFound((p) => p.gameId === "freefire" && (p.regions?.includes("mena") ?? true) && p.diamonds >= 100);
-  addIfFound((p) => p.gameId === "hok" && p.diamonds >= 80);
-  for (const p of active) {
-    if (picked.length >= 6) break;
-    if (!seen.has(p.id) && p.diamonds >= 50) {
-      seen.add(p.id);
-      picked.push(p);
-    }
-  }
-  return picked.slice(0, 6).map(slimPublicPackage);
-}
-
 function computeRegionsForPackages(gamePackages: any[], gameId: string) {
   const counts = new Map<string, number>();
   for (const p of gamePackages) {
@@ -979,16 +979,34 @@ async function loadSingleGameFromDb(gameId: string) {
 }
 
 /**
- * Lightweight homepage payload: ONLY games metadata, package counts, and 6 hot deals (~5-12 KB).
+ * Lightweight homepage payload: ONLY ALL top-up games metadata + package counts (~5-20 KB).
+ * Guarantees all games from FazerCards /api/v2/topups appear on the very first load!
  */
 export async function getStoreGamesSummary() {
-  const full = await getStoreData(undefined, false);
+  const [full] = await Promise.all([
+    getStoreData(undefined, false),
+    ensureTopupCategoriesLoaded(true),
+  ]);
   const packageCounts: Record<string, number> = {};
   const dynamicMetaMap = new Map<string, any>();
 
-  for (const g of full.topupGames || []) {
+  for (const g of cachedTopupGames) {
     const gId = String(g.id || "").toLowerCase();
     if (!gId || CORE_GAME_IDS.has(gId)) continue;
+    dynamicMetaMap.set(gId, {
+      id: gId,
+      categoryId: g.categoryId || gId,
+      name: g.name,
+      note: g.note || null,
+      imageurl: g.imageurl || null,
+      needsZone: false,
+      defaultRegion: "global",
+    });
+  }
+
+  for (const g of full.topupGames || []) {
+    const gId = String(g.id || "").toLowerCase();
+    if (!gId || CORE_GAME_IDS.has(gId) || dynamicMetaMap.has(gId)) continue;
     dynamicMetaMap.set(gId, {
       id: gId,
       categoryId: g.categoryId || gId,
@@ -1035,7 +1053,6 @@ export async function getStoreGamesSummary() {
     success: true,
     topupGames: Array.from(dynamicMetaMap.values()),
     packageCounts,
-    hotDeals: pickHotDeals(full.packages || []),
     settings: slimPublicSettings(full.settings),
   };
 }

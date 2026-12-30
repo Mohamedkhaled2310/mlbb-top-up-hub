@@ -40,20 +40,19 @@ export const supabase = supabaseUrl && supabaseAnon ? createClient<Database>(sup
 
 const AUTH_STORAGE_KEY = "meto_auth_session_v1";
 const STORE_CACHE_KEY = "meto_store_cache_v1";
-const GAMES_CACHE_KEY = "meto_games_cache_v1";
+const GAMES_CACHE_KEY = "meto_games_cache_v2";
 const STORE_CACHE_TTL_MS = 30 * 60 * 1000; // 30 minutes client-side instant cache
 
 export interface GamesSummaryCache {
   topupGames: TopupCatalogGame[];
   packageCounts: Record<string, number>;
-  hotDeals: TopUpPackage[];
   settings?: Partial<Settings>;
 }
 
 let storeCacheHydrated = false;
 let cacheWriteTimer: ReturnType<typeof setTimeout> | null = null;
 
-/** Saves the ultra-lightweight homepage summary (~5-12 KB) to localStorage for 0ms return visits. */
+/** Saves the ultra-lightweight homepage summary (~5-20 KB) to localStorage for 0ms return visits. */
 export function saveGamesSummaryCache(summary: GamesSummaryCache): void {
   if (typeof window === "undefined") return;
   try {
@@ -77,7 +76,6 @@ export function loadGamesSummaryCache(): GamesSummaryCache | null {
     return {
       topupGames: Array.isArray(parsed.topupGames) ? parsed.topupGames : [],
       packageCounts: parsed.packageCounts && typeof parsed.packageCounts === "object" ? parsed.packageCounts : {},
-      hotDeals: Array.isArray(parsed.hotDeals) ? parsed.hotDeals : [],
       ...(parsed.settings ? { settings: parsed.settings } : {}),
     };
   } catch {
