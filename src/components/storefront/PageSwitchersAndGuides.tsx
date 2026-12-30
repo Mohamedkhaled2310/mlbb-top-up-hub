@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { Check, CheckCircle2, Info, KeyRound, Sparkles } from "lucide-react";
 import type { GameItem } from "../../lib/games";
 import { DIGITAL_SERVICES, type DigitalServiceMeta } from "../ServicesHubSection";
+import { ServiceBrandIcon } from "../ServiceBrandIcon";
 
 export function QuickGameSwitcher({
   games,
@@ -178,7 +179,6 @@ export function QuickServiceSwitcher({ activeServiceId }: { activeServiceId: Dig
   return (
     <div className="meto-scroll-fade flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
       {DIGITAL_SERVICES.map((svc) => {
-        const Icon = svc.icon;
         const isActive = svc.id === activeServiceId;
         return (
           <Link
@@ -191,7 +191,7 @@ export function QuickServiceSwitcher({ activeServiceId }: { activeServiceId: Dig
                 : "border-border bg-card text-muted-foreground hover:text-foreground hover:border-primary/40"
             }`}
           >
-            <Icon className="h-3.5 w-3.5 shrink-0" />
+            <ServiceBrandIcon serviceId={svc.id} className="h-4 w-4 shrink-0" />
             <span className="whitespace-nowrap">{svc.title}</span>
           </Link>
         );

@@ -296,7 +296,7 @@ export function StarlightOrdersPanel() {
           </Button>
           <Button
             size="sm"
-            className="bg-amber-500 hover:bg-amber-400 text-black font-bold"
+            className="bg-amber-600 hover:bg-amber-500 text-white font-bold shadow-sm"
             onClick={() => setForm(emptyForm())}
           >
             <Plus className="w-4 h-4" /> طلب يدوي
@@ -308,7 +308,7 @@ export function StarlightOrdersPanel() {
       <div className="flex flex-wrap gap-1.5">
         <button
           onClick={() => setStatusFilter("all")}
-          className={`px-3 py-1 rounded-full border text-[11px] font-bold ${statusFilter === "all" ? "bg-slate-200 text-slate-900 border-slate-200" : "border-slate-700 text-slate-300 hover:border-slate-500"}`}
+          className={`px-3 py-1 rounded-full border text-[11px] font-bold transition-colors ${statusFilter === "all" ? "bg-primary text-primary-foreground border-primary" : "border-border bg-muted/50 text-foreground hover:border-primary/50"}`}
         >
           الكل ({counts["all"]})
         </button>
@@ -316,7 +316,7 @@ export function StarlightOrdersPanel() {
           <button
             key={s.value}
             onClick={() => setStatusFilter(s.value)}
-            className={`px-3 py-1 rounded-full border text-[11px] font-bold ${s.className} ${statusFilter === s.value ? "ring-2 ring-white/60" : "opacity-80 hover:opacity-100"}`}
+            className={`px-3 py-1 rounded-full border text-[11px] font-bold transition-all ${s.className} ${statusFilter === s.value ? "ring-2 ring-primary/50 opacity-100" : "opacity-85 hover:opacity-100"}`}
           >
             {s.label} ({counts[s.value] ?? 0})
           </button>
@@ -464,7 +464,7 @@ export function StarlightOrdersPanel() {
             </Button>
             <Button
               size="sm"
-              className="bg-amber-500 hover:bg-amber-400 text-black font-bold"
+              className="bg-amber-600 hover:bg-amber-500 text-white font-bold"
               onClick={() => void save()}
               disabled={saving}
             >

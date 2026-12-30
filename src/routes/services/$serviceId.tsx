@@ -47,7 +47,6 @@ import {
   listSteamGiftGamesApi,
   submitServiceOrderApi,
 } from "../../lib/api-client";
-import telegramArt from "../../assets/art/service-telegram.webp";
 import giftCardsArt from "../../assets/art/service-giftcards.webp";
 import gameKeysArt from "../../assets/art/service-gamekeys.webp";
 import manualArt from "../../assets/art/service-manual.webp";
@@ -160,11 +159,11 @@ function ServiceDetailPage() {
           <AlertCircle className="h-12 w-12 text-primary" />
           <h1 className="text-2xl font-black">الخدمة غير موجودة</h1>
           <Link
-            to="/"
+            to={isMerchant ? "/merchant" : "/"}
             className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground"
           >
             <ArrowRight className="h-4 w-4" />
-            العودة للرئيسية
+            {isMerchant ? "العودة لبوابة التاجر" : "العودة للرئيسية"}
           </Link>
         </main>
         <Footer />
@@ -183,15 +182,15 @@ function ServiceDetailPage() {
         {/* Top Navigation Bar */}
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <Link
-            to="/"
+            to={isMerchant ? "/merchant" : "/"}
             className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-3.5 py-2 text-xs sm:text-sm font-bold text-foreground hover:border-primary/50 hover:text-primary transition-all shadow-sm"
           >
             <ArrowRight className="h-4 w-4" />
-            <span>العودة للرئيسية</span>
+            <span>{isMerchant ? "العودة لبوابة التاجر" : "العودة للرئيسية"}</span>
           </Link>
           <nav aria-label="مسار التنقل" className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <Link to="/" className="hover:text-foreground transition-colors">
-              الخدمات
+            <Link to={isMerchant ? "/merchant" : "/"} className="hover:text-foreground transition-colors">
+              {isMerchant ? "بوابة التاجر" : "الخدمات"}
             </Link>
             <ChevronLeft className="h-3.5 w-3.5" />
             <span className="font-bold text-foreground">{service.title}</span>
@@ -436,17 +435,12 @@ function TelegramServicePanel({ getPriceDisplay, onOrder, submitting }: PanelPro
                       key={preset.quantity}
                       type="button"
                       onClick={() => setStarsQty(preset.quantity)}
-                      className={`rounded-xl border p-3 text-center transition-all ${
+                      className={`rounded-xl border p-3.5 text-center transition-all ${
                         active
                           ? "border-sky-500 bg-sky-500/15 ring-1 ring-sky-500/40"
                           : "border-border bg-muted/40 hover:border-sky-500/40"
                       }`}
                     >
-                      <img
-                        src={telegramArt}
-                        alt=""
-                        className="h-11 w-14 mx-auto mb-1.5 rounded-xl object-cover ring-1 ring-white/15 shadow-sm"
-                      />
                       <div className="font-mono font-black text-sm text-foreground flex items-center justify-center gap-1">
                         <Star className="h-3.5 w-3.5 text-amber-400 fill-amber-400" />
                         {preset.quantity}
@@ -519,16 +513,9 @@ function TelegramServicePanel({ getPriceDisplay, onOrder, submitting }: PanelPro
                     }`}
                   >
                     <div className="flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-3">
-                        <img
-                          src={telegramArt}
-                          alt=""
-                          className="h-12 w-16 rounded-xl object-cover ring-1 ring-white/15 shadow-md shrink-0"
-                        />
-                        <div>
-                          <span className="font-black text-base text-foreground block">اشتراك {pl.months} أشهر</span>
-                          <span className="text-[11px] text-muted-foreground">Telegram Premium الرسمي</span>
-                        </div>
+                      <div>
+                        <span className="font-black text-base text-foreground block">اشتراك {pl.months} أشهر</span>
+                        <span className="text-[11px] text-muted-foreground">Telegram Premium الرسمي</span>
                       </div>
                       <Crown className="h-5 w-5 text-purple-400 shrink-0" />
                     </div>
@@ -647,14 +634,6 @@ function GiftCardsServicePanel({ getPriceDisplay, onOrder, submitting }: PanelPr
                   className="rounded-2xl border border-border bg-card p-3.5 flex flex-col justify-between gap-3 hover:border-primary/40 transition-all"
                 >
                   <div className="space-y-2 text-center">
-                    <img
-                      src={selectedCat.imageurl || giftCardsArt}
-                      alt={o.name}
-                      onError={(e) => {
-                        if (e.currentTarget.src !== giftCardsArt) e.currentTarget.src = giftCardsArt;
-                      }}
-                      className="h-20 w-28 mx-auto rounded-xl object-cover ring-1 ring-border shadow-md"
-                    />
                     <h3 className="font-bold text-xs sm:text-sm line-clamp-2">{o.name}</h3>
                     {o.stock !== null && (
                       <span
@@ -824,21 +803,10 @@ function GameKeysServicePanel({ getPriceDisplay, onOrder, submitting }: PanelPro
                     key={o.key_id}
                     className="rounded-2xl border border-border bg-card p-3.5 flex items-center justify-between gap-3"
                   >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <img
-                        src={details.imageurl || gameKeysArt}
-                        alt={o.name}
-                        referrerPolicy="no-referrer"
-                        onError={(e) => {
-                          if (e.currentTarget.src !== gameKeysArt) e.currentTarget.src = gameKeysArt;
-                        }}
-                        className="h-12 w-20 rounded-xl object-cover ring-1 ring-border shadow-sm shrink-0"
-                      />
-                      <div className="min-w-0">
-                        <div className="font-bold text-sm truncate">{o.name}</div>
-                        <div className="text-[11px] text-muted-foreground mt-0.5 uppercase font-mono">
-                          {details.platform} • {details.region}
-                        </div>
+                    <div className="min-w-0">
+                      <div className="font-bold text-sm truncate">{o.name}</div>
+                      <div className="text-[11px] text-muted-foreground mt-0.5 uppercase font-mono">
+                        {details.platform} • {details.region}
                       </div>
                     </div>
                     <div className="flex items-center gap-2.5 shrink-0">
@@ -1363,20 +1331,10 @@ function ManualServicesPanel({ getPriceDisplay, onOrder, submitting }: PanelProp
                   key={it.id}
                   className="rounded-2xl border border-border bg-card p-3.5 flex items-center justify-between gap-3"
                 >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <img
-                      src={offersData.imageurl || selected.imageurl || manualArt}
-                      alt={it.name}
-                      onError={(e) => {
-                        if (e.currentTarget.src !== manualArt) e.currentTarget.src = manualArt;
-                      }}
-                      className="h-12 w-16 rounded-xl object-cover ring-1 ring-border shadow-sm shrink-0"
-                    />
-                    <div className="min-w-0">
-                      <div className="font-bold text-sm truncate">{it.name}</div>
-                      <div className="font-mono font-black text-sm text-primary mt-1">
-                        {p.primary} <span className="text-[10px] font-sans">{p.unit}</span>
-                      </div>
+                  <div className="min-w-0">
+                    <div className="font-bold text-sm truncate">{it.name}</div>
+                    <div className="font-mono font-black text-sm text-primary mt-1">
+                      {p.primary} <span className="text-[10px] font-sans">{p.unit}</span>
                     </div>
                   </div>
                   <Button

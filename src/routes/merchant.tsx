@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import {
   AlertTriangle,
   ArrowDownLeft,
@@ -105,6 +105,7 @@ const LEDGER_TYPE_LABEL: Record<string, string> = {
 };
 
 function MerchantPage() {
+  const navigate = useNavigate();
   const store = useStore();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -325,9 +326,10 @@ function MerchantPage() {
         const d = await loadDashboard(authRes.accessToken, sessionMeta, rememberMe);
         if (!d?.merchant) {
           toast({
-            title: "الحساب غير مفعل كتاجر",
-            description: "تم تسجيل الدخول لكن هذا الحساب لا يملك محفظة تاجر بعد. تواصل مع الأدمن.",
+            title: "تم توجيهك لحسابك الشخصي",
+            description: "هذا الحساب مسجل كحساب زبون وليس تاجراً.",
           });
+          void navigate({ to: "/account", replace: true });
           return;
         }
         toast({ title: "تم تسجيل الدخول بنجاح" });
@@ -339,7 +341,7 @@ function MerchantPage() {
         if (error) throw error;
         const token = data.session?.access_token;
         if (!token) throw new Error("لم يتم إنشاء جلسة");
-        await loadDashboard(
+        const d = await loadDashboard(
           token,
           {
             refreshToken: data.session?.refresh_token,
@@ -348,6 +350,14 @@ function MerchantPage() {
           },
           rememberMe,
         );
+        if (!d?.merchant) {
+          toast({
+            title: "تم توجيهك لحسابك الشخصي",
+            description: "هذا الحساب مسجل كحساب زبون وليس تاجراً.",
+          });
+          void navigate({ to: "/account", replace: true });
+          return;
+        }
         toast({ title: "تم تسجيل الدخول بنجاح" });
         return;
       }

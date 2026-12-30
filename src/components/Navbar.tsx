@@ -5,6 +5,7 @@ import { BrandLogo } from "./BrandLogo";
 import metoPoster from "../assets/meto-poster.webp";
 import { ThemeToggle } from "./ThemeToggle";
 import { DIGITAL_SERVICES } from "./ServicesHubSection";
+import { ServiceBrandIcon } from "./ServiceBrandIcon";
 import { useStore } from "../lib/store/useStore";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "./ui/sheet";
@@ -19,12 +20,18 @@ export function Navbar() {
   const customerBalanceEgp = useStore((s) => s.customerBalanceEgp);
   const merchantBalanceUsd =
     merchant && merchant.is_active !== false ? Number(merchant.balance_usd ?? merchant.balance_egp ?? 0) : null;
+  const isMerchantActive = merchantBalanceUsd !== null;
 
-  const navLinks = [
-    { to: "/", label: "متجر الزبائن", icon: Store },
-    { to: "/account", label: "حسابي ورصيدي", icon: User },
-    { to: "/merchant", label: "بوابة التاجر", icon: Zap },
-  ];
+  const navLinks = isMerchantActive
+    ? [
+        { to: "/merchant", label: "بوابة التاجر", icon: Zap },
+        { to: "/", label: "متجر الزبائن", icon: Store },
+      ]
+    : [
+        { to: "/", label: "متجر الزبائن", icon: Store },
+        { to: "/account", label: "حسابي ورصيدي", icon: User },
+        { to: "/merchant", label: "بوابة التاجر", icon: Zap },
+      ];
 
   return (
     <>
@@ -86,7 +93,6 @@ export function Navbar() {
                     الخدمات الرقمية والبطاقات
                   </p>
                   {DIGITAL_SERVICES.map((svc) => {
-                    const Icon = svc.icon;
                     const isActive = currentPath === `/services/${svc.id}`;
                     return (
                       <Link
@@ -101,8 +107,8 @@ export function Navbar() {
                         }`}
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <div className={`p-1.5 rounded-lg shrink-0 ${isActive ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>
-                            <Icon className="h-4 w-4" />
+                          <div className="p-1.5 rounded-lg shrink-0 bg-muted/70 border border-border/60">
+                            <ServiceBrandIcon serviceId={svc.id} className="h-4 w-4" />
                           </div>
                           <div className="min-w-0">
                             <div className="text-xs sm:text-sm font-semibold truncate">{svc.title}</div>
@@ -132,7 +138,7 @@ export function Navbar() {
           </div>
 
           {/* Centre: brand logo only */}
-          <Link to="/" aria-label="METO STORE" className="group flex items-center justify-center justify-self-center">
+          <Link to={isMerchantActive ? "/merchant" : "/"} aria-label="METO STORE" className="group flex items-center justify-center justify-self-center">
             <BrandLogo
               variant="auto"
               alt="METO STORE"

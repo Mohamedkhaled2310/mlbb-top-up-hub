@@ -385,11 +385,11 @@ function GamePackagesPage() {
             لم نتمكن من العثور على هذه اللعبة. يمكنك الرجوع لصفحة الألعاب واختيار لعبتك المفضلة.
           </p>
           <Link
-            to="/"
+            to={isMerchant ? "/merchant" : "/"}
             className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground shadow-sm hover:bg-primary/90 transition-colors"
           >
             <ArrowRight className="h-4 w-4" />
-            العودة إلى الألعاب
+            {isMerchant ? "العودة لبوابة التاجر" : "العودة إلى الألعاب"}
           </Link>
         </main>
         <Footer />
@@ -413,15 +413,15 @@ function GamePackagesPage() {
           cart.length > 0 ? "pb-24 sm:pb-28" : "pb-8 sm:pb-12"
         }`}
       >
-        {/* Top bar: Back to games + breadcrumb */}
+        {/* Top bar: Back to games/merchant + breadcrumb */}
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <div className="flex items-center gap-2">
             <Link
-              to="/"
+              to={isMerchant ? "/merchant" : "/"}
               className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-3.5 py-2 text-xs sm:text-sm font-bold text-foreground hover:border-primary/50 hover:text-primary transition-all shadow-sm active:scale-[0.98]"
             >
               <ArrowRight className="h-4 w-4" />
-              <span>العودة للألعاب</span>
+              <span>{isMerchant ? "العودة لبوابة التاجر" : "العودة للألعاب"}</span>
             </Link>
             {availableRegions.length > 1 && regionPicked && (
               <button
@@ -438,8 +438,8 @@ function GamePackagesPage() {
             )}
           </div>
           <nav aria-label="مسار التنقل" className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <Link to="/" className="hover:text-foreground transition-colors">
-              الألعاب
+            <Link to={isMerchant ? "/merchant" : "/"} className="hover:text-foreground transition-colors">
+              {isMerchant ? "بوابة التاجر" : "الألعاب"}
             </Link>
             <ChevronLeft className="h-3.5 w-3.5" />
             {availableRegions.length > 1 && regionPicked ? (

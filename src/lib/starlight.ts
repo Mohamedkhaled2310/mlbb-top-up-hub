@@ -29,23 +29,27 @@ export const STARLIGHT_STATUSES: { value: StarlightStatus; label: string; classN
   {
     value: "awaiting_payment",
     label: "لم يتم الدفع",
-    className: "bg-amber-500/15 text-amber-300 border-amber-500/30",
+    className: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/35",
   },
-  { value: "paid", label: "تم الدفع", className: "bg-sky-500/15 text-sky-300 border-sky-500/30" },
+  {
+    value: "paid",
+    label: "تم الدفع",
+    className: "bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/35",
+  },
   {
     value: "processing",
     label: "جاري التنفيذ",
-    className: "bg-purple-500/15 text-purple-300 border-purple-500/30",
+    className: "bg-purple-500/15 text-purple-700 dark:text-purple-300 border-purple-500/35",
   },
   {
     value: "delivered",
     label: "تم التسليم",
-    className: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
+    className: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/35",
   },
   {
     value: "cancelled",
     label: "ملغي",
-    className: "bg-rose-500/15 text-rose-300 border-rose-500/30",
+    className: "bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/35",
   },
 ];
 

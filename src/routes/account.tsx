@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
   ArrowRight,
   CheckCircle2,
@@ -75,10 +75,12 @@ export const Route = createFileRoute("/account")({
 });
 
 function CustomerAccountPage() {
+  const navigate = useNavigate();
   const {
     accessToken,
     profile,
     userEmail,
+    isMerchant,
     customerBalanceEgp,
     setAuth,
     setCustomerBalanceEgp,
@@ -131,12 +133,16 @@ function CustomerAccountPage() {
   }, [setCustomerBalanceEgp]);
 
   useEffect(() => {
+    if (accessToken && isMerchant) {
+      void navigate({ to: "/merchant", replace: true });
+      return;
+    }
     if (accessToken) {
       void loadAccount();
     } else {
       setAccountData(null);
     }
-  }, [accessToken, loadAccount]);
+  }, [accessToken, isMerchant, loadAccount, navigate]);
 
   const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -172,6 +178,11 @@ function CustomerAccountPage() {
           email: res.user?.email,
         });
         setCustomerBalanceEgp(Number(res.customerBalanceEgp || 0));
+        if (res.merchant && res.merchant.is_active !== false) {
+          toast({ title: "تم تسجيل الدخول بنجاح", description: "جاري توجيهك لبوابة التاجر" });
+          void navigate({ to: "/merchant", replace: true });
+          return;
+        }
         toast({ title: "تم تسجيل الدخول بنجاح" });
       }
     } catch (err: any) {

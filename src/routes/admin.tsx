@@ -40,7 +40,6 @@ import {
   Zap,
 } from "lucide-react";
 import { Navbar } from "../components/Navbar";
-import { Footer } from "../components/Footer";
 import { CopyButton } from "../components/CopyButton";
 import { FinancePanel } from "../components/admin/finance/FinancePanel";
 import { StarlightOrdersPanel } from "../components/admin/StarlightOrdersPanel";
@@ -1478,7 +1477,7 @@ function AdminPage() {
                 )}
 
                 {adminSection === "settings" && (
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {/* Live Fazer Wallet Balance + Auto Refresh */}
               <div className="rounded-2xl border border-cyan-500/30 bg-card p-4 sm:p-5 flex flex-col justify-between space-y-3">
                 <div className="space-y-2">
@@ -1580,27 +1579,6 @@ function AdminPage() {
                   </Button>
                 </div>
               </div>
-
-              {/* Packages breakdown */}
-              <div className="rounded-2xl border border-slate-800 bg-card p-4 sm:p-5 space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <h3 className="font-bold flex items-center gap-2 text-foreground">
-                    <Server className="w-4 h-4 text-emerald-400" /> ملخص الباقات المتزامنة
-                  </h3>
-                  <span className="text-sm font-black font-mono text-emerald-300">{store.packages.length}</span>
-                </div>
-                <div className="grid grid-cols-2 gap-2 text-xs">
-                  {["mlbb", "pubg", "freefire", "hok"].map((g) => (
-                    <div key={g} className="rounded-xl border border-slate-800 bg-slate-900/60 px-3 py-2 flex items-center justify-between">
-                      <span className="uppercase font-bold text-slate-300">{g}</span>
-                      <span className="font-mono font-bold text-cyan-300">{groupedCounts[g] || 0}</span>
-                    </div>
-                  ))}
-                </div>
-                <p className="text-[11px] text-slate-400">
-                  المصدر تلقائي من سيرفر الشحن المعتمد لكل الألعاب بدون تعديل يدوي.
-                </p>
-              </div>
             </div>
                 )}
 
@@ -1684,22 +1662,13 @@ function AdminPage() {
                     </div>
 
                     {/* Action buttons */}
-                    <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 shrink-0">
+                    <div className="flex sm:items-center gap-2 shrink-0">
                       <Button
                         size="sm"
-                        className="bg-purple-600 hover:bg-purple-500 text-white font-bold h-9 text-xs shadow-sm shadow-purple-900/30"
+                        className="w-full sm:w-auto bg-purple-600 hover:bg-purple-500 text-white font-bold h-9 text-xs shadow-sm shadow-purple-900/30"
                         onClick={() => setCreateOpen(true)}
                       >
                         <UserPlus className="w-3.5 h-3.5 ml-1" /> إضافة تاجر
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        disabled={creatingMerchant}
-                        className="border-emerald-500/50 bg-emerald-950/40 text-emerald-300 hover:bg-emerald-900/60 h-9 text-xs truncate"
-                        onClick={() => handleCreateMerchant(true)}
-                      >
-                        <Sparkles className="w-3.5 h-3.5 ml-1" /> {creatingMerchant ? "جارٍ الإنشاء..." : "تجريبي ($20)"}
                       </Button>
                     </div>
                   </div>
@@ -1842,7 +1811,7 @@ function AdminPage() {
                       {merchants.length === 0 && (
                         <tr>
                           <td colSpan={6} className="p-6 text-center text-slate-400">
-                            لا يوجد تجار مسجلون بعد — اضغط "إضافة تاجر جديد" أو "توليد تاجر تجريبي".
+                            لا يوجد تجار مسجلون بعد — اضغط "إضافة تاجر".
                           </td>
                         </tr>
                       )}
@@ -2034,7 +2003,7 @@ function AdminPage() {
                     <div className="rounded-xl border border-dashed border-slate-800 p-8 text-center text-xs text-slate-400 space-y-2">
                       <Users className="w-8 h-8 text-slate-600 mx-auto" />
                       <div>لا يوجد تجار مسجلون يطابقون البحث</div>
-                      <div className="text-[11px] text-slate-500">اضغط "إضافة تاجر جديد" أو "توليد تاجر تجريبي" للبدء.</div>
+                      <div className="text-[11px] text-slate-500">اضغط "إضافة تاجر" للبدء.</div>
                     </div>
                   )}
                 </div>
@@ -2718,7 +2687,6 @@ function AdminPage() {
           </div>
         )}
       </main>
-      <Footer />
 
       {/* Create Merchant Modal */}
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
