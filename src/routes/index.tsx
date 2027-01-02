@@ -63,7 +63,16 @@ function CustomerStorePage() {
     clearCart,
     isMerchant,
     merchant,
+    accessToken,
   } = useStore();
+
+  const isMerchantActive = Boolean(isMerchant && merchant && merchant.is_active !== false);
+
+  useEffect(() => {
+    if (accessToken && isMerchantActive) {
+      void navigate({ to: "/merchant", replace: true });
+    }
+  }, [accessToken, isMerchantActive, navigate]);
 
   const [loadingGames, setLoadingGames] = useState(true);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
@@ -168,6 +177,10 @@ function CustomerStorePage() {
 
   const cartCount = cart.reduce((s, i) => s + i.qty, 0);
   const cartTotal = round3(cart.reduce((s, i) => s + i.qty * getDisplayPrice(i.package), 0));
+
+  if (accessToken && isMerchantActive) {
+    return null;
+  }
 
   return (
     <div className="min-h-screen min-h-dvh bg-background meto-grid-bg text-slate-100 flex flex-col font-sans flex-1">

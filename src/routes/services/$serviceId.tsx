@@ -209,9 +209,6 @@ function ServiceDetailPage() {
           <div className="relative z-10 flex flex-col sm:flex-row items-center justify-between gap-5 sm:gap-8 px-5 py-6 sm:px-8 sm:py-7">
             <div className="flex-1 text-center sm:text-right space-y-2.5 max-w-2xl order-2 sm:order-1">
               <h1 className="text-2xl sm:text-4xl font-black tracking-tight drop-shadow-sm">{service.title}</h1>
-              <p className="text-xs sm:text-sm text-white/90 leading-relaxed max-w-xl mx-auto sm:mx-0">
-                {service.subtitle}
-              </p>
             </div>
 
             <div className="relative shrink-0 order-1 sm:order-2 flex items-center justify-center py-1">

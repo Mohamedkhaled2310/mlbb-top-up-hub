@@ -136,7 +136,6 @@ export function ServicesHubSection() {
             <div className="flex items-center justify-between gap-2 px-2.5 py-2 sm:px-3.5 sm:py-2.5">
               <div className="min-w-0">
                 <h3 className="text-[11px] sm:text-sm font-bold text-foreground line-clamp-1">{svc.title}</h3>
-                <p className="text-[10px] sm:text-xs text-muted-foreground line-clamp-1">{svc.subtitle}</p>
               </div>
               <div className="flex flex-col items-end gap-0.5 shrink-0">
                 <span className="hidden sm:inline-flex items-center gap-0.5 text-[11px] font-bold text-primary transition-transform group-hover:-translate-x-0.5">

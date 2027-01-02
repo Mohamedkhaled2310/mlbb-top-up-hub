@@ -88,6 +88,7 @@ function CustomerAccountPage() {
   } = useStore();
 
   const [authMode, setAuthMode] = useState<"login" | "register">("login");
+  const [accountType, setAccountType] = useState<"customer" | "merchant">("customer");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -149,6 +150,17 @@ function CustomerAccountPage() {
     setAuthLoading(true);
     try {
       if (authMode === "register") {
+        if (accountType === "merchant") {
+          const msg = encodeURIComponent(
+            `مرحباً، أرغب في إنشاء وتفعيل حساب تاجر في METO STORE:\nالاسم: ${fullName.trim()}\nالبريد: ${email.trim()}\nالهاتف: ${phone.trim() || "غير محدد"}`,
+          );
+          window.open(`https://wa.me/201070459339?text=${msg}`, "_blank", "noopener,noreferrer");
+          toast({
+            title: "تم تجهيز طلب حساب التاجر",
+            description: "تفعيل حسابات التجار يتم عبر الإدارة على واتساب لضمان الأمان.",
+          });
+          return;
+        }
         const res = await registerCustomerApi({
           fullName: fullName.trim(),
           email: email.trim(),
@@ -166,6 +178,7 @@ function CustomerAccountPage() {
         });
         setCustomerBalanceEgp(Number(res.customerBalanceEgp || 0));
         toast({ title: "تم إنشاء حسابك بنجاح", description: "مرحباً بك في METO STORE" });
+        void navigate({ to: "/", replace: true });
       } else {
         const res = await loginWithPasswordApi(email.trim(), password);
         if (!res?.success || !res?.accessToken) {
@@ -183,7 +196,8 @@ function CustomerAccountPage() {
           void navigate({ to: "/merchant", replace: true });
           return;
         }
-        toast({ title: "تم تسجيل الدخول بنجاح" });
+        toast({ title: "تم تسجيل الدخول بنجاح", description: "جاري توجيهك لمتجر الزبائن" });
+        void navigate({ to: "/", replace: true });
       }
     } catch (err: any) {
       toast({ title: "حدث خطأ", description: err?.message || "تعذر الاتصال بالخادم" });
@@ -276,10 +290,16 @@ function CustomerAccountPage() {
                 {authMode === "login" ? <LogIn className="h-6 w-6" /> : <UserPlus className="h-6 w-6" />}
               </div>
               <h1 className="text-lg sm:text-xl font-black text-foreground">
-                {authMode === "login" ? "تسجيل الدخول لحسابك" : "إنشاء حساب عميل جديد"}
+                {authMode === "login"
+                  ? "تسجيل الدخول لحسابك"
+                  : accountType === "merchant"
+                    ? "طلب إنشاء حساب تاجر"
+                    : "إنشاء حساب زبون جديد"}
               </h1>
               <p className="text-xs text-muted-foreground">
-                اشحن رصيد محفظتك وادفع لطلباتك بضغطة زر وتابع كل عملياتك بسهولة.
+                {authMode === "login"
+                  ? "سيتم تحديد نوع حسابك تلقائياً وتوجيهك لصفحتك."
+                  : "اختر نوع الحساب المناسب لك (زبون أو تاجر)."}
               </p>
             </div>
 
@@ -311,6 +331,33 @@ function CustomerAccountPage() {
             <form onSubmit={handleAuthSubmit} className="space-y-3.5">
               {authMode === "register" && (
                 <>
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-bold text-foreground">نوع الحساب *</label>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setAccountType("customer")}
+                        className={`rounded-xl border py-2.5 px-3 text-xs font-bold transition-all ${
+                          accountType === "customer"
+                            ? "border-primary bg-primary/10 text-primary"
+                            : "border-border bg-background text-muted-foreground hover:text-foreground"
+                        }`}
+                      >
+                        حساب زبون
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setAccountType("merchant")}
+                        className={`rounded-xl border py-2.5 px-3 text-xs font-bold transition-all ${
+                          accountType === "merchant"
+                            ? "border-primary bg-primary/10 text-primary"
+                            : "border-border bg-background text-muted-foreground hover:text-foreground"
+                        }`}
+                      >
+                        حساب تاجر
+                      </button>
+                    </div>
+                  </div>
                   <div className="space-y-1">
                     <label className="text-xs font-bold text-foreground">الاسم بالكامل *</label>
                     <Input
@@ -347,16 +394,22 @@ function CustomerAccountPage() {
               </div>
 
               <div className="space-y-1">
-                <label className="text-xs font-bold text-foreground">كلمة المرور *</label>
-                <Input
-                  type="password"
-                  required
-                  minLength={6}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="6 أحرف على الأقل"
-                  className="h-11"
-                />
+                <label className="text-xs font-bold text-foreground">
+                  {authMode === "register" && accountType === "merchant"
+                    ? "كلمة المرور (تُحدد بعد التفعيل)"
+                    : "كلمة المرور *"}
+                </label>
+                {!(authMode === "register" && accountType === "merchant") && (
+                  <Input
+                    type="password"
+                    required
+                    minLength={6}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="6 أحرف على الأقل"
+                    className="h-11"
+                  />
+                )}
               </div>
 
               <Button
@@ -368,7 +421,9 @@ function CustomerAccountPage() {
                   ? "جارٍ التنفيذ..."
                   : authMode === "login"
                     ? "تسجيل الدخول"
-                    : "إنشاء الحساب والدخول"}
+                    : accountType === "merchant"
+                      ? "إرسال طلب حساب تاجر عبر واتساب"
+                      : "إنشاء الحساب والدخول"}
               </Button>
             </form>
           </div>

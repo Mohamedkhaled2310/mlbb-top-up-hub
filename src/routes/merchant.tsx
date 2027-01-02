@@ -163,8 +163,18 @@ function MerchantPage() {
     [store],
   );
 
+  const isCustomerLoggedIn = Boolean(store.accessToken) && !store.isMerchant;
+
+  // Redirect logged-in customers away from the merchant portal
+  useEffect(() => {
+    if (isCustomerLoggedIn) {
+      void navigate({ to: "/", replace: true });
+    }
+  }, [isCustomerLoggedIn, navigate]);
+
   // Restore stored session and hydrate cached packages instantly on mount
   useEffect(() => {
+    if (isCustomerLoggedIn) return;
     hydrateStoreCache();
     loadStore();
     (async () => {
@@ -574,6 +584,10 @@ function MerchantPage() {
     }
     return Array.from(set).join(", ");
   }, [store.cart]);
+
+  if (isCustomerLoggedIn) {
+    return null;
+  }
 
   return (
     <div className={`min-h-screen min-h-dvh bg-background text-foreground flex flex-col font-sans flex-1 ${authed ? "pb-[68px] md:pb-0" : ""}`}>

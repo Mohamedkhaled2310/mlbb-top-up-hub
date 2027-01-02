@@ -1,37 +1,32 @@
 import { useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Store, Zap, MessageCircle, Menu, Image as ImageIcon, ChevronLeft, Wallet, User } from "lucide-react";
+import { Store, Zap, MessageCircle, Menu, ChevronLeft, Wallet, User, Gift } from "lucide-react";
 import { BrandLogo } from "./BrandLogo";
-import metoPoster from "../assets/meto-poster.webp";
-import { ThemeToggle } from "./ThemeToggle";
 import { DIGITAL_SERVICES } from "./ServicesHubSection";
 import { ServiceBrandIcon } from "./ServiceBrandIcon";
 import { useStore } from "../lib/store/useStore";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "./ui/sheet";
 
 export function Navbar() {
   const router = useRouterState();
   const currentPath = router.location.pathname;
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [posterOpen, setPosterOpen] = useState(false);
   const merchant = useStore((s) => s.merchant);
   const accessToken = useStore((s) => s.accessToken);
   const customerBalanceEgp = useStore((s) => s.customerBalanceEgp);
   const merchantBalanceUsd =
     merchant && merchant.is_active !== false ? Number(merchant.balance_usd ?? merchant.balance_egp ?? 0) : null;
   const isMerchantActive = merchantBalanceUsd !== null;
+  const isCustomerLoggedIn = Boolean(accessToken) && !isMerchantActive;
 
   const navLinks = isMerchantActive
-    ? [
-        { to: "/merchant", label: "بوابة التاجر", icon: Zap },
-        { to: "/", label: "متجر الزبائن", icon: Store },
-      ]
-    : [
-        { to: "/", label: "متجر الزبائن", icon: Store },
-        { to: "/account", label: "حسابي ورصيدي", icon: User },
-        { to: "/merchant", label: "بوابة التاجر", icon: Zap },
-      ];
+    ? [{ to: "/merchant", label: "بوابة التاجر", icon: Zap }]
+    : isCustomerLoggedIn
+      ? [
+          { to: "/", label: "متجر الزبائن", icon: Store },
+          { to: "/account", label: "حسابي ورصيدي", icon: User },
+        ]
+      : [{ to: "/account", label: "تسجيل الدخول / إنشاء حساب", icon: User }];
 
   return (
     <>
@@ -81,13 +76,20 @@ export function Navbar() {
                       </Link>
                     );
                   })}
-                  <button
-                    onClick={() => { setPosterOpen(true); setMobileMenuOpen(false); }}
-                    className="w-full flex items-center justify-between p-3 rounded-xl border border-border bg-card text-foreground hover:bg-muted"
+                  <Link
+                    to="/merchant"
+                    hash="merchant-starlight"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex items-center justify-between p-3 rounded-xl border border-border bg-card text-foreground hover:bg-muted transition-all"
                   >
-                    <div className="flex items-center gap-2.5"><div className="p-1.5 rounded-lg bg-muted text-muted-foreground"><ImageIcon className="h-4 w-4" /></div><span className="text-sm font-semibold">بوستر الأسعار</span></div>
+                    <div className="flex items-center gap-2.5">
+                      <div className="p-1.5 rounded-lg bg-amber-500/15 text-amber-600">
+                        <Gift className="h-4 w-4" />
+                      </div>
+                      <span className="text-sm font-semibold">Gift Starlight &amp; Skins</span>
+                    </div>
                     <ChevronLeft className="h-4 w-4 text-muted-foreground" />
-                  </button>
+                  </Link>
 
                   <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider px-2 pt-3">
                     الخدمات الرقمية والبطاقات
@@ -112,7 +114,6 @@ export function Navbar() {
                           </div>
                           <div className="min-w-0">
                             <div className="text-xs sm:text-sm font-semibold truncate">{svc.title}</div>
-                            <div className="text-[10px] text-muted-foreground truncate">{svc.subtitle}</div>
                           </div>
                         </div>
                         <ChevronLeft className="h-4 w-4 text-muted-foreground shrink-0" />
@@ -172,30 +173,13 @@ export function Navbar() {
                 className="flex h-9 items-center gap-1.5 rounded-xl border border-border bg-card hover:border-primary/40 hover:text-primary px-2.5 text-xs font-bold text-foreground transition-colors"
               >
                 <User className="h-4 w-4 shrink-0" />
-                <span className="hidden sm:inline">حسابي</span>
+                <span className="hidden sm:inline">تسجيل الدخول</span>
               </Link>
             )}
-            <ThemeToggle />
-            <a
-              href="https://wa.me/201070459339"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="تواصل واتساب"
-              className={`${merchantBalanceUsd !== null ? "hidden sm:flex" : "flex"} h-9 items-center justify-center gap-1.5 rounded-xl bg-primary hover:bg-primary/90 px-2.5 text-xs font-bold text-primary-foreground shadow-sm transition-colors`}
-            >
-              <MessageCircle className="h-4 w-4" />
-              <span className="hidden sm:inline" dir="ltr">01070459339</span>
-            </a>
           </div>
         </div>
       </header>
 
-      <Dialog open={posterOpen} onOpenChange={setPosterOpen}>
-        <DialogContent className="max-w-2xl bg-card border border-border text-foreground p-4 rounded-2xl max-h-[92vh] overflow-y-auto">
-          <DialogHeader className="mb-2"><DialogTitle className="text-base font-bold text-foreground flex items-center gap-2"><ImageIcon className="h-4 w-4 text-primary"/> بوستر الأسعار</DialogTitle></DialogHeader>
-          <div className="rounded-xl overflow-hidden border border-border"><img src={metoPoster} alt="Poster" className="w-full h-auto object-contain"/></div>
-        </DialogContent>
-      </Dialog>
-    </>
+      </>
   );
 }

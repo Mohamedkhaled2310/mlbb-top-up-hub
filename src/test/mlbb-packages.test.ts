@@ -166,7 +166,7 @@ describe("MLBB Base & Composite Packages", () => {
     const res = await curateMlbbPackages(mockSb);
     expect(res.globalBaseCount).toBe(8);
     expect(res.brazilBaseCount).toBe(8);
-    expect(res.compositeCount).toBe(30); // 15 Global + 15 Brazil
+    expect(res.compositeCount).toBe(15); // Global only
 
     const allUpserted: any[] = upserts.flat();
 

@@ -315,6 +315,13 @@ export function filterPackagesForServer(
       if (!isExact && !isGlobal) continue;
     }
 
+    // MLBB composite/bundle packages belong strictly to Global only, never regional servers
+    const rawOfferLower = String(p.offerId || p.id || "").toLowerCase();
+    const isCompositeMlbb =
+      (p.gameId || "mlbb").toLowerCase() === "mlbb" &&
+      (Boolean((p as any).raw?.is_composite) || rawOfferLower.startsWith("mlbb_composite"));
+    if (isCompositeMlbb && selReg !== "global") continue;
+
     // Determine normalized tier key for proper deduplication
     const normName = (p.name || "").toLowerCase();
     const offerIdStr = String(p.offerId || p.id || "").toLowerCase();

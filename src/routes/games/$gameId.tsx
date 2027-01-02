@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
+  AlertTriangle,
   ArrowDown,
   ArrowLeft,
   ArrowRight,
@@ -30,7 +31,7 @@ import genericGems from "../../assets/icons/generic-gems.webp";
 import { findCachedPlayer, saveRecentAccount } from "../../lib/recent-players";
 import { useStore } from "../../lib/store/useStore";
 import { calcMerchantUnitPriceEgp, formatDecimals3, round3 } from "../../lib/pricing";
-import { filterPackagesForServer, getServerLabel } from "../../lib/regions";
+import { filterPackagesForServer, getServerLabel, normalizeRegion } from "../../lib/regions";
 import { getGameById, resolveGameItem } from "../../lib/games";
 import type { TopUpPackage } from "../../types/store";
 import {
@@ -256,7 +257,9 @@ function GamePackagesPage() {
           setIsFallbackValidation(Boolean((res as any).fallback));
           if (accRegion) {
             setRegion(accRegion);
-            setSelectedPkgRegion(accRegion);
+            if (!regionPicked) {
+              setSelectedPkgRegion(accRegion);
+            }
             setRegionLocked(true);
             setNeedsManualRegion(false);
             setRegionError(null);
@@ -313,7 +316,9 @@ function GamePackagesPage() {
       setDetectedPlayer(cached.name);
       if (cached.region) {
         setRegion(cached.region);
-        setSelectedPkgRegion(cached.region);
+        if (!regionPicked) {
+          setSelectedPkgRegion(cached.region);
+        }
         setRegionLocked(true);
         setNeedsManualRegion(false);
       }
@@ -333,6 +338,20 @@ function GamePackagesPage() {
     if (availableRegions.some(([r]) => r === selectedPkgRegion)) return selectedPkgRegion;
     return availableRegions[0]![0];
   }, [availableRegions, selectedPkgRegion]);
+
+  const detectedRegionNorm = normalizeRegion(region || rawDetectedRegion || "");
+  const selectedRegionNorm = normalizeRegion(effectivePkgRegion || "");
+  const isRegionMismatch = Boolean(
+    detectedPlayer &&
+      !isFallbackValidation &&
+      detectedRegionNorm &&
+      selectedRegionNorm &&
+      selectedRegionNorm !== "all" &&
+      detectedRegionNorm !== selectedRegionNorm,
+  );
+  const matchingRegionOption = isRegionMismatch
+    ? availableRegions.find(([r]) => normalizeRegion(r) === detectedRegionNorm)?.[0]
+    : undefined;
 
   const gamePackages = regionPackages;
 
@@ -751,12 +770,44 @@ function GamePackagesPage() {
                   </div>
                   <div className="rounded-xl bg-card/85 border border-border px-3 py-2">
                     <div className="text-[10px] text-muted-foreground font-semibold">حالة الباقات</div>
-                    <div className="text-xs font-bold text-primary flex items-center gap-1">
-                      <BadgeCheck className="h-3.5 w-3.5 shrink-0" />
-                      <span className="truncate">متاح للطلب</span>
-                    </div>
+                    {isRegionMismatch ? (
+                      <div className="text-xs font-bold text-amber-600 flex items-center gap-1">
+                        <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                        <span className="truncate">منطقة غير متطابقة</span>
+                      </div>
+                    ) : (
+                      <div className="text-xs font-bold text-primary flex items-center gap-1">
+                        <BadgeCheck className="h-3.5 w-3.5 shrink-0" />
+                        <span className="truncate">متاح للطلب</span>
+                      </div>
+                    )}
                   </div>
                 </div>
+
+                {isRegionMismatch && (
+                  <div className="rounded-xl border border-amber-500/45 bg-amber-500/10 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-amber-800">
+                    <div className="flex items-start gap-2 text-xs leading-relaxed">
+                      <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
+                      <span>
+                        <strong>تنبيه اختلاف المنطقة:</strong> هذا الحساب تابع لمنطقة{" "}
+                        <strong>{getServerLabel(detectedRegionNorm, selectedGameId)}</strong>، بينما أنت تتصفح باقات{" "}
+                        <strong>{getServerLabel(selectedRegionNorm, selectedGameId)}</strong>. كل منطقة مخصصة لحساباتها فقط وقد لا يتم قبول الطلب.
+                      </span>
+                    </div>
+                    {matchingRegionOption && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedPkgRegion(matchingRegionOption);
+                          setRegionPicked(true);
+                        }}
+                        className="shrink-0 inline-flex items-center justify-center rounded-lg bg-amber-600 hover:bg-amber-700 text-white px-3 py-1.5 text-[11px] font-bold transition-colors"
+                      >
+                        الانتقال إلى {getServerLabel(matchingRegionOption, selectedGameId)}
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
             )}
 

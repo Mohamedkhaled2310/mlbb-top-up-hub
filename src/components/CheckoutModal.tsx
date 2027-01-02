@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { useStore, getFreshAuthToken } from "@/lib/store/useStore";
 import { calcMerchantUnitPriceEgp, formatDecimals3, round3 } from "@/lib/pricing";
-import { getServerLabel } from "@/lib/regions";
+import { getServerLabel, normalizeRegion } from "@/lib/regions";
 import { getCountryCurrencyInfo } from "@/lib/currency";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -188,9 +188,11 @@ export default function CheckoutModal({
     // Instant local cache check (0ms response)
     const cached = findCachedPlayer(activeGameId, rawId, rawZone);
     if (cached && cached.name) {
+      const pkgHasFixedRegion = Boolean(Array.isArray(cart[0]?.package.regions) && cart[0]?.package.regions[0]);
       setVerifiedPlayerName(cached.name);
+      setVerifiedAccountRegion(cached.region || region || "global");
       setPlayer({ ...player, name: cached.name, region: cached.region || region || "global" });
-      if (cached.region) setRegion(cached.region);
+      if (cached.region && !pkgHasFixedRegion) setRegion(cached.region);
       toast({
         title: "تم التحقق الفوري (ذاكرة سريعة) ⚡",
         description: `اسم اللاعب: ${cached.name}`,
@@ -213,10 +215,11 @@ export default function CheckoutModal({
       if (res.valid) {
         const username = res.username || "لاعب معتمد";
         const accRegion = res.accountRegion || (res as any).region || region || "global";
+        const pkgHasFixedRegion = Boolean(Array.isArray(cart[0]?.package.regions) && cart[0]?.package.regions[0]);
         setVerifiedPlayerName(username);
         setVerifiedAccountRegion(accRegion);
         setPlayer({ ...player, name: username, region: accRegion });
-        if (res.accountRegion) {
+        if (res.accountRegion && !pkgHasFixedRegion) {
           setRegion(res.accountRegion);
         }
         saveRecentAccount({
@@ -523,16 +526,31 @@ export default function CheckoutModal({
 
             {/* Verified Player strip */}
             {verifiedPlayerName && (
-              <div className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2.5 text-xs animate-in fade-in slide-in-from-top-1 duration-200">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                <span className="text-emerald-700 dark:text-emerald-300 font-semibold shrink-0">الحساب:</span>
-                <span className="font-extrabold text-foreground truncate">{verifiedPlayerName}</span>
-                <span className="text-muted-foreground shrink-0">·</span>
-                <span className="inline-flex items-center gap-1 text-muted-foreground font-semibold shrink-0">
-                  <Globe className="w-3.5 h-3.5" />
-                  {getServerLabel(verifiedAccountRegion || player.region || region || "global", activeGameId)}
-                </span>
-                <UserCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 ms-auto shrink-0" />
+              <div className="space-y-2">
+                <div className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2.5 text-xs animate-in fade-in slide-in-from-top-1 duration-200">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span className="text-emerald-700 font-semibold shrink-0">الحساب:</span>
+                  <span className="font-extrabold text-foreground truncate">{verifiedPlayerName}</span>
+                  <span className="text-muted-foreground shrink-0">·</span>
+                  <span className="inline-flex items-center gap-1 text-muted-foreground font-semibold shrink-0">
+                    <Globe className="w-3.5 h-3.5" />
+                    {getServerLabel(verifiedAccountRegion || player.region || region || "global", activeGameId)}
+                  </span>
+                  <UserCheck className="w-4 h-4 text-emerald-600 ms-auto shrink-0" />
+                </div>
+                {(() => {
+                  const accNorm = normalizeRegion(verifiedAccountRegion || "");
+                  const pkgNorm = normalizeRegion(region || "");
+                  if (!accNorm || !pkgNorm || pkgNorm === "all" || accNorm === pkgNorm) return null;
+                  return (
+                    <div className="flex items-start gap-2 rounded-xl border border-amber-500/45 bg-amber-500/10 px-3 py-2.5 text-xs text-amber-800">
+                      <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                      <span>
+                        تنبيه: منطقة حسابك (<strong>{getServerLabel(accNorm, activeGameId)}</strong>) تختلف عن منطقة الباقة المختارة (<strong>{getServerLabel(pkgNorm, activeGameId)}</strong>). كل منطقة مخصصة لحساباتها فقط.
+                      </span>
+                    </div>
+                  );
+                })()}
               </div>
             )}
 

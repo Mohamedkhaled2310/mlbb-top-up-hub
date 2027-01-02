@@ -527,8 +527,7 @@ export function generateCompositePackageRows(allPkgs: any[], region: "global" | 
  * Curates MLBB packages in Supabase:
  *  - Activates the 8 Global base packages with clean names, regions: ["global"], and exact Global wholesale costs
  *  - Activates the 8 Brazil base packages with clean names, regions: ["br"], and exact Brazil wholesale costs
- *  - Upserts & activates the 15 Global composite packages (regions: ["global"])
- *  - Upserts & activates the 15 Brazil composite packages (regions: ["br"])
+ *  - Upserts & activates the 15 Global composite packages (regions: ["global"]) only (no composite packages for regional servers)
  *  - Activates Weekly Diamond Pass for Global (mobile_legends_global:weekly_pass) with exact Global wholesale cost
  *  - Activates Weekly Diamond Pass for Brazil (mobile_legends_brazil:weekly_pass) with exact Brazil wholesale cost
  *  - Activates Twilight Pass for Global & Brazil with their respective server costs
@@ -715,10 +714,9 @@ export async function curateMlbbPackages(sb: any) {
     });
   }
 
-  // 6. Generate composite packages using the fresh base costs
+  // 6. Generate composite packages ONLY for Global using the fresh base costs
   const globalCompositeRows = generateCompositePackageRows(pkgs, "global");
-  const brazilCompositeRows = generateCompositePackageRows(pkgs, "br");
-  const allCompositeRows = [...globalCompositeRows, ...brazilCompositeRows];
+  const allCompositeRows = [...globalCompositeRows];
 
   // Perform single fast batch upsert of all curated packages
   const allRows = [...rowsToUpsert, ...allCompositeRows];
@@ -732,7 +730,6 @@ export async function curateMlbbPackages(sb: any) {
     ...Object.values(MLBB_GLOBAL_BASE_PACKAGES).map((b) => b.baseOfferId),
     ...Object.values(MLBB_BRAZIL_BASE_PACKAGES).map((b) => b.baseOfferId),
     ...globalCompositeRows.map((c) => c.offer_id),
-    ...brazilCompositeRows.map((c) => c.offer_id),
     ...MLBB_REQUESTED_PACKAGES.map((r) => r.offerId),
     "mobile_legends_global:weekly_pass",
     "mobile_legends_brazil:weekly_pass",

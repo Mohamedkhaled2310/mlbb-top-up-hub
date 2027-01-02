@@ -29,47 +29,93 @@ const OFFICIAL_PAYMENT_PATHS = {
     "M16.624 13.9202l2.7175 2.7154-7.353 7.353-7.353-7.352 2.7175-2.7164 4.6355 4.6595 4.6356-4.6595zm4.6366-4.6366L24 12l-2.7154 2.7164L18.5682 12l2.6924-2.7164zm-9.272.001l2.7163 2.6914-2.7164 2.7174v-.001L9.2721 12l2.7164-2.7154zm-9.2722-.001L5.4088 12l-2.6914 2.6924L0 12l2.7164-2.7164zM11.9885.0115l7.353 7.329-2.7174 2.7154-4.6356-4.6356-4.6355 4.6595-2.7174-2.7154 7.353-7.353z",
 };
 
-function PaymentLogos() {
-  const box =
-    "h-8 w-8 rounded-lg flex items-center justify-center shadow-sm ring-1 ring-black/10 dark:ring-white/15 shrink-0 transition-transform hover:scale-105";
+export function PaymentLogos() {
+  const pill =
+    "inline-flex h-9 items-center gap-1.5 rounded-lg bg-white px-2.5 border border-slate-200 shadow-xs shrink-0 transition-all hover:border-slate-300 hover:shadow-sm select-none";
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <span title="Vodafone Cash" aria-label="Vodafone Cash" className={`${box} bg-white`}>
-        <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden>
+    <div className="flex flex-wrap items-center gap-2" dir="ltr">
+      {/* Vodafone Cash */}
+      <span title="Vodafone Cash" aria-label="Vodafone Cash" className={pill}>
+        <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0" aria-hidden>
           <path d={OFFICIAL_PAYMENT_PATHS.vodafone} fill="#E60000" />
         </svg>
+        <span className="leading-none flex flex-col">
+          <span className="text-[10px] font-extrabold text-[#E60000] tracking-tight">vodafone</span>
+          <span className="text-[8px] font-bold text-slate-600 uppercase tracking-wider">Cash</span>
+        </span>
       </span>
-      <span
-        title="InstaPay"
-        aria-label="InstaPay"
-        className={`${box} text-white font-black text-[10px] tracking-tighter`}
-        style={{ background: "linear-gradient(135deg, #6D28D9 0%, #9333EA 55%, #F97316 100%)" }}
-      >
-        IP
+
+      {/* InstaPay */}
+      <span title="InstaPay" aria-label="InstaPay" className={pill}>
+        <svg viewBox="0 0 28 24" className="h-5 w-6 shrink-0" aria-hidden>
+          <defs>
+            <linearGradient id="instapay-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#5B21B6" />
+              <stop offset="60%" stopColor="#9333EA" />
+              <stop offset="100%" stopColor="#F97316" />
+            </linearGradient>
+          </defs>
+          <rect x="0" y="1" width="28" height="22" rx="6" fill="url(#instapay-grad)" />
+          <path d="M9.5 6.5h2.2v11H9.5zM13.6 6.5h3.5c2.2 0 3.6 1.3 3.6 3.2 0 1.9-1.4 3.2-3.6 3.2h-1.3v4.6h-2.2V6.5zm2.2 4.6h1.2c.9 0 1.5-.5 1.5-1.4s-.6-1.4-1.5-1.4h-1.2v2.8z" fill="#FFFFFF" />
+        </svg>
+        <span className="text-[11px] font-black tracking-tight">
+          <span className="text-[#5B21B6]">Insta</span>
+          <span className="text-[#F97316]">Pay</span>
+        </span>
       </span>
-      <span title="Orange Cash" aria-label="Orange Cash" className={`${box} bg-[#FF7900]`}>
-        <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden>
+
+      {/* Orange Cash */}
+      <span title="Orange Cash" aria-label="Orange Cash" className={pill}>
+        <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0 rounded-[3px]" aria-hidden>
           <path d={OFFICIAL_PAYMENT_PATHS.orange} fill="#FF7900" />
           <rect x="3.43" y="17.14" width="17.14" height="3.43" fill="#FFFFFF" />
         </svg>
+        <span className="leading-none flex flex-col">
+          <span className="text-[10px] font-extrabold text-[#111827] tracking-tight">orange</span>
+          <span className="text-[8px] font-bold text-[#FF7900] uppercase tracking-wider">Cash</span>
+        </span>
       </span>
+
+      {/* e& Cash (Etisalat) */}
+      <span title="e& Cash" aria-label="e& Cash" className={pill}>
+        <span className="inline-flex h-5 w-5 items-center justify-center rounded-[4px] bg-[#E00800] text-white font-black text-[11px] leading-none tracking-tighter">
+          e&amp;
+        </span>
+        <span className="leading-none flex flex-col">
+          <span className="text-[10px] font-extrabold text-[#E00800] tracking-tight">e&amp; money</span>
+          <span className="text-[8px] font-bold text-slate-600 uppercase tracking-wider">Cash</span>
+        </span>
+      </span>
+
+      {/* Binance Pay */}
       <span
-        title="e& Cash"
-        aria-label="e& Cash"
-        className={`${box} bg-[#E00800] text-white font-black text-[11px] leading-none`}
+        title="Binance Pay"
+        aria-label="Binance Pay"
+        className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#181A20] px-2.5 border border-[#2B3139] shadow-xs shrink-0 transition-all hover:shadow-sm select-none"
       >
-        e&amp;
-      </span>
-      <span title="Binance Pay" aria-label="Binance Pay" className={`${box} bg-[#181A20]`}>
-        <svg viewBox="0 0 24 24" className="h-4.5 w-4.5" aria-hidden>
+        <svg viewBox="0 0 24 24" className="h-4.5 w-4.5 shrink-0" aria-hidden>
           <path d={OFFICIAL_PAYMENT_PATHS.binance} fill="#F0B90B" />
         </svg>
+        <span className="leading-none flex flex-col">
+          <span className="text-[10px] font-extrabold text-[#F0B90B] tracking-wide">BINANCE</span>
+          <span className="text-[8px] font-bold text-white/85 uppercase tracking-widest">Pay</span>
+        </span>
       </span>
-      <span title="Bank Transfer" aria-label="Bank Transfer" className={`${box} bg-[#004c92] text-white`}>
-        <Landmark className="h-4 w-4" aria-hidden />
+
+      {/* Bank Transfer */}
+      <span title="Bank Transfer" aria-label="Bank Transfer" className={pill}>
+        <span className="inline-flex h-5 w-5 items-center justify-center rounded-[4px] bg-[#004c92] text-white shrink-0">
+          <Landmark className="h-3.5 w-3.5" aria-hidden />
+        </span>
+        <span className="text-[10px] font-extrabold text-[#004c92] tracking-tight">Bank Transfer</span>
       </span>
-      <span title="Merchant Wallet" aria-label="Merchant Wallet" className={`${box} bg-primary text-primary-foreground`}>
-        <Wallet className="h-4 w-4" aria-hidden />
+
+      {/* Merchant Wallet */}
+      <span title="Merchant Wallet" aria-label="Merchant Wallet" className={pill}>
+        <span className="inline-flex h-5 w-5 items-center justify-center rounded-[4px] bg-primary text-primary-foreground shrink-0">
+          <Wallet className="h-3.5 w-3.5" aria-hidden />
+        </span>
+        <span className="text-[10px] font-extrabold text-slate-800 tracking-tight">Wallet</span>
       </span>
     </div>
   );
